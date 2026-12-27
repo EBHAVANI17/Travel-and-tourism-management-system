@@ -1,38 +1,50 @@
-# Local / single-server deployment: MySQL 8 + Travvy on Tomcat 10.
-# Usage: cp .env.example .env  (set real passwords)  then  docker compose up --build
+# Travvy: PostgreSQL 16 + Spring Boot API + Next.js web.
+# Usage: cp .env.example .env  (set real secrets)  then  docker compose up --build
+# Open http://localhost:3000
 services:
   db:
-    image: mysql:8.4
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: travel_management
-      MYSQL_USER: ${DB_USER:-travvy}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      POSTGRES_DB: travvy
+      POSTGRES_USER: ${DB_USER:-travvy}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
-      - db-data:/var/lib/mysql
-      - ./tourism/src/main/resources/db/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      retries: 10
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-travvy} -d travvy"]
+      interval: 5s
+      retries: 20
 
-  app:
-    build: ./tourism
+  backend:
+    build: ./backend
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:mysql://db:3306/travel_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_URL: jdbc:postgresql://db:5432/travvy
       DB_USER: ${DB_USER:-travvy}
       DB_PASSWORD: ${DB_PASSWORD}
-      DB_INIT: "true"
-      DB_SEED: ${DB_SEED:-false}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (32+ characters)}
+      ALLOWED_ORIGINS: ${PUBLIC_URL:-http://localhost:3000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    # not published: the web container proxies /api to it
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_URL: http://backend:8081
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
     ports:
-      - "8080:8080"
+      - "3000:3000"
 
 volumes:
   db-data:

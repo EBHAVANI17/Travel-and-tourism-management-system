@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/travvy_test}
+    username: ${TEST_DB_USER:travvy}
+    password: ${TEST_DB_PASSWORD:travvy-dev}
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+    clean-disabled: false
+travvy:
+  jwt-secret: test-secret-test-secret-test-secret-123456
+  cookie-secure: false

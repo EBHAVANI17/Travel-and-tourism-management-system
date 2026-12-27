@@ -1,0 +1,17 @@
+const inrFmt = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+
+export const inr = (n: number | string) => `₹${inrFmt.format(Number(n) || 0)}`;
+
+export const date = (iso: string) =>
+  new Date(iso + (iso.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+export const rating = (avg: number, count: number) => (count === 0 ? "New" : Number(avg).toFixed(1));
+
+/** Unsplash images get a sized URL; local images are used as is. */
+export const img = (url: string, w = 1200) =>
+  url.startsWith("https://images.unsplash.com/") ? `${url}?w=${w}&q=75&auto=format&fit=crop` : url;
+
+export const nights = (days: number) => Math.max(days - 1, 0);
+
+/** Only local paths are allowed as a post-login destination (prevents open redirects). */
+export const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\") ? n : null);

@@ -1,0 +1,70 @@
+"use client";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import clsx from "clsx";
+import { api } from "@/lib/api";
+import { safeNext } from "@/lib/format";
+import type { Role, User } from "@/lib/types";
+import { useAuth } from "@/components/AuthProvider";
+import { AuthShell } from "@/components/AuthShell";
+import { Alert } from "@/components/Alert";
+
+function RegisterForm() {
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const { setUser } = useAuth();
+  const [type, setType] = useState<Role>(params.get("type") === "agency" ? "AGENCY" : "TRAVELER");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    if (f.password !== f.confirm) { setError("Passwords do not match."); return; }
+    setBusy(true); setError("");
+    try {
+      const u = await api<User>("/auth/register", { body: {
+        fullName: f.fullName, username: f.username, email: f.email, phone: f.phone || "", password: f.password,
+        accountType: type, companyName: type === "AGENCY" ? f.companyName : null,
+      } });
+      setUser(u);
+      window.location.assign(next ?? (type === "AGENCY" ? "/partner" : "/packages"));
+    } catch (err) { setError((err as Error).message); setBusy(false); }
+  }
+
+  return (
+    <form onSubmit={submit} className="grid w-full max-w-md gap-4">
+      <h1 className="text-3xl font-semibold">Create your account</h1>
+      <div className="grid grid-cols-2 rounded-full bg-cream p-1" role="radiogroup" aria-label="Account type">
+        {([["TRAVELER", "I'm travelling"], ["AGENCY", "I run an agency"]] as const).map(([v, l]) => (
+          <button key={v} type="button" role="radio" aria-checked={type === v} onClick={() => setType(v)}
+            className={clsx("rounded-full py-2.5 text-sm font-semibold transition", type === v ? "bg-paper shadow-soft" : "text-ink-muted")}>{l}</button>
+        ))}
+      </div>
+      <Alert>{error}</Alert>
+      <label className="field">Full name<input className="input" name="fullName" required maxLength={120} autoComplete="name" /></label>
+      {type === "AGENCY" && <label className="field">Agency name<input className="input" name="companyName" required maxLength={160} autoComplete="organization" /></label>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="field">Username<input className="input" name="username" required pattern="[A-Za-z0-9_.]{3,30}" title="3-30 letters, numbers, dots or underscores" autoComplete="username" /></label>
+        <label className="field">Phone <span className="font-normal text-ink-muted">(optional)</span><input className="input" name="phone" type="tel" autoComplete="tel" /></label>
+      </div>
+      <label className="field">Email<input className="input" name="email" type="email" required autoComplete="email" /></label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="field">Password<input className="input" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></label>
+        <label className="field">Confirm<input className="input" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></label>
+      </div>
+      <p className="-mt-2 text-xs text-ink-muted">At least 8 characters with a letter and a number.</p>
+      <button disabled={busy} className="btn-primary py-3.5">{busy ? "Creating account..." : "Create account"}</button>
+      <p className="text-center text-sm text-ink-muted">Already have an account? <Link href="/login" className="font-semibold text-moss">Sign in</Link></p>
+    </form>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <AuthShell image="https://images.unsplash.com/photo-1599661046289-e31897846e41" quote="Join travellers and local partners planning better trips across India." by="Free for travellers">
+      <Suspense><RegisterForm /></Suspense>
+    </AuthShell>
+  );
+}

@@ -1,117 +1,145 @@
-# Travvy — Travel & Tourism Management System
+# Travvy: Travel & Tourism Platform for India
 
-Travvy is a full-stack travel marketplace for India. **Travellers** discover, compare and book verified tour packages. **Travel agencies** list trips and manage bookings. **Admins** run the platform.
+Travvy helps **travellers** discover, compare and book verified trips, and get support before and during them. It helps **travel agencies** (and soon hotels and vehicle-rental shops) reach travellers directly.
 
-![Travvy landing page](docs/screenshots/landing.png)
+![Travvy home page](docs/screenshots/hero.jpg)
+
+> **Status: Phase 1 of 6 is complete** (foundation and redesign). Explore nearby (geolocation), getting around (vehicles and rentals), hotels and payments are next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
 ## Features
 
-**For travellers**
-- Animated landing page with destination search, trending trips, testimonials and FAQ
-- Package search with filters (destination, style, budget, days) and sorting
-- Package pages with a day-by-day itinerary, what's included and not included, best season, local tips and verified reviews
-- Booking with travel date, group size, a live total and special requests, then an instant reference and a printable confirmation
-- **My trips**: view all bookings and cancel online before the travel date
-- Ratings and reviews (only from travellers who booked)
-- Traveller guide: packing checklist, documents, safety, seasons, etiquette
+**Travellers**
+- Landing page: destination search, live stats, trip carousel, how it works, testimonials, FAQ and a contact form
+- Search with filters (keyword, style, budget, days) and sorting
+- Trip pages: day-by-day itinerary, what's included and not included, best season, local tips, verified reviews
+- Booking: date, group size and live total, then an instant reference and a printable confirmation
+- **My trips**: every booking with its status; cancel online before the travel date
+- Reviews and star ratings, only from people who booked
+- Traveller guide: packing checklist (saved on the device), documents, safety, seasons, etiquette
 
-**For agencies**
-- Partner sign-up
-- Console with revenue, pending requests and traveller KPIs
+**Agencies**
+- Partner sign-up, plus a console with confirmed revenue, pending requests and traveller numbers
 - Create, edit, hide and publish packages
-- Confirm, complete or cancel bookings with full traveller contact details
+- Confirm, complete or cancel bookings, with the traveller's contact details and requests
 
-**For admins**
-- Manage every package and booking, and feature packages on the home page
+**Admins**
+- Manage every package and booking, and choose which trips are featured on the home page
 
-**Production basics**
-- bcrypt passwords, CSRF protection, strict CSP and security headers, session-fixation protection, login throttling, per-user access checks
-- No credentials in code: everything is configured with environment variables
-- Docker and docker-compose, GitHub Actions CI, unit and integration tests
-
-## Tech stack
-
-Java 17 · Jakarta Servlets and JSP (JSTL) · Tomcat 10.1 · MySQL 8 · HikariCP · jBCrypt · Maven · Docker
+## Architecture
 
 ```
-tourism/
+Browser ──► Next.js 14 (web, :3000) ──/api──► Spring Boot 3 API (:8081) ──► PostgreSQL 16
+            SSR pages, React, Tailwind,        REST + JSON, JWT cookie,       Flyway migrations
+            Framer Motion                      role-based access
+```
+
+The web server proxies `/api` to the backend, so the browser sees one site. That keeps the session cookie first-party and httpOnly.
+
+| Layer | Tech |
+|---|---|
+| Web | Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, lucide icons, Manrope |
+| API | Java 21, Spring Boot 3.3 (Web, Security, Data JPA, Validation, Actuator), jjwt |
+| Data | PostgreSQL 16, Flyway (schema in `db/migration`, optional demo data in `db/demo`) |
+| Ops | Docker / docker-compose, GitHub Actions CI, health and readiness probes |
+
+```
+backend/   Spring Boot API
   src/main/java/com/travvy/
-    config/   DB pool, env config, startup (schema init, first admin)
-    model/    User, TourPackage, Booking, Review
-    dao/      JDBC data access (prepared statements only)
-    web/      Servlets + SecurityFilter
-    util/     Validation, login throttle
-  src/main/resources/db/   01-schema.sql, 02-seed.sql (demo data)
-  src/main/webapp/
-    WEB-INF/views/         JSP pages + partials
-    assets/css|js|img      design system, motion, logo
-    images/                destination photos
-docs/
-  PLANNING.md   requirements by user type, scope, architecture, roadmap
-  DESIGN.md     design system and landing-page spec (Figma-ready)
+    domain/    entities (User, TourPackage, Booking, Review, Inquiry)
+    repo/      Spring Data repositories
+    service/   business rules (auth, catalogue, bookings, partner console)
+    security/  JWT cookie, origin check, login throttle, security config
+    web/       REST controllers, DTOs, error handling
+  src/test/    end-to-end API test against PostgreSQL
+frontend/  Next.js app
+  src/app/          pages (/, /packages, /packages/[id], /trips, /partner, /guide, /login, /register)
+  src/components/   design-system components and landing sections
+docs/      SYSTEM_DESIGN.md (goal, roadmap, geolocation design), DESIGN.md (design system), PLANNING.md
 ```
+
+## Security
+
+- BCrypt (cost 12) passwords; signed JWT in an **httpOnly, SameSite=Lax** cookie (`Secure` in production)
+- CSRF defence: state-changing requests must be JSON from an allowed origin
+- Role checks on every partner and admin route; ownership checks on bookings and packages (other people's records return 404)
+- Login throttling; input validation on every request; image links limited to trusted hosts
+- Strict security headers (CSP, frame denial, nosniff, referrer policy, permissions policy)
+- No secrets in code: everything is set through environment variables
 
 ## Run it
 
-### Option A: Docker (recommended)
+### Docker (recommended)
 
 ```bash
-cp .env.example .env        # then set real passwords
+cp .env.example .env      # set DB_PASSWORD and JWT_SECRET
 docker compose up --build
 ```
 
-Open http://localhost:8080.
+Open http://localhost:3000. With `SPRING_PROFILES_ACTIVE=demo`, sample trips and these accounts are loaded (password `Demo@1234`):
 
-### Option B: quick local demo (no MySQL needed)
+| User | Role |
+|---|---|
+| `asha` | Traveller |
+| `coastal` | Agency (Coastal Trails Co) |
+| `admin` | Admin |
 
-Uses an in-memory H2 database with demo data:
+For production, leave `SPRING_PROFILES_ACTIVE` empty, set `ADMIN_EMAIL`/`ADMIN_PASSWORD` to create the first admin, serve over HTTPS, and set `COOKIE_SECURE=true` and `PUBLIC_URL`.
+
+### Local development
+
+Requires Java 21, Maven, Node 20 and PostgreSQL 16.
 
 ```bash
-cd tourism
-DB_URL='jdbc:h2:mem:travvy;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE' \
-DB_USER=sa DB_INIT=true DB_SEED=true mvn jetty:run
+# database
+createuser -P travvy                 # choose a password
+createdb -O travvy travvy
+
+# API on :8081
+cd backend
+DB_PASSWORD=... JWT_SECRET=$(openssl rand -base64 48) COOKIE_SECURE=false \
+SPRING_PROFILES_ACTIVE=demo mvn spring-boot:run
+
+# web on :3000
+cd frontend
+npm install
+npm run dev
 ```
 
-### Option C: your own Tomcat 10.1 + MySQL
+### Tests
 
 ```bash
-mysql -u root -p -e "CREATE DATABASE travel_management"
-mysql -u root -p travel_management < tourism/src/main/resources/db/01-schema.sql
-mysql -u root -p travel_management < tourism/src/main/resources/db/02-seed.sql   # optional demo data
-cd tourism && mvn package          # builds target/travvy.war
+createdb -O travvy travvy_test          # tests use travvy/travvy-dev by default (TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD)
+cd backend && mvn verify                # API flow: auth rules, booking lifecycle, access control, partner console
+cd frontend && npm run lint && npx tsc --noEmit && npm run build
 ```
 
-Deploy `travvy.war` to Tomcat and set the environment variables below.
-
-### Configuration
+## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DB_URL` | `jdbc:mysql://localhost:3306/travel_management?...` | JDBC URL |
-| `DB_USER` / `DB_PASSWORD` | `travvy` / empty | Database login |
-| `DB_INIT` | `false` | Create missing tables on startup |
-| `DB_SEED` | `false` | Load demo data into an empty database |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | – | Create the first admin on startup |
-| `DB_POOL_SIZE` | `10` | Connection pool size |
-
-### Demo accounts (seed data only, password `Demo@1234`)
-
-| Role | Login |
-|---|---|
-| Traveller | `asha` |
-| Agency | `coastal` |
-| Admin | `admin` |
-
-Never load the seed file into production.
-
-## Tests
-
-```bash
-cd tourism && mvn verify
-```
+| `DB_URL` / `DB_USER` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/travvy` / `travvy` / none | Database |
+| `JWT_SECRET` | none (random per start) | Session signing key; 32+ characters, required in production |
+| `ALLOWED_ORIGINS` | `http://localhost:3000` | Origins allowed to make changes (comma-separated) |
+| `COOKIE_SECURE` | `true` | Send the session cookie only over HTTPS |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | none | Create the first admin on startup |
+| `SPRING_PROFILES_ACTIVE=demo` | off | Load demo data |
+| `API_URL` (web) | `http://localhost:8081` | Where the web server sends `/api`; fixed at build time |
 
 ## Screenshots
 
-| Package page | Mobile |
-|---|---|
-| ![Package detail](docs/screenshots/detail.png) | ![Mobile landing](docs/screenshots/landing-mobile.png) |
+| Search | Trip page | Partner console |
+|---|---|---|
+| ![](docs/screenshots/search.jpg) | ![](docs/screenshots/package.jpg) | ![](docs/screenshots/partner.jpg) |
+
+Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · Mobile: [docs/screenshots/mobile.jpg](docs/screenshots/mobile.jpg)
+
+## Roadmap
+
+1. ✅ Foundation: new stack, redesign, every v1 feature ported
+2. Explore nearby: places around the traveller (temples, malls, food, sights) with distance, directions and travel time
+3. Getting around: vehicles that suit each trip, estimated fares, and rentals from local shops
+4. Hotels and homestays near places and trips
+5. Online payments and email/SMS notifications
+6. Launch hardening: monitoring, backups, load tests
+
+Photos: [Unsplash](https://unsplash.com) (free licence).

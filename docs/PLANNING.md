@@ -2,6 +2,8 @@
 
 From idea to production: who the product is for, what each group needs, how it is built, and what comes next.
 
+> **Note:** the user needs and scope below still apply. The architecture and deployment sections describe v1 (JSP + MySQL). v2 replaced them with Spring Boot + Next.js + PostgreSQL: see [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) and the [README](../README.md).
+
 ## 1. Vision
 
 **Travvy is a travel marketplace for India**: travellers discover, compare and book verified tour packages, and travel agencies list and manage trips and bookings, all in one place.

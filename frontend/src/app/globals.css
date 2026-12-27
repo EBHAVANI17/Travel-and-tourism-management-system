@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+  body { @apply bg-cream text-ink antialiased; }
+  h1, h2, h3 { @apply tracking-tight; }
+  :focus-visible { @apply outline-none ring-2 ring-moss ring-offset-2 ring-offset-cream; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition duration-200 disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-moss text-paper hover:bg-moss-dark hover:-translate-y-0.5 hover:shadow-soft; }
+  .btn-lime { @apply btn bg-lime text-ink hover:bg-lime-dark hover:-translate-y-0.5; }
+  .btn-ghost { @apply btn border border-line bg-paper text-ink hover:border-ink/40; }
+  .btn-danger { @apply btn border border-danger/30 text-danger hover:bg-danger/5; }
+  .card { @apply rounded-3xl border border-line bg-paper shadow-soft; }
+  .eyebrow { @apply inline-flex items-center gap-2 rounded-full bg-moss-wash px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-moss; }
+  .field { @apply grid gap-1.5 text-sm font-medium text-ink-soft; }
+  .input { @apply w-full rounded-2xl border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink-muted/70 transition focus:border-moss focus:outline-none focus:ring-4 focus:ring-moss/10; }
+  .chip { @apply inline-flex items-center rounded-full border border-line bg-paper px-4 py-2 text-sm text-ink-soft transition hover:border-ink hover:text-ink; }
+  .chip-active { @apply border-ink bg-ink text-paper hover:text-paper; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  header, footer, .no-print { display: none !important; }
+}
+
+/* booking confirmation tick */
+.draw { stroke-dasharray: 160; stroke-dashoffset: 160; animation: draw .8s cubic-bezier(.2,.7,.2,1) forwards; }
+.draw-late { animation-delay: .7s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
