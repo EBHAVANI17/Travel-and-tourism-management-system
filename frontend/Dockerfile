@@ -6,7 +6,10 @@ RUN npm ci
 COPY . .
 # rewrites (/api -> backend) are fixed at build time
 ARG API_URL=http://backend:8081
-ENV API_URL=$API_URL NEXT_TELEMETRY_DISABLED=1
+# map tiles (public, baked into the browser bundle)
+ARG NEXT_PUBLIC_TILE_URL=
+ARG NEXT_PUBLIC_TILE_ATTRIBUTION=
+ENV API_URL=$API_URL NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_TILE_URL=$NEXT_PUBLIC_TILE_URL NEXT_PUBLIC_TILE_ATTRIBUTION=$NEXT_PUBLIC_TILE_ATTRIBUTION
 RUN npm run build
 
 # --- run (standalone server, no dev dependencies) ---

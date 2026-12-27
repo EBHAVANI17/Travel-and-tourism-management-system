@@ -92,6 +92,15 @@ flowchart LR
 
 ## 5. How "Explore nearby" works
 
+> **Built in phase 2.** What shipped, and where it differs from the plan below:
+> * **Location:** browser geolocation, or one of the admin's "start points" (metro stations, malls, landmarks). Coordinates are rounded to ~100 m in the browser, sent only as query parameters, and never stored or logged. The chosen start stays in the tab (sessionStorage).
+> * **Data:** 36 curated Bengaluru places around Rajajinagar / Yeshwanthpur / Malleshwaram plus city highlights (`V3__bengaluru_places.sql`), editable in the admin console. Coordinates are approximate and should be checked once against a map. The OpenStreetMap importer is still to do.
+> * **Search:** plain PostgreSQL. A box filter on an indexed `(lat, lng)` pair, then exact haversine distance in the API. This is fast at city scale and needs no extension. Move to PostGIS (`geography` + GiST) once there are hundreds of thousands of places.
+> * **Road distance and time:** estimated (straight line × 1.25–1.4 detour factor, average speed per mode) instead of a routing engine. Google Maps directions give the exact route.
+> * **Ways to go:** walk, Namma Metro (when both ends are within 1 km of a station), auto, app cab, and a self-drive scooter for the day. Bike taxis are left out because of their uncertain legal status in Karnataka. Rules and fares live in `fare_rules`, which admins edit.
+> * **Maps:** Leaflet. The tile server is set with `MAP_TILE_URL` (default: OpenStreetMap's public tiles, which suit light use only).
+> * **API:** `GET /api/explore/meta`, `GET /api/explore/nearby?lat&lng&radiusKm&category&q&people`, `GET /api/explore/places/{id}?lat&lng&people`; admin: `/api/admin/places`, `/api/admin/fares`.
+
 ### 5.1 Getting the traveller's location
 * **Browser Geolocation API**, only after the user allows it. This needs HTTPS.
 * Fallback: search a place or area ("Soap Factory", "Rajajinagar"), turned into coordinates by **geocoding**.
@@ -212,8 +221,8 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | Phase | Scope |
 |---|---|
 | 1. Foundation | Spring Boot API + Next.js frontend, auth and roles, port v1 packages and bookings, **restyle to the approved design** |
-| 2. Explore nearby | Places table + OSM importer for Bengaluru, nearby API, map + list UI, distance and time, directions deep links |
-| 3. Mobility | Rental partners and vehicles, fare tables, "how to get there" suggestions, vehicle booking |
+| 2. Explore nearby ✅ | Places table (curated Bengaluru data; OSM importer later), nearby API, map + list UI, distance, time and fare estimates per mode, directions deep links, admin curation |
+| 3. Mobility | Rental partners and vehicles, vehicle booking (fare tables and "how to get there" shipped early in phase 2) |
 | 4. Hotels | Hotel partners, rooms, nearby hotels, hotel booking |
 | 5. Payments and notifications | Razorpay, refunds, email / SMS / WhatsApp |
 | 6. Launch | Load testing, monitoring, legal pages, production deploy, PWA install |

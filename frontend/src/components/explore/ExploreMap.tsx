@@ -1,0 +1,109 @@
+"use client";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+import { useEffect, useMemo, useState } from "react";
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import type { PlaceCard } from "@/lib/types";
+import { CATEGORY, km } from "@/lib/explore";
+
+// Any XYZ tile host works. OpenStreetMap's own servers suit light use only; set a commercial
+// or self-hosted URL in production (NEXT_PUBLIC_TILE_URL / NEXT_PUBLIC_TILE_ATTRIBUTION).
+const TILES = process.env.NEXT_PUBLIC_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const ATTRIBUTION = process.env.NEXT_PUBLIC_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+export type Pin = { place: PlaceCard; distanceKm?: number };
+
+// Leaflet finishes zoom animations on a timer; if the map was removed meanwhile (e.g. the user
+// followed a link mid-zoom) it would throw. Ignore those late callbacks.
+type MapInternals = { _mapPane?: HTMLElement; _onZoomTransitionEnd: () => void };
+const proto = L.Map.prototype as unknown as MapInternals;
+const onZoomEnd = proto._onZoomTransitionEnd;
+proto._onZoomTransitionEnd = function (this: MapInternals) { if (this._mapPane) onZoomEnd.call(this); };
+
+const pinIcon = (p: PlaceCard, active: boolean) => {
+  const c = CATEGORY[p.category];
+  return L.divIcon({
+    className: "travvy-pin",
+    html: `<span style="--pin:${c.color}" class="${active ? "is-active" : ""}"><i>${c.emoji}</i></span>`,
+    iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36],
+  });
+};
+const originIcon = L.divIcon({ className: "travvy-origin", html: "<span></span>", iconSize: [22, 22], iconAnchor: [11, 11] });
+
+function Fit({ points, focus }: { points: [number, number][]; focus?: [number, number] | null }) {
+  const map = useMap();
+  const key = points.map((p) => p.join()).join("|");
+  const [visible, setVisible] = useState(() => map.getContainer().clientWidth > 0);
+  useEffect(() => {
+    if (!visible) return;
+    if (points.length === 1) map.setView(points[0], 15, { animate: false });
+    else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16, animate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, visible]);
+  useEffect(() => {
+    // only pan when the pin is off-screen; animations are stopped on unmount (see below)
+    if (focus && !map.getBounds().pad(-0.1).contains(focus)) map.panTo(focus, { animate: true });
+  }, [focus, map]);
+  useEffect(() => {
+    // the map may start inside a hidden panel (mobile list/map toggle): re-measure when its box changes
+    const el = map.getContainer();
+    const ro = new ResizeObserver(() => {
+      const shown = el.clientWidth > 0;
+      if (shown) map.invalidateSize({ pan: false });
+      setVisible(shown);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      // halt a running pan; the map may already be torn down by then, which is fine
+      try { map.stop(); } catch { /* already removed */ }
+    };
+  }, [map]);
+  return null;
+}
+
+export default function ExploreMap({ origin, pins, activeId, onSelect, route, className }: {
+  origin: { lat: number; lng: number; label: string } | null;
+  pins: Pin[];
+  activeId?: number | null;
+  onSelect?: (id: number) => void;
+  /** draw a dashed line from the origin to this place */
+  route?: PlaceCard | null;
+  className?: string;
+}) {
+  const points = useMemo(() => {
+    const pts: [number, number][] = pins.map((p) => [p.place.lat, p.place.lng]);
+    if (origin) pts.push([origin.lat, origin.lng]);
+    return pts;
+  }, [pins, origin]);
+  const active = pins.find((p) => p.place.id === activeId);
+  const center: [number, number] = origin ? [origin.lat, origin.lng] : points[0] ?? [12.9716, 77.5946];
+
+  return (
+    <div className={className} role="region" aria-label="Map of nearby places">
+      <MapContainer center={center} zoom={14} scrollWheelZoom className="h-full w-full rounded-[inherit]" attributionControl>
+        <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={19} />
+        <Fit points={points} focus={active ? [active.place.lat, active.place.lng] : null} />
+        {origin && (
+          <Marker position={[origin.lat, origin.lng]} icon={originIcon} zIndexOffset={1000}>
+            <Popup><strong>You start here</strong><br />{origin.label}</Popup>
+          </Marker>
+        )}
+        {origin && route && (
+          <Polyline positions={[[origin.lat, origin.lng], [route.lat, route.lng]]} pathOptions={{ color: "#4E6B35", weight: 3, dashArray: "6 8" }} />
+        )}
+        {pins.map(({ place, distanceKm }) => (
+          <Marker key={place.id} position={[place.lat, place.lng]} icon={pinIcon(place, place.id === activeId)}
+            zIndexOffset={place.id === activeId ? 500 : 0}
+            eventHandlers={{ click: () => onSelect?.(place.id) }}>
+            <Popup>
+              <strong>{place.name}</strong><br />
+              {CATEGORY[place.category].label}{distanceKm != null ? ` · ${km(distanceKm)}` : ""}<br />
+              <a href={`/explore/${place.id}`}>Details &amp; directions →</a>
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+    </div>
+  );
+}

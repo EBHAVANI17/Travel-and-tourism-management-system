@@ -189,4 +189,114 @@ class ApiFlowTest {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mvc.perform(get("/api/unknown")).andExpect(status().isUnauthorized());
     }
+
+    // ---------- Explore nearby (phase 2) ----------
+    private static final String SOAP_FACTORY = "lat=13.0147&lng=77.5542";   // Sandal Soap Factory metro
+    private static final String MAJESTIC = "lat=12.9757&lng=77.5728";       // Majestic metro
+
+    private long placeId(String name) throws Exception {
+        JsonNode list = json.readTree(mvc.perform(get("/api/admin/places").cookie(login("admin"))).andReturn().getResponse().getContentAsString());
+        for (JsonNode n : list) if (n.get("name").asText().equals(name)) return n.get("id").asLong();
+        throw new AssertionError("no place " + name);
+    }
+
+    @Test @Order(7)
+    void exploreNearby() throws Exception {
+        mvc.perform(get("/api/explore/meta"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cities", hasItem("Bengaluru")))
+                .andExpect(jsonPath("$.startPoints[*].name", hasItem("Sandal Soap Factory Metro Station")));
+
+        // the user's scenario: standing at Sandal Soap Factory
+        String body = mvc.perform(get("/api/explore/nearby?" + SOAP_FACTORY + "&radiusKm=3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[*].place.name", hasItems("Orion Mall", "ISKCON Temple Bangalore", "Sri Mahalakshmi Temple")))
+                .andExpect(jsonPath("$.results[*].place.name", not(hasItem("Sandal Soap Factory Metro Station")))) // you're already there
+                .andReturn().getResponse().getContentAsString();
+        double prev = 0;
+        for (JsonNode r : json.readTree(body).get("results")) {
+            double d = r.get("distanceKm").asDouble();
+            Assertions.assertTrue(d >= prev && d <= 3, "sorted and within radius");
+            prev = d;
+            if (r.get("place").get("name").asText().equals("Orion Mall")) {
+                Assertions.assertEquals("WALK", r.get("best").get("mode").asText());
+                Assertions.assertTrue(d > 0.3 && d < 0.6, "Orion is ~400 m from the station");
+            }
+        }
+
+        mvc.perform(get("/api/explore/nearby?" + SOAP_FACTORY + "&radiusKm=5&category=TEMPLE,MALL"))
+                .andExpect(jsonPath("$.results[*].place.category", everyItem(anyOf(is("TEMPLE"), is("MALL")))))
+                .andExpect(jsonPath("$.results[*].place.name", hasItem("Lulu Mall Bengaluru")));
+        mvc.perform(get("/api/explore/nearby?" + SOAP_FACTORY + "&q=iskcon"))
+                .andExpect(jsonPath("$.results[*].place.name", hasItem("ISKCON Temple Bangalore")))
+                .andExpect(jsonPath("$.results[*].place.name", not(hasItem("Orion Mall"))));
+
+        // Lulu Mall: ~4 km, no metro near it, so an auto for two and a cab for five
+        long lulu = placeId("Lulu Mall Bengaluru");
+        mvc.perform(get("/api/explore/places/" + lulu + "?" + SOAP_FACTORY))
+                .andExpect(jsonPath("$.travel.recommended").value("AUTO"))
+                .andExpect(jsonPath("$.travel.roadKm", greaterThan(4.0)))
+                .andExpect(jsonPath("$.travel.options[?(@.mode=='AUTO')].fareMin", contains(greaterThan(80))))
+                .andExpect(jsonPath("$.travel.options[*].mode", not(hasItem("WALK"))))
+                .andExpect(jsonPath("$.travel.options[*].mode", not(hasItem("METRO"))));
+        mvc.perform(get("/api/explore/places/" + lulu + "?" + SOAP_FACTORY + "&people=5"))
+                .andExpect(jsonPath("$.travel.recommended").value("CAB"))
+                .andExpect(jsonPath("$.travel.options[?(@.mode=='AUTO')].vehicles", contains(2)));
+
+        // ISKCON from Majestic: both ends are near metro stations
+        long iskcon = placeId("ISKCON Temple Bangalore");
+        mvc.perform(get("/api/explore/places/" + iskcon + "?" + MAJESTIC))
+                .andExpect(jsonPath("$.travel.recommended").value("METRO"))
+                .andExpect(jsonPath("$.travel.options[?(@.mode=='METRO')].fromStation", contains(containsString("Majestic"))))
+                .andExpect(jsonPath("$.travel.options[?(@.mode=='METRO')].toStation", contains("Mahalakshmi Metro Station")))
+                .andExpect(jsonPath("$.around[*].place.name", hasItem("Orion Mall")))
+                .andExpect(jsonPath("$.around[*].place.category", not(hasItem("TRANSIT"))));
+        // without a position: details but no travel plan
+        mvc.perform(get("/api/explore/places/" + iskcon)).andExpect(jsonPath("$.travel").doesNotExist())
+                .andExpect(jsonPath("$.place.name").value("ISKCON Temple Bangalore"));
+
+        // far from any place
+        mvc.perform(get("/api/explore/nearby?lat=28.61&lng=77.21")).andExpect(jsonPath("$.results", hasSize(0)));
+        // bad input
+        mvc.perform(get("/api/explore/nearby?lat=200&lng=77.5")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/explore/nearby")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/explore/nearby?" + SOAP_FACTORY + "&radiusKm=100")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/explore/nearby?" + SOAP_FACTORY + "&category=CASINO")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/explore/nearby?" + SOAP_FACTORY + "&people=0")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/explore/places/999999")).andExpect(status().isNotFound());
+    }
+
+    @Test @Order(8)
+    void adminCuratesPlacesAndFares() throws Exception {
+        mvc.perform(get("/api/admin/places")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/places").cookie(login("asha"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/fares").cookie(login("coastal"))).andExpect(status().isForbidden());
+        Cookie admin = login("admin");
+
+        String place = """
+            {"city":"Bengaluru","name":"Test Darshini","category":"FOOD","summary":"Quick South Indian breakfast.",
+             "lat":13.0140,"lng":77.5530,"visitMins":20,"startPoint":false}""";
+        MvcResult r = mvc.perform(jsonPost("/api/admin/places", admin, place)).andExpect(status().isCreated()).andReturn();
+        long id = json.readTree(r.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(get("/api/explore/nearby?" + SOAP_FACTORY + "&category=FOOD&radiusKm=1"))
+                .andExpect(jsonPath("$.results[*].place.name", hasItem("Test Darshini")));
+        mvc.perform(post("/api/admin/places/" + id + "/toggle").cookie(admin)).andExpect(jsonPath("$.active").value(false));
+        mvc.perform(get("/api/explore/places/" + id)).andExpect(status().isNotFound());
+        mvc.perform(jsonPost("/api/admin/places", admin, place.replace("13.0140", "95"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", containsString("Latitude")));
+
+        // raise the auto fare: estimates follow without a code change
+        JsonNode fares = json.readTree(mvc.perform(get("/api/admin/fares").cookie(admin)).andReturn().getResponse().getContentAsString());
+        JsonNode auto = null;
+        for (JsonNode f : fares) if (f.get("mode").asText().equals("AUTO")) auto = f;
+        String form = """
+            {"label":"Auto-rickshaw","baseFare":100,"baseKm":2,"perKm":18,"avgKmh":18,"minKm":0.8,"maxKm":15,"seats":3,"active":true}""";
+        mvc.perform(put("/api/admin/fares/" + auto.get("id").asLong()).cookie(admin).contentType(MediaType.APPLICATION_JSON).content(form))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.baseFare").value(100));
+        mvc.perform(get("/api/explore/places/" + placeId("Lulu Mall Bengaluru") + "?" + SOAP_FACTORY))
+                .andExpect(jsonPath("$.travel.options[?(@.mode=='AUTO')].fareMin", contains(greaterThan(150))));
+        mvc.perform(put("/api/admin/fares/" + auto.get("id").asLong()).cookie(admin).contentType(MediaType.APPLICATION_JSON)
+                        .content(form.replace("\"maxKm\":15", "\"maxKm\":0.5")))
+                .andExpect(status().isBadRequest());
+    }
 }

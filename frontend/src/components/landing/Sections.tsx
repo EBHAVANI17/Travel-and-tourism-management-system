@@ -131,6 +131,7 @@ const faqs = [
   ["Is the price per person final?", "Yes. The price covers everything listed under \u201cWhat\u2019s included\u201d. Items under \u201cNot included\u201d (usually flights and some meals) are paid separately."],
   ["How do I cancel a booking?", "Open My trips and press Cancel on any pending or confirmed booking before its travel date."],
   ["When is my booking confirmed?", "You get a booking reference immediately. The agency then confirms your dates, usually within a few hours, and the status updates in My trips."],
+  ["How does Explore nearby work?", "Share your location (or pick a landmark) and Travvy lists places around you with the road distance, travel time and an estimated fare for walking, metro, auto or cab. Directions open in Google Maps. Your position is rounded to about 100 m and never stored."],
   ["Who can write reviews?", "Only travellers who booked that trip. This keeps ratings honest."],
   ["I run an agency, hotel or rental. How do I join?", "Agencies can sign up and list packages today. Hotel and rental partners are coming soon. Contact us to join early."],
 ];

@@ -11,4 +11,4 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/trips/:path*", "/partner/:path*"] };
+export const config = { matcher: ["/trips/:path*", "/partner/:path*", "/admin/:path*"] };

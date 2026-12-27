@@ -4,7 +4,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: Phase 1 of 6 is complete** (foundation and redesign). Explore nearby (geolocation), getting around (vehicles and rentals), hotels and payments are next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
+> **Status: Phases 1–2 of 6 are complete**: foundation, redesign, and Explore nearby. Vehicle rentals, hotels and payments are next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
 ## Features
 
@@ -16,6 +16,12 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 - **My trips**: every booking with its status; cancel online before the travel date
 - Reviews and star ratings, only from people who booked
 - Traveller guide: packing checklist (saved on the device), documents, safety, seasons, etiquette
+- **Explore nearby**: use your location or pick a landmark to see temples, malls, food, parks, markets, transport and hospitals around you on a map and in a list, with:
+  - road distance and travel time
+  - the best way to go (walk, Namma Metro, auto, app cab or a scooter for the day), with an estimated fare that adapts to your group size
+  - one-tap directions in Google Maps
+  - opening hours, entry fees, local tips and what else is close by
+  - your position rounded to ~100 m and never stored
 
 **Agencies**
 - Partner sign-up, plus a console with confirmed revenue, pending requests and traveller numbers
@@ -24,6 +30,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 **Admins**
 - Manage every package and booking, and choose which trips are featured on the home page
+- Explore console: add, edit, hide and show places, and edit the fare rules behind every travel estimate (no code change needed)
 
 ## Architecture
 
@@ -39,20 +46,22 @@ The web server proxies `/api` to the backend, so the browser sees one site. That
 |---|---|
 | Web | Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, lucide icons, Manrope |
 | API | Java 21, Spring Boot 3.3 (Web, Security, Data JPA, Validation, Actuator), jjwt |
-| Data | PostgreSQL 16, Flyway (schema in `db/migration`, optional demo data in `db/demo`) |
+| Data | PostgreSQL 16, Flyway (schema and Bengaluru places in `db/migration`, optional demo data in `db/demo`) |
+| Maps | Leaflet with any XYZ tile server; directions via Google Maps links |
 | Ops | Docker / docker-compose, GitHub Actions CI, health and readiness probes |
 
 ```
 backend/   Spring Boot API
   src/main/java/com/travvy/
-    domain/    entities (User, TourPackage, Booking, Review, Inquiry)
+    domain/    entities (User, TourPackage, Booking, Review, Inquiry, Place, FareRule)
+    explore/   Explore nearby: geo search, travel advisor (ways to go, time, fare), admin curation
     repo/      Spring Data repositories
     service/   business rules (auth, catalogue, bookings, partner console)
     security/  JWT cookie, origin check, login throttle, security config
     web/       REST controllers, DTOs, error handling
   src/test/    end-to-end API test against PostgreSQL
 frontend/  Next.js app
-  src/app/          pages (/, /packages, /packages/[id], /trips, /partner, /guide, /login, /register)
+  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /trips, /partner, /admin, /guide, /login, /register)
   src/components/   design-system components and landing sections
 docs/      SYSTEM_DESIGN.md (goal, roadmap, geolocation design), DESIGN.md (design system), PLANNING.md
 ```
@@ -109,7 +118,7 @@ npm run dev
 
 ```bash
 createdb -O travvy travvy_test          # tests use travvy/travvy-dev by default (TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD)
-cd backend && mvn verify                # API flow: auth rules, booking lifecycle, access control, partner console
+cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin) + travel-advisor unit tests
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
 ```
 
@@ -124,8 +133,13 @@ cd frontend && npm run lint && npx tsc --noEmit && npm run build
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | none | Create the first admin on startup |
 | `SPRING_PROFILES_ACTIVE=demo` | off | Load demo data |
 | `API_URL` (web) | `http://localhost:8081` | Where the web server sends `/api`; fixed at build time |
+| `NEXT_PUBLIC_TILE_URL` / `NEXT_PUBLIC_TILE_ATTRIBUTION` (web; `MAP_TILE_URL` in compose) | OpenStreetMap | Map tile server; use a provider or self-hosted tiles in production |
 
 ## Screenshots
+
+| Explore nearby | How to get there | Admin fare rules |
+|---|---|---|
+| ![](docs/screenshots/explore.jpg) | ![](docs/screenshots/explore-place.jpg) | ![](docs/screenshots/admin-fares.jpg) |
 
 | Search | Trip page | Partner console |
 |---|---|---|
@@ -136,8 +150,8 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 ## Roadmap
 
 1. ✅ Foundation: new stack, redesign, every v1 feature ported
-2. Explore nearby: places around the traveller (temples, malls, food, sights) with distance, directions and travel time
-3. Getting around: vehicles that suit each trip, estimated fares, and rentals from local shops
+2. ✅ Explore nearby: places around the traveller with distance, time, the best way to go, estimated fares and directions
+3. Getting around: rental shops and vehicle booking; OpenStreetMap import for more cities
 4. Hotels and homestays near places and trips
 5. Online payments and email/SMS notifications
 6. Launch hardening: monitoring, backups, load tests

@@ -39,6 +39,8 @@ services:
       context: ./frontend
       args:
         API_URL: http://backend:8081
+        NEXT_PUBLIC_TILE_URL: ${MAP_TILE_URL:-}
+        NEXT_PUBLIC_TILE_ATTRIBUTION: ${MAP_TILE_ATTRIBUTION:-}
     restart: unless-stopped
     depends_on:
       backend:
