@@ -166,7 +166,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
                 <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-primary w-full py-3.5">Sign in to book</Link>
               )}
               <ul className="grid gap-1.5 text-sm text-moss">
-                {["Nothing is charged online: pay at pick-up", "Free cancellation until pick-up", "The shop confirms your booking by phone"].map((t) =>
+                {["Nothing is charged when you book", "Free cancellation until pick-up", "The shop confirms your booking by phone"].map((t) =>
                   <li key={t} className="flex items-center gap-2"><Check size={15} /> {t}</li>)}
               </ul>
             </form>

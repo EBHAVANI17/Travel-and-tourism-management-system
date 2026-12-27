@@ -10,6 +10,10 @@ import com.travvy.security.AuthUser;
 import com.travvy.stay.StayDto.*;
 import com.travvy.stay.StayPricing.Held;
 import com.travvy.stay.StayPricing.Quote;
+import com.travvy.booking.BookingKind;
+import com.travvy.booking.BookingSummary;
+import com.travvy.notify.Notifier;
+import com.travvy.payment.PaymentService;
 import com.travvy.web.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -36,8 +40,13 @@ public class StayService {
     private final RoomRepository rooms;
     private final StayBookingRepository bookings;
     private final UserRepository users;
+    private final PaymentService payments;
+    private final Notifier notifier;
 
-    public StayService(HotelRepository hotels, RoomRepository rooms, StayBookingRepository bookings, UserRepository users) {
+    public StayService(HotelRepository hotels, RoomRepository rooms, StayBookingRepository bookings, UserRepository users,
+                       PaymentService payments, Notifier notifier) {
+        this.payments = payments;
+        this.notifier = notifier;
         this.hotels = hotels;
         this.rooms = rooms;
         this.bookings = bookings;
@@ -174,13 +183,16 @@ public class StayService {
         String notes = blank(req.notes()) ? null : req.notes().trim();
         StayBooking b = bookings.save(new StayBooking(users.getReferenceById(u.id()), r, d.checkIn(), d.checkOut(), req.rooms(),
                 req.guests(), q.total(), req.phone().trim(), notes));
+        notifier.requested(BookingSummary.of(b));
         return StayBookingView.of(b, today, false);
     }
 
     @Transactional(readOnly = true)
     public List<StayBookingView> mine(AuthUser u) {
         LocalDate today = today();
-        return bookings.findByUserIdOrderByCheckInDesc(u.id()).stream().map(b -> StayBookingView.of(b, today, false)).toList();
+        List<StayBooking> list = bookings.findByUserIdOrderByCheckInDesc(u.id());
+        var paid = payments.states(BookingKind.STAY, list.stream().map(StayBooking::getId).toList());
+        return list.stream().map(b -> StayBookingView.of(b, today, false, paid.get(b.getId()))).toList();
     }
 
     private StayBooking own(AuthUser u, long id) {
@@ -190,7 +202,7 @@ public class StayService {
     }
 
     @Transactional(readOnly = true)
-    public StayBookingView get(AuthUser u, long id) { return StayBookingView.of(own(u, id), today(), false); }
+    public StayBookingView get(AuthUser u, long id) { return StayBookingView.of(own(u, id), today(), false, payments.state(BookingKind.STAY, id)); }
 
     @Transactional
     public StayBookingView cancel(AuthUser u, long id) {
@@ -198,7 +210,9 @@ public class StayService {
         if (!b.isCancellable(today()))
             throw new ApiException(HttpStatus.CONFLICT, "This stay can no longer be cancelled online. Please call the property.");
         b.setStatus(BookingStatus.CANCELLED);
-        return StayBookingView.of(b, today(), false);
+        boolean refund = payments.onCancelled(BookingKind.STAY, id);
+        notifier.cancelledByTraveller(BookingSummary.of(b), refund);
+        return StayBookingView.of(b, today(), false, payments.state(BookingKind.STAY, id));
     }
 
     // ---------------------------------------------------------------- hotel partners
@@ -231,7 +245,7 @@ public class StayService {
         long roomCount = rs.values().stream().flatMap(List::stream).mapToLong(PartnerRoom::totalRooms).sum();
         List<PartnerHotel> ph = mine.stream().map(h -> partnerHotel(h, rs.getOrDefault(h.getId(), List.of()))).toList();
         return new Dashboard(new Stats(mine.size(), roomCount, pending, arriving, earned), ph,
-                bk.stream().map(b -> StayBookingView.of(b, today, true)).toList());
+                withPayments(bk, today));
     }
 
     private static PartnerHotel partnerHotel(Hotel h, List<PartnerRoom> r) {
@@ -326,7 +340,14 @@ public class StayService {
             throw new ApiException(HttpStatus.CONFLICT, "A " + b.getStatus().name().toLowerCase() + " stay can't be marked "
                     + status.name().toLowerCase() + ".");
         b.setStatus(status);
-        return StayBookingView.of(b, today(), true);
+        boolean refund = status == BookingStatus.CANCELLED && payments.onCancelled(BookingKind.STAY, bookingId);
+        notifier.statusChanged(BookingSummary.of(b), status, refund);
+        return StayBookingView.of(b, today(), true, payments.state(BookingKind.STAY, bookingId));
+    }
+
+    private List<StayBookingView> withPayments(List<StayBooking> bk, LocalDate today) {
+        var paid = payments.states(BookingKind.STAY, bk.stream().map(StayBooking::getId).toList());
+        return bk.stream().map(b -> StayBookingView.of(b, today, true, paid.get(b.getId()))).toList();
     }
 
     // ---------------------------------------------------------------- admin

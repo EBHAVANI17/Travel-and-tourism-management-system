@@ -8,10 +8,11 @@ import type { Booking } from "@/lib/types";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Loading } from "@/components/Loading";
 import { useApiData } from "@/components/useApiData";
+import { PaymentPanel } from "@/components/PaymentPanel";
 
 function Confirmation({ id }: { id: string }) {
   const isNew = useSearchParams().get("new") === "1";
-  const { data: b, error } = useApiData<Booking>(/^\d+$/.test(id) ? `/bookings/${id}` : null);
+  const { data: b, error, reload } = useApiData<Booking>(/^\d+$/.test(id) ? `/bookings/${id}` : null);
   if (error || !/^\d+$/.test(id)) return (
     <div className="card mx-auto mt-10 max-w-xl p-10 text-center">
       <h1 className="text-2xl font-semibold">Booking not found</h1>
@@ -36,8 +37,10 @@ function Confirmation({ id }: { id: string }) {
       <div className="relative mt-6 h-56 overflow-hidden rounded-3xl"><Image src={img(b.imageUrl, 1200)} alt="" fill sizes="700px" className="object-cover" /></div>
       <dl className="mt-6 text-left">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-line py-3"><dt className="text-ink-muted">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}
-        <div className="flex justify-between py-4"><dt className="text-ink-muted">Total</dt><dd className="text-2xl font-semibold text-moss">{inr(b.totalAmount)}</dd></div>
+        <div className="flex justify-between py-4"><dt className="text-ink-muted">Total{b.payment === "PAID" ? ", paid online" : ""}</dt><dd className="text-2xl font-semibold text-moss">{inr(b.totalAmount)}</dd></div>
       </dl>
+      <PaymentPanel kind="PACKAGE" bookingId={b.id} amount={b.totalAmount} payment={b.payment} open={b.cancellable} onChange={reload} />
+      <div className="mt-6" />
       <div className="rounded-3xl bg-lime-wash p-6 text-left">
         <h2 className="font-semibold">What happens next</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-soft">

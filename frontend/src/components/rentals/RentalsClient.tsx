@@ -130,7 +130,7 @@ export function RentalsClient({ meta }: { meta: ExploreMeta }) {
               note: `${s.distanceKm != null ? km(s.distanceKm) + " · " : ""}from ${inr(s.fromPerDay ?? 0)}/day` }))} />
         </div>
       </div>
-      <p className="mt-6 text-xs text-ink-muted">Prices are set by each shop and include the items listed. The refundable deposit is paid at the shop. You pay the rental at pick-up; nothing is charged online.</p>
+      <p className="mt-6 text-xs text-ink-muted">Prices are set by each shop and include the items listed. Nothing is charged when you book: pay the rental at pick-up, or online from your booking page where available. The refundable deposit is always paid at the shop.</p>
     </section>
   );
 }

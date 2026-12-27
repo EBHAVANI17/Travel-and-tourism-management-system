@@ -178,7 +178,7 @@ export function HotelView({ initial }: { initial: HotelCard }) {
                 <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-primary w-full py-3.5">Sign in to book</Link>
               )}
               <ul className="grid gap-1.5 text-sm text-moss">
-                {["Nothing is charged online: pay at check-in", "Free cancellation until the day before check-in", "Bring a photo ID for every adult"].map((t) =>
+                {["Nothing is charged when you book", "Free cancellation until the day before check-in", "Bring a photo ID for every adult"].map((t) =>
                   <li key={t} className="flex items-center gap-2"><Check size={15} /> {t}</li>)}
               </ul>
             </form>

@@ -17,7 +17,7 @@ export default async function StaysPage() {
   return (
     <>
       <PageHeader eyebrow="Stay nearby" title={<>Sleep close to <span className="text-moss">where you&rsquo;re going</span></>}
-        text="Hotels, homestays and hostels with the full price for your dates. Book online and pay at check-in." />
+        text="Hotels, homestays and hostels with the full price for your dates. Book online, pay at check-in or online." />
       <Suspense fallback={<Loading />}><StaysClient meta={meta} /></Suspense>
     </>
   );

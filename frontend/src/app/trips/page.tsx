@@ -11,6 +11,7 @@ import { VEHICLE, when } from "@/lib/rentals";
 import { useAuth } from "@/components/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
+import { PaymentChip } from "@/components/PaymentChip";
 import { Loading } from "@/components/Loading";
 import { Alert } from "@/components/Alert";
 import { Reveal } from "@/components/Motion";
@@ -75,6 +76,7 @@ export default function TripsPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <StatusBadge status={b.status} />
+                <PaymentChip payment={b.payment} />
                 <Link href={`/trips/${b.id}`} className="btn-ghost py-2">Details</Link>
                 {b.cancellable && <button onClick={() => cancel(b)} className="btn-danger py-2">Cancel</button>}
               </div>
@@ -94,6 +96,7 @@ export default function TripsPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <StatusBadge status={b.status} />
+                <PaymentChip payment={b.payment} />
                 <Link href={`/stays/bookings/${b.id}`} className="btn-ghost py-2">Details</Link>
                 {b.cancellable && <button onClick={() => cancelStay(b)} className="btn-danger py-2">Cancel</button>}
               </div>
@@ -113,6 +116,7 @@ export default function TripsPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <StatusBadge status={b.status} />
+                <PaymentChip payment={b.payment} />
                 <Link href={`/rentals/bookings/${b.id}`} className="btn-ghost py-2">Details</Link>
                 {b.cancellable && <button onClick={() => cancelRental(b)} className="btn-danger py-2">Cancel</button>}
               </div>

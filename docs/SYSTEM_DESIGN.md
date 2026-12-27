@@ -159,7 +159,7 @@ Fares are **estimates** from a city fare table (base fare, per-km rate, night ch
 * **Search:** `GET /api/rentals/nearby?lat&lng&radiusKm&type&start&end` finds shops in the same box-plus-haversine way as places, and for the chosen times returns each vehicle's price and free units. The UI also works out how many vehicles a group needs.
 * **Pricing:** time is billed in whole hours. Each full 24 hours costs the day rate; leftover hours cost the hourly rate, capped at one more day. Vehicles without an hourly rate round up to whole days. All in `RentalPricing`, unit-tested.
 * **Availability and double booking:** a booking locks the vehicle row (`SELECT ... FOR UPDATE`), counts units held by pending and confirmed bookings that overlap the period, and only then saves. Two travellers can't take the last scooter at the same moment.
-* **Booking rules:** pick-up at least 30 minutes ahead and at most 6 months ahead, up to 30 days long, licence confirmed when the vehicle needs one. No online payment yet: the rent and deposit are paid at the shop (Razorpay comes in phase 5). Travellers cancel free until pick-up; partners move bookings forward only (pending → confirmed → returned, or cancelled).
+* **Booking rules:** pick-up at least 30 minutes ahead and at most 6 months ahead, up to 30 days long, licence confirmed when the vehicle needs one. The rent can be paid online (phase 5) or at the shop; the deposit is always paid at the shop. Travellers cancel free until pick-up; partners move bookings forward only (pending → confirmed → returned, or cancelled).
 * **Times:** entered and shown in India time (IST) whatever the traveller's own time zone, and stored as UTC.
 * **Explore link-up:** place pages list rental shops near the traveller's start point, and the scooter option in "How to get there" links to rentals.
 
@@ -169,7 +169,32 @@ Fares are **estimates** from a city fare table (base fare, per-km rate, night ch
 * **Search:** `GET /api/stays/nearby?lat&lng&radiusKm&kind&guests&checkIn&checkOut` uses the same box-plus-haversine search as places. For the chosen dates every room comes back with the total, the rooms still free and how many rooms the group needs. Place pages show up to three stays within 3 km.
 * **Pricing:** each night is priced on its own, so Friday and Saturday nights use the weekend price, then multiplied by the number of rooms (`StayPricing`, unit-tested).
 * **Availability and double booking:** a booking locks the room-type row (`SELECT ... FOR UPDATE`), loads pending and confirmed bookings that overlap the dates, and counts the rooms held on the *busiest single night*. Bookings that don't share a night don't add up, and the check-out day is free for the next guest. Only then is the booking saved.
-* **Booking rules:** check-in from today (India date) up to a year ahead, 1–30 nights, enough rooms for the guests. Nothing is charged online: the guest pays at check-in (payments come in phase 5). Travellers cancel free until the day before check-in; partners move bookings forward only (pending → confirmed → checked out, or cancelled).
+* **Booking rules:** check-in from today (India date) up to a year ahead, 1–30 nights, enough rooms for the guests. Nothing is charged when booking: the guest pays online (phase 5) or at check-in. Travellers cancel free until the day before check-in; partners move bookings forward only (pending → confirmed → checked out, or cancelled).
+
+## 5d. How payments and notifications work (built in phase 5)
+
+```mermaid
+sequenceDiagram
+  participant T as Traveller (browser)
+  participant API as Travvy API
+  participant RZ as Razorpay
+  T->>API: POST /payments/orders {kind, bookingId}
+  API->>API: check owner, booking still open, not paid
+  API->>RZ: create order (amount from the booking)
+  API-->>T: orderId, amount, key
+  T->>RZ: Checkout (UPI / card / netbanking)
+  RZ-->>T: paymentId + signature
+  T->>API: POST /payments/verify
+  API->>API: HMAC-SHA256(orderId|paymentId) = signature? mark PAID
+  RZ-->>API: webhook payment.captured (backup if the browser closed)
+```
+
+* **One payment table for all bookings:** `payments(booking_kind, booking_id, amount_paise, order_id, payment_id, refund_id, status)`. A partial unique index allows only one open or paid payment per booking, so it can't be paid twice even with two tabs open.
+* **Trust nothing from the browser:** the amount comes from the booking on the server. A payment counts only when Razorpay's signature matches (checked in constant time) or Razorpay's own webhook, signed with a separate secret, says so. Settling is idempotent: the browser and the webhook can both arrive.
+* **Cancellation and refunds:** when a booking is cancelled (by the traveller, or declined by the partner), an unpaid order is voided and a paid one is queued for a full refund. A payment that arrives for a cancelled booking is refunded too. A background worker sends refunds to Razorpay and retries if it is down.
+* **Demo gateway:** with `PAYMENT_PROVIDER=demo`, a built-in test checkout signs payments with a server-only key, and they go through the same verification. Used for demos and automated tests.
+* **Notifications outbox:** emails and SMS are written to a `notifications` table in the same transaction as the booking change, so a message is never sent for a change that was rolled back. A worker sends them every 10 seconds (`FOR UPDATE SKIP LOCKED`, so several servers can run it) and retries after 1, 5 and 30 minutes and 2 hours. Email goes through any SMTP service and SMS through Twilio. Without settings they are written to the log, with addresses masked.
+* **Who gets what:** travellers get emails for request received, confirmed, cancelled, completed, payment receipt and refund, plus an SMS when confirmed or cancelled. Partners get an email and an SMS for each new request, and an email when a guest cancels or pays online. Consoles and My trips show "Paid online", "Refunding" or "Refunded".
 
 ## 6. Data model additions
 
@@ -242,7 +267,7 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 2. Explore nearby ✅ | Places table (curated Bengaluru data; OSM importer later), nearby API, map + list UI, distance, time and fare estimates per mode, directions deep links, admin curation |
 | 3. Mobility ✅ | Rental partners, shops and vehicles, live availability and pricing, vehicle booking, admin verification (fare tables and "how to get there" shipped in phase 2) |
 | 4. Hotels ✅ | Hotel partners, properties and rooms, nearby stays with prices for the dates, per-night availability, stay booking, admin verification |
-| 5. Payments and notifications | Razorpay, refunds, email / SMS / WhatsApp |
+| 5. Payments and notifications ✅ | Razorpay checkout, webhook and automatic refunds; email and SMS through an outbox with retries (WhatsApp later) |
 | 6. Launch | Load testing, monitoring, legal pages, production deploy, PWA install |
 
 Each phase ends with working, tested software that can be demoed to clients.

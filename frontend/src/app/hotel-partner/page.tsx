@@ -9,6 +9,7 @@ import type { BookingStatus, HotelDashboard, StayBooking } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
+import { PaymentChip } from "@/components/PaymentChip";
 import { Loading } from "@/components/Loading";
 import { Alert } from "@/components/Alert";
 import { useApiData } from "@/components/useApiData";
@@ -92,8 +93,8 @@ export default function HotelPartnerPage() {
                             {b.notes && <><br /><em className="text-xs text-ink-soft">&ldquo;{b.notes}&rdquo;</em></>}</td>
                           <td className="px-4 py-3">{b.roomName}{b.rooms > 1 ? ` × ${b.rooms}` : ""}<br /><span className="text-xs text-ink-muted">{b.hotelName}</span></td>
                           <td className="px-4 py-3">{day(b.checkIn)}<br /><span className="text-ink-muted">→ {day(b.checkOut)} · {b.nights} night{b.nights === 1 ? "" : "s"}</span></td>
-                          <td className="px-4 py-3">{inr(b.totalAmount)}<br /><span className="text-xs text-ink-muted">at check-in</span></td>
-                          <td className="px-4 py-3"><StatusBadge status={b.status} /></td>
+                          <td className="px-4 py-3">{inr(b.totalAmount)}<br /><span className="text-xs text-ink-muted">{b.payment === "PAID" ? "paid online" : "at check-in"}</span></td>
+                          <td className="px-4 py-3"><div className="flex flex-col items-start gap-1.5"><StatusBadge status={b.status} /><PaymentChip payment={b.payment} /></div></td>
                           <td className="px-4 py-3">
                             <div className="flex gap-2">
                               {(ACTIONS[b.status] ?? []).map((a) => (

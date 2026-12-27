@@ -1,3 +1,6 @@
+/** Online payment state of a booking; absent when it wasn't paid online. */
+export type PaymentState = "PAID" | "REFUNDING" | "REFUNDED";
+
 export type Role = "TRAVELER" | "AGENCY" | "RENTAL" | "HOTEL" | "ADMIN";
 export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
 
@@ -21,6 +24,7 @@ export interface Booking {
   durationDays: number; travelDate: string; returnDate: string; travelers: number; totalAmount: number;
   contactPhone: string; specialRequests?: string; status: BookingStatus; cancellable: boolean; createdAt: string;
   customerName?: string; customerEmail?: string;
+  payment?: PaymentState | null;
 }
 
 export interface Stats { packages: number; destinations: number; travellers: number; reviews: number; }
@@ -83,6 +87,7 @@ export interface RentalBooking {
   shopAddress: string; shopPhone: string; shopLat: number; shopLng: number; startAt: string; endAt: string; units: number;
   totalAmount: number; deposit: number; contactPhone: string; notes?: string | null; status: BookingStatus; cancellable: boolean;
   createdAt: string; customerName?: string | null; customerEmail?: string | null;
+  payment?: PaymentState | null;
 }
 export interface PartnerVehicle {
   id: number; shopId: number; type: VehicleType; typeLabel: string; model: string; seats: number; pricePerHour?: number | null;
@@ -118,6 +123,7 @@ export interface StayBooking {
   hotelPhone: string; hotelLat: number; hotelLng: number; hotelCheckIn: string; hotelCheckOut: string; checkIn: string; checkOut: string;
   nights: number; rooms: number; guests: number; breakfastIncluded: boolean; totalAmount: number; contactPhone: string; notes?: string | null;
   status: BookingStatus; cancellable: boolean; createdAt: string; customerName?: string | null; customerEmail?: string | null;
+  payment?: PaymentState | null;
 }
 export interface PartnerRoom {
   id: number; hotelId: number; name: string; beds?: string | null; capacity: number; pricePerNight: number; weekendPrice?: number | null;
@@ -133,3 +139,9 @@ export interface HotelDashboard {
   hotels: PartnerHotel[]; bookings: StayBooking[];
 }
 export interface AdminHotel { id: number; kind: HotelKind; name: string; city: string; address: string; phone: string; ownerName: string; ownerEmail: string; verified: boolean; active: boolean; createdAt: string; }
+
+// ---------- payments ----------
+export type BookingKind = "PACKAGE" | "RENTAL" | "STAY";
+export interface PayConfig { enabled: boolean; provider?: "RAZORPAY" | "DEMO" | null; keyId?: string | null; }
+export interface PayOrder { orderId: string; amountPaise: number; currency: string; provider: "RAZORPAY" | "DEMO"; keyId: string; reference: string; description: string; name: string; email: string; contact?: string | null; }
+export interface PaymentResult { reference: string; status: PaymentState; amountPaise: number; paymentId?: string | null; paidAt?: string | null; }

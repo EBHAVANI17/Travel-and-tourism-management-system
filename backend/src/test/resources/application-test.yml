@@ -9,3 +9,8 @@ spring:
 travvy:
   jwt-secret: test-secret-test-secret-test-secret-123456
   cookie-secure: false
+  payments:
+    provider: demo
+    razorpay-webhook-secret: test-webhook-secret
+  workers:
+    enabled: false

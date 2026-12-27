@@ -17,7 +17,7 @@ export default async function RentalsPage() {
   return (
     <>
       <PageHeader eyebrow="Get around" title={<>Rent a ride <span className="text-moss">near you</span></>}
-        text="Scooters, bikes and cars from local shops, priced for your exact times. Book online and pay at pick-up." />
+        text="Scooters, bikes and cars from local shops, priced for your exact times. Book online, pay at pick-up or online." />
       <Suspense fallback={<Loading />}><RentalsClient meta={meta} /></Suspense>
     </>
   );

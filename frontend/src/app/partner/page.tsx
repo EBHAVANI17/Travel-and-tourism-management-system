@@ -8,6 +8,7 @@ import type { Booking, BookingStatus, Dashboard } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
+import { PaymentChip } from "@/components/PaymentChip";
 import { Loading } from "@/components/Loading";
 import { Alert } from "@/components/Alert";
 import { useApiData } from "@/components/useApiData";
@@ -76,7 +77,7 @@ export default function PartnerPage() {
                         <td className="px-4 py-3">{date(b.travelDate)}</td>
                         <td className="px-4 py-3">{b.travelers}</td>
                         <td className="px-4 py-3">{inr(b.totalAmount)}</td>
-                        <td className="px-4 py-3"><StatusBadge status={b.status} /></td>
+                        <td className="px-4 py-3"><div className="flex flex-col items-start gap-1.5"><StatusBadge status={b.status} /><PaymentChip payment={b.payment} /></div></td>
                         <td className="px-4 py-3">
                           <select aria-label={`Status for ${b.reference}`} value={b.status} onChange={(e) => setStatus(b, e.target.value)} className="rounded-xl border border-line bg-white px-2 py-1.5 text-sm">
                             {STATUSES.map((s) => <option key={s}>{s}</option>)}

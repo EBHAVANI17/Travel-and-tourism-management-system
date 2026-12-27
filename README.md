@@ -4,7 +4,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: Phases 1–4 of 6 are complete**: foundation and redesign, Explore nearby, vehicle rentals, and hotels and homestays. Online payments are next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
+> **Status: Phases 1–5 of 6 are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, and online payments with email and SMS updates. Launch hardening is next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
 ## Features
 
@@ -13,7 +13,9 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 - Search with filters (keyword, style, budget, days) and sorting
 - Trip pages: day-by-day itinerary, what's included and not included, best season, local tips, verified reviews
 - Booking: date, group size and live total, then an instant reference and a printable confirmation
-- **My trips**: every booking with its status; cancel online before the travel date
+- **My trips**: every booking with its status and payment; cancel online before the travel date
+- **Online payment** (Razorpay: UPI, cards, netbanking) for packages, stays and rentals, or pay the partner directly. If a paid booking is cancelled, by the traveller or the partner, the refund starts automatically
+- **Email and SMS updates**: request received, confirmed, cancelled, payment receipt and refund, with partners told about new requests by email and SMS
 - Reviews and star ratings, only from people who booked
 - Traveller guide: packing checklist (saved on the device), documents, safety, seasons, etiquette
 - **Explore nearby**: use your location or pick a landmark to see temples, malls, food, parks, markets, transport and hospitals around you on a map and in a list, with:
@@ -25,13 +27,13 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 - **Vehicle rentals**: find scooters, motorbikes, self-drive cars and cars with a driver at local shops near you, with:
   - the exact price for your pick-up and return times (hourly, capped at the day rate) and the refundable deposit
   - live availability, and how many vehicles your group needs
-  - booking online with no payment taken: pay at pick-up, and cancel for free until then
+  - nothing charged when you book: pay at pick-up or online, and cancel for free until then (the deposit is always paid at the shop)
   - a licence check before booking, and directions to the shop
   - Verified badges on shops that Travvy has checked
 - **Hotels and homestays**: find hotels, homestays, hostels and resorts near you or near a landmark, with:
   - the full price for your dates (taxes included, Friday and Saturday nights at the weekend rate) and the rooms still free
   - how many rooms your group needs, star rating, amenities, house rules and check-in/out times
-  - booking online with no payment taken: pay at check-in, and cancel for free until the day before
+  - nothing charged when you book: pay at check-in or online, and cancel for free until the day before
   - "Stay nearby" on every place page, linking to stays within 3 km
 
 **Agencies**
@@ -79,6 +81,8 @@ backend/   Spring Boot API
     explore/   Explore nearby: geo search, travel advisor (ways to go, time, fare), admin curation
     rental/    Vehicle rentals: shop search, pricing, availability-safe booking, partner console, verification
     stay/      Hotels and homestays: nearby search, nightly pricing, per-night availability, booking, partner console, verification
+    payment/   Online payments: Razorpay and demo gateways, signature checks, webhook, automatic refunds
+    notify/    Email and SMS: outbox, background sender with retries, SMTP and Twilio
     repo/      Spring Data repositories
     service/   business rules (auth, catalogue, bookings, partner console)
     security/  JWT cookie, origin check, login throttle, security config
@@ -146,7 +150,7 @@ npm run dev
 
 ```bash
 createdb -O travvy travvy_test          # tests use travvy/travvy-dev by default (TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD)
-cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin, rentals, stays) + travel-advisor, rental-pricing and stay-pricing unit tests
+cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin, rentals, stays, payments, refunds and messages) + travel-advisor, rental-pricing, stay-pricing and signature unit tests
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
 ```
 
@@ -162,6 +166,23 @@ cd frontend && npm run lint && npx tsc --noEmit && npm run build
 | `SPRING_PROFILES_ACTIVE=demo` | off | Load demo data |
 | `API_URL` (web) | `http://localhost:8081` | Where the web server sends `/api`; fixed at build time |
 | `NEXT_PUBLIC_TILE_URL` / `NEXT_PUBLIC_TILE_ATTRIBUTION` (web; `MAP_TILE_URL` in compose) | OpenStreetMap | Map tile server; use a provider or self-hosted tiles in production |
+| `PUBLIC_URL` | `http://localhost:3000` | Site address used in links inside emails |
+| `PAYMENT_PROVIDER` | `none` (`demo` with the demo profile) | `none`: pay partners directly; `demo`: test checkout, no money moves; `razorpay`: live or test Razorpay |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | none | Razorpay API keys; required for `razorpay` |
+| `RAZORPAY_WEBHOOK_SECRET` | none | Secret of the webhook pointing at `/api/payments/webhook` (events `payment.captured`, `order.paid`, `payment.failed`). Without it the webhook is off and payments are confirmed only from the browser |
+| `SPRING_MAIL_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | none / 587 | SMTP server for email. Without a host, emails are written to the log |
+| `MAIL_FROM` | the SMTP username | Sender address, e.g. `Travvy <bookings@example.com>` |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | none | SMS through Twilio. Without them, SMS are written to the log. Indian numbers need DLT-registered sender and templates |
+| `WORKERS_ENABLED` | `true` | Background senders for email, SMS and refunds. Safe to run on several servers at once |
+
+### Payments in production
+
+1. In the Razorpay Dashboard, switch on **automatic capture** (Account & Settings > Payment capture) so payments are captured as soon as they're made.
+2. Create API keys (test mode first) and set `PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+3. Add a webhook to `https://<your-site>/api/payments/webhook` with the events above and set `RAZORPAY_WEBHOOK_SECRET`. The webhook confirms payments even if the traveller closes the browser straight after paying.
+4. Test a booking with Razorpay's test UPI ID or test cards, cancel it, and check the refund in the Dashboard. Then switch to live keys.
+
+The amount always comes from the booking on the server, every payment is checked against Razorpay's signature, and a booking can only be paid once. Card and UPI details never reach Travvy.
 
 ## Screenshots
 
@@ -177,6 +198,10 @@ cd frontend && npm run lint && npx tsc --noEmit && npm run build
 |---|---|---|
 | ![](docs/screenshots/stays.jpg) | ![](docs/screenshots/stay-hotel.jpg) | ![](docs/screenshots/hotel-partner.jpg) |
 
+| Pay online (demo checkout) | Paid booking | Partner sees it's paid |
+|---|---|---|
+| ![](docs/screenshots/payment-checkout.jpg) | ![](docs/screenshots/payment-paid.jpg) | ![](docs/screenshots/payment-console.jpg) |
+
 | Search | Trip page | Partner console |
 |---|---|---|
 | ![](docs/screenshots/search.jpg) | ![](docs/screenshots/package.jpg) | ![](docs/screenshots/partner.jpg) |
@@ -189,7 +214,8 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 2. ✅ Explore nearby: places around the traveller with distance, time, the best way to go, estimated fares and directions
 3. ✅ Getting around: rental shops, live availability and pricing, vehicle booking, partner console and verification
 4. ✅ Hotels and homestays: properties and rooms, nearby search with prices for your dates, per-night availability, booking, hotel console and verification
-5. Online payments and email/SMS notifications; OpenStreetMap import for more cities
-6. Launch hardening: monitoring, backups, load tests
+5. ✅ Online payments (Razorpay) with automatic refunds, and email/SMS updates for travellers and partners
+6. OpenStreetMap import for more cities
+7. Launch hardening: monitoring, backups, load tests
 
 Photos: [Unsplash](https://unsplash.com) (free licence).

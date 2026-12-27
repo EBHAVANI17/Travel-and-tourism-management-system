@@ -3,6 +3,11 @@ package com.travvy;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
+import com.travvy.notify.Notification;
+import com.travvy.notify.NotificationRepository;
+import com.travvy.notify.NotificationWorker;
+import com.travvy.payment.Hmac;
+import com.travvy.payment.PaymentService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +48,9 @@ class ApiFlowTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired NotificationRepository outbox;
+    @Autowired NotificationWorker notificationWorker;
+    @Autowired PaymentService paymentService;
 
     private static final String FUTURE = LocalDate.now().plusDays(40).toString();
 
@@ -573,4 +581,118 @@ class ApiFlowTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/stays/hotels/" + hotelId)).andExpect(jsonPath("$.verified").value(false)).andExpect(jsonPath("$.stars").value(4));
     }
+
+    // ------------------------------------------------------------------ payments and notifications
+
+    private JsonNode pay(Cookie c, String kind, long bookingId) throws Exception {
+        JsonNode order = body(mvc.perform(jsonPost("/api/payments/orders", c, "{\"kind\":\"" + kind + "\",\"bookingId\":" + bookingId + "}"))
+                .andExpect(status().isOk()).andReturn());
+        JsonNode demo = body(mvc.perform(jsonPost("/api/payments/demo/pay", c, "{\"orderId\":\"" + order.get("orderId").asText() + "\"}"))
+                .andExpect(status().isOk()).andReturn());
+        return body(mvc.perform(jsonPost("/api/payments/verify", c, json.writeValueAsString(demo))).andExpect(status().isOk()).andReturn());
+    }
+
+    private long subjects(String to, String subjectPart) {
+        return outbox.findByRecipientOrderByIdAsc(to).stream().filter(n -> n.getSubject() != null && n.getSubject().contains(subjectPart)).count();
+    }
+
+    private ResultActionsWrapper webhook(String body, String secret) throws Exception {
+        return new ResultActionsWrapper(mvc.perform(post("/api/payments/webhook").contentType(MediaType.APPLICATION_JSON).content(body)
+                .header("X-Razorpay-Signature", Hmac.sha256Hex(body, secret))));
+    }
+
+    private record ResultActionsWrapper(org.springframework.test.web.servlet.ResultActions r) {}
+
+    @Test @Order(13)
+    void onlinePaymentRefundsAndMessages() throws Exception {
+        mvc.perform(get("/api/payments/config")).andExpect(jsonPath("$.enabled").value(true)).andExpect(jsonPath("$.provider").value("DEMO"));
+        Cookie asha = login("asha");
+        long garden = roomId("Garden room");
+        LocalDate in = MON.plusDays(21);
+
+        // booking a stay queues messages for the guest and the property, in the same transaction
+        long id = body(mvc.perform(jsonPost("/api/stays/bookings", asha, stay(garden, in, in.plusDays(2), 1, 2))).andExpect(status().isCreated()).andReturn()).get("id").asLong();
+        String ref = String.format("TRV-H%06d", id);
+        assertEquals(1, subjects("asha@travvy.example", "We've sent your stay request (" + ref + ")"));
+        assertEquals(1, subjects("stays@travvy.example", "New booking request " + ref));
+        Assertions.assertTrue(outbox.findByRecipientOrderByIdAsc("+919000000052").stream().anyMatch(n -> n.getBody().contains(ref)), "SMS to the property");
+
+        // order: amount from the booking, prefill is the traveller's own; nobody else can pay or see it
+        mvc.perform(jsonPost("/api/payments/orders", asha, "{\"kind\":\"STAY\",\"bookingId\":" + id + "}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.amountPaise").value(560000)).andExpect(jsonPath("$.provider").value("DEMO"))
+                .andExpect(jsonPath("$.email").value("asha@travvy.example")).andExpect(jsonPath("$.reference").value(ref));
+        JsonNode order = body(mvc.perform(jsonPost("/api/payments/orders", asha, "{\"kind\":\"STAY\",\"bookingId\":" + id + "}")).andReturn());
+        mvc.perform(jsonPost("/api/payments/orders", null, "{\"kind\":\"STAY\",\"bookingId\":" + id + "}")).andExpect(status().isUnauthorized());
+        Cookie coastal = login("coastal");
+        mvc.perform(jsonPost("/api/payments/orders", coastal, "{\"kind\":\"STAY\",\"bookingId\":" + id + "}")).andExpect(status().isNotFound());
+        String orderId = order.get("orderId").asText();
+        mvc.perform(jsonPost("/api/payments/demo/pay", coastal, "{\"orderId\":\"" + orderId + "\"}")).andExpect(status().isNotFound());
+        // a forged signature is refused
+        mvc.perform(jsonPost("/api/payments/verify", asha, "{\"orderId\":\"" + orderId + "\",\"paymentId\":\"pay_x\",\"signature\":\"" + "0".repeat(64) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        JsonNode demo = body(mvc.perform(jsonPost("/api/payments/demo/pay", asha, "{\"orderId\":\"" + orderId + "\"}")).andReturn());
+        mvc.perform(jsonPost("/api/payments/verify", asha, json.writeValueAsString(demo))).andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.amountPaise").value(560000));
+        // the same confirmation twice (checkout + retry) is fine and pays once
+        mvc.perform(jsonPost("/api/payments/verify", asha, json.writeValueAsString(demo))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID"));
+        mvc.perform(jsonPost("/api/payments/orders", asha, "{\"kind\":\"STAY\",\"bookingId\":" + id + "}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error", containsString("already paid")));
+        mvc.perform(get("/api/stays/bookings/" + id).cookie(asha)).andExpect(jsonPath("$.payment").value("PAID"));
+        mvc.perform(get("/api/hotel-partner/dashboard").cookie(login("stays")))
+                .andExpect(jsonPath("$.bookings[?(@.id == " + id + ")].payment", contains("PAID")));
+        assertEquals(1, subjects("asha@travvy.example", "Payment received: ₹5,600 for " + ref));
+        assertEquals(1, subjects("stays@travvy.example", "Paid online: " + ref));
+
+        // cancelling a paid booking refunds it
+        mvc.perform(post("/api/stays/bookings/" + id + "/cancel").cookie(asha)).andExpect(jsonPath("$.payment").value("REFUNDING"));
+        assertEquals(1, subjects("stays@travvy.example", "Cancelled by the guest: " + ref));
+        assertEquals(1, paymentService.processRefunds());
+        mvc.perform(get("/api/stays/bookings/" + id).cookie(asha)).andExpect(jsonPath("$.payment").value("REFUNDED"));
+        assertEquals(1, subjects("asha@travvy.example", "Refund on its way: ₹5,600 for " + ref));
+        assertEquals(0, paymentService.processRefunds());
+
+        // money that arrives after the booking was cancelled goes straight back
+        long late = body(mvc.perform(jsonPost("/api/stays/bookings", asha, stay(garden, in.plusDays(3), in.plusDays(4), 1, 2))).andReturn()).get("id").asLong();
+        String lateOrder = body(mvc.perform(jsonPost("/api/payments/orders", asha, "{\"kind\":\"STAY\",\"bookingId\":" + late + "}")).andReturn()).get("orderId").asText();
+        mvc.perform(post("/api/stays/bookings/" + late + "/cancel").cookie(asha)).andExpect(status().isOk());
+        JsonNode latePay = body(mvc.perform(jsonPost("/api/payments/demo/pay", asha, "{\"orderId\":\"" + lateOrder + "\"}")).andReturn());
+        mvc.perform(jsonPost("/api/payments/verify", asha, json.writeValueAsString(latePay))).andExpect(jsonPath("$.status").value("REFUNDING"));
+        mvc.perform(jsonPost("/api/payments/orders", asha, "{\"kind\":\"STAY\",\"bookingId\":" + late + "}")).andExpect(status().isConflict());
+
+        // Razorpay webhook: signed with the webhook secret, idempotent, amount must match
+        long hook = body(mvc.perform(jsonPost("/api/stays/bookings", asha, stay(garden, in.plusDays(5), in.plusDays(6), 1, 2))).andReturn()).get("id").asLong();
+        JsonNode hookOrder = body(mvc.perform(jsonPost("/api/payments/orders", asha, "{\"kind\":\"STAY\",\"bookingId\":" + hook + "}")).andReturn());
+        String event = "{\"event\":\"payment.captured\",\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_hook1\",\"order_id\":\""
+                + hookOrder.get("orderId").asText() + "\",\"amount\":" + hookOrder.get("amountPaise").asLong() + ",\"status\":\"captured\"}}}}";
+        webhook(event, "wrong-secret").r().andExpect(status().isBadRequest());
+        mvc.perform(get("/api/stays/bookings/" + hook).cookie(asha)).andExpect(jsonPath("$.payment").doesNotExist());
+        webhook(event, "test-webhook-secret").r().andExpect(status().isOk());
+        webhook(event, "test-webhook-secret").r().andExpect(status().isOk());
+        mvc.perform(get("/api/stays/bookings/" + hook).cookie(asha)).andExpect(jsonPath("$.payment").value("PAID"));
+        mvc.perform(get("/api/payments/status").param("kind", "STAY").param("bookingId", String.valueOf(hook)).cookie(asha))
+                .andExpect(jsonPath("$.paymentId").value("pay_hook1"));
+        mvc.perform(get("/api/payments/status").param("kind", "STAY").param("bookingId", String.valueOf(hook)).cookie(coastal)).andExpect(status().isNotFound());
+
+        // the property declines a paid booking: refund + message to the guest
+        mvc.perform(put("/api/hotel-partner/bookings/" + hook + "/status").cookie(login("stays")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"CANCELLED\"}")).andExpect(jsonPath("$.payment").value("REFUNDING"));
+        assertEquals(1, subjects("asha@travvy.example", "Cancelled: your stay " + String.format("TRV-H%06d", hook)));
+        assertEquals(2, paymentService.processRefunds());
+
+        // packages can be paid too; the amount is the booking total
+        JsonNode pkg = body(mvc.perform(jsonPost("/api/bookings", asha, "{\"packageId\":1,\"travelDate\":\"" + FUTURE + "\",\"travelers\":2,\"phone\":\"9876543210\"}"))
+                .andExpect(status().isCreated()).andReturn());
+        mvc.perform(jsonPost("/api/payments/orders", asha, "{\"kind\":\"PACKAGE\",\"bookingId\":" + pkg.get("id").asLong() + "}"))
+                .andExpect(jsonPath("$.amountPaise").value(pkg.get("totalAmount").decimalValue().movePointRight(2).longValueExact()));
+        assertEquals("PAID", pay(asha, "PACKAGE", pkg.get("id").asLong()).get("status").asText());
+        mvc.perform(get("/api/bookings/" + pkg.get("id").asLong()).cookie(asha)).andExpect(jsonPath("$.payment").value("PAID"));
+
+        // the worker sends everything queued (here to the log, as no SMTP/Twilio is configured)
+        while (notificationWorker.runOnce() > 0) { }
+        Assertions.assertTrue(outbox.findAll().stream().allMatch(n -> n.getStatus() == Notification.Status.SENT));
+    }
+
+    private static void assertEquals(long expected, long actual) { Assertions.assertEquals(expected, actual); }
+    private static void assertEquals(String expected, String actual) { Assertions.assertEquals(expected, actual); }
 }

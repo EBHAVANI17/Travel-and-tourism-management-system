@@ -39,15 +39,17 @@ public final class RentalDto {
                                     long shopId, String shopName, String shopAddress, String shopPhone, double shopLat, double shopLng,
                                     Instant startAt, Instant endAt, int units, BigDecimal totalAmount, BigDecimal deposit,
                                     String contactPhone, String notes, BookingStatus status, boolean cancellable, Instant createdAt,
-                                    String customerName, String customerEmail) {
-        public static RentalBookingView of(VehicleBooking b, boolean includeCustomer) {
+                                    String customerName, String customerEmail, String payment) {
+        public static RentalBookingView of(VehicleBooking b, boolean includeCustomer) { return of(b, includeCustomer, null); }
+
+        public static RentalBookingView of(VehicleBooking b, boolean includeCustomer, String payment) {
             Vehicle v = b.getVehicle();
             RentalShop s = v.getShop();
             return new RentalBookingView(b.getId(), b.reference(), v.getId(), v.getType(), v.getType().label(), v.getModel(),
                     s.getId(), s.getName(), s.getAddress(), s.getPhone(), s.getLat(), s.getLng(), b.getStartAt(), b.getEndAt(),
                     b.getUnits(), b.getTotalAmount(), b.getDeposit(), b.getContactPhone(), b.getNotes(), b.getStatus(),
                     b.isCancellable(Instant.now()), b.getCreatedAt(),
-                    includeCustomer ? b.getUser().getFullName() : null, includeCustomer ? b.getUser().getEmail() : null);
+                    includeCustomer ? b.getUser().getFullName() : null, includeCustomer ? b.getUser().getEmail() : null, payment);
         }
     }
 

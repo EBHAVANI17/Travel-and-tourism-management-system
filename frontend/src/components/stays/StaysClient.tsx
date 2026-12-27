@@ -135,7 +135,7 @@ export function StaysClient({ meta }: { meta: ExploreMeta }) {
               linkText: "See rooms", note: `${h.kindLabel}${h.distanceKm != null ? " · " + km(h.distanceKm) : ""} · from ${inr(h.fromPerNight ?? 0)}/night` }))} />
         </div>
       </div>
-      <p className="mt-6 text-xs text-ink-muted">Prices are per room per night, with taxes, as set by each property. You pay the property at check-in; nothing is charged online. Bring a photo ID for every adult.</p>
+      <p className="mt-6 text-xs text-ink-muted">Prices are per room per night, with taxes, as set by each property. Nothing is charged when you book: pay at check-in, or online from your booking page where available. Bring a photo ID for every adult.</p>
     </section>
   );
 }

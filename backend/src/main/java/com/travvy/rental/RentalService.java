@@ -9,6 +9,10 @@ import com.travvy.repo.UserRepository;
 import com.travvy.repo.VehicleBookingRepository;
 import com.travvy.repo.VehicleRepository;
 import com.travvy.security.AuthUser;
+import com.travvy.booking.BookingKind;
+import com.travvy.booking.BookingSummary;
+import com.travvy.notify.Notifier;
+import com.travvy.payment.PaymentService;
 import com.travvy.web.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,9 +39,13 @@ public class RentalService {
     private final VehicleBookingRepository bookings;
     private final UserRepository users;
     private final Clock clock;
+    private final PaymentService payments;
+    private final Notifier notifier;
 
     public RentalService(RentalShopRepository shops, VehicleRepository vehicles, VehicleBookingRepository bookings,
-                         UserRepository users) {
+                         UserRepository users, PaymentService payments, Notifier notifier) {
+        this.payments = payments;
+        this.notifier = notifier;
         this.shops = shops;
         this.vehicles = vehicles;
         this.bookings = bookings;
@@ -172,12 +180,15 @@ public class RentalService {
         String notes = blank(r.notes()) ? null : r.notes().trim();
         VehicleBooking b = bookings.save(new VehicleBooking(users.getReferenceById(u.id()), v, p.start(), p.end(), r.units(),
                 q.total(), q.deposit(), r.phone().trim(), notes));
+        notifier.requested(BookingSummary.of(b));
         return RentalBookingView.of(b, false);
     }
 
     @Transactional(readOnly = true)
     public List<RentalBookingView> mine(AuthUser u) {
-        return bookings.findByUserIdOrderByStartAtDesc(u.id()).stream().map(b -> RentalBookingView.of(b, false)).toList();
+        List<VehicleBooking> list = bookings.findByUserIdOrderByStartAtDesc(u.id());
+        var paid = payments.states(BookingKind.RENTAL, list.stream().map(VehicleBooking::getId).toList());
+        return list.stream().map(b -> RentalBookingView.of(b, false, paid.get(b.getId()))).toList();
     }
 
     private VehicleBooking own(AuthUser u, long id) {
@@ -187,7 +198,7 @@ public class RentalService {
     }
 
     @Transactional(readOnly = true)
-    public RentalBookingView get(AuthUser u, long id) { return RentalBookingView.of(own(u, id), false); }
+    public RentalBookingView get(AuthUser u, long id) { return RentalBookingView.of(own(u, id), false, payments.state(BookingKind.RENTAL, id)); }
 
     @Transactional
     public RentalBookingView cancel(AuthUser u, long id) {
@@ -195,7 +206,9 @@ public class RentalService {
         if (!b.isCancellable(clock.instant()))
             throw new ApiException(HttpStatus.CONFLICT, "This rental can no longer be cancelled online. Please call the shop.");
         b.setStatus(BookingStatus.CANCELLED);
-        return RentalBookingView.of(b, false);
+        boolean refund = payments.onCancelled(BookingKind.RENTAL, id);
+        notifier.cancelledByTraveller(BookingSummary.of(b), refund);
+        return RentalBookingView.of(b, false, payments.state(BookingKind.RENTAL, id));
     }
 
     // ---------------------------------------------------------------- rental partners
@@ -227,7 +240,7 @@ public class RentalService {
         long vehicleCount = vs.values().stream().mapToLong(List::size).sum();
         List<PartnerShop> ps = mine.stream().map(s -> partnerShop(s, vs.getOrDefault(s.getId(), List.of()))).toList();
         return new Dashboard(new Stats(mine.size(), vehicleCount, pending, upcoming, earned), ps,
-                bk.stream().map(b -> RentalBookingView.of(b, true)).toList());
+                withPayments(bk));
     }
 
     private static PartnerShop partnerShop(RentalShop s, List<PartnerVehicle> v) {
@@ -321,7 +334,14 @@ public class RentalService {
             throw new ApiException(HttpStatus.CONFLICT, "A " + b.getStatus().name().toLowerCase() + " rental can't be marked "
                     + status.name().toLowerCase() + ".");
         b.setStatus(status);
-        return RentalBookingView.of(b, true);
+        boolean refund = status == BookingStatus.CANCELLED && payments.onCancelled(BookingKind.RENTAL, bookingId);
+        notifier.statusChanged(BookingSummary.of(b), status, refund);
+        return RentalBookingView.of(b, true, payments.state(BookingKind.RENTAL, bookingId));
+    }
+
+    private List<RentalBookingView> withPayments(List<VehicleBooking> bk) {
+        var paid = payments.states(BookingKind.RENTAL, bk.stream().map(VehicleBooking::getId).toList());
+        return bk.stream().map(b -> RentalBookingView.of(b, true, paid.get(b.getId()))).toList();
     }
 
     // ---------------------------------------------------------------- admin

@@ -12,11 +12,12 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Loading } from "@/components/Loading";
 import { Alert } from "@/components/Alert";
 import { useApiData } from "@/components/useApiData";
+import { PaymentPanel } from "@/components/PaymentPanel";
 
 function Confirmation({ id }: { id: string }) {
   const isNew = useSearchParams().get("new") === "1";
   const ok = /^\d+$/.test(id);
-  const { data: b, error, setData } = useApiData<StayBooking>(ok ? `/stays/bookings/${id}` : null);
+  const { data: b, error, setData, reload } = useApiData<StayBooking>(ok ? `/stays/bookings/${id}` : null);
   const [msg, setMsg] = useState("");
   if (error || !ok) return (
     <div className="card mx-auto mt-10 max-w-xl p-10 text-center">
@@ -53,8 +54,10 @@ function Confirmation({ id }: { id: string }) {
       <p className="mt-2 text-ink-muted">Reference <strong className="text-ink">{b.reference}</strong> · <StatusBadge status={b.status} /></p>
       <dl className="mt-6 text-left">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-line py-3"><dt className="text-ink-muted">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}
-        <div className="flex justify-between py-4"><dt className="text-ink-muted">Total, paid at check-in</dt><dd className="text-2xl font-semibold text-moss">{inr(b.totalAmount)}</dd></div>
+        <div className="flex justify-between py-4"><dt className="text-ink-muted">Total{b.payment === "PAID" ? ", paid online" : ", pay at check-in or online"}</dt><dd className="text-2xl font-semibold text-moss">{inr(b.totalAmount)}</dd></div>
       </dl>
+      <PaymentPanel kind="STAY" bookingId={b.id} amount={b.totalAmount} payment={b.payment} open={b.cancellable} onChange={reload} />
+      <div className="mt-6" />
       <div className="rounded-3xl bg-lime-wash p-6 text-left">
         <h2 className="font-semibold">What happens next</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-soft">

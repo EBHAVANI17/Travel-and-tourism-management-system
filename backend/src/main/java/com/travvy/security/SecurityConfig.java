@@ -44,6 +44,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/packages/**", "/api/meta/**", "/api/explore/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/rentals/nearby", "/api/rentals/shops/**", "/api/rentals/vehicles/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/stays/nearby", "/api/stays/hotels/**", "/api/stays/rooms/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/payments/config").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/partner/**").hasAnyRole("AGENCY", "ADMIN")
                 .requestMatchers("/api/rental-partner/**").hasAnyRole("RENTAL", "ADMIN")

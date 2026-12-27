@@ -1,5 +1,9 @@
 package com.travvy.service;
 
+import com.travvy.booking.BookingKind;
+import com.travvy.booking.BookingSummary;
+import com.travvy.notify.Notifier;
+import com.travvy.payment.PaymentService;
 import com.travvy.domain.Booking;
 import com.travvy.domain.BookingStatus;
 import com.travvy.domain.TourPackage;
@@ -27,8 +31,13 @@ public class PartnerService {
     private final PackageRepository packages;
     private final BookingRepository bookings;
     private final UserRepository users;
+    private final PaymentService payments;
+    private final Notifier notifier;
 
-    public PartnerService(PackageRepository packages, BookingRepository bookings, UserRepository users) {
+    public PartnerService(PackageRepository packages, BookingRepository bookings, UserRepository users, PaymentService payments,
+                          Notifier notifier) {
+        this.payments = payments;
+        this.notifier = notifier;
         this.packages = packages;
         this.bookings = bookings;
         this.users = users;
@@ -51,7 +60,7 @@ public class PartnerService {
         long pending = bk.stream().filter(b -> b.getStatus() == BookingStatus.PENDING).count();
         long travellers = bk.stream().filter(b -> b.getStatus() != BookingStatus.CANCELLED).mapToLong(Booking::getTravelers).sum();
         return new Dashboard(revenue, pending, travellers, pk.stream().map(PartnerPackage::of).toList(),
-                bk.stream().map(b -> BookingView.of(b, true)).toList());
+                withPayments(bk));
     }
 
     @Transactional(readOnly = true)
@@ -112,7 +121,16 @@ public class PartnerService {
     public BookingView setStatus(AuthUser u, long bookingId, BookingStatus status) {
         Booking b = bookings.findById(bookingId).orElseThrow(ApiException::notFound);
         if (!owns(u, b.getTourPackage())) throw ApiException.notFound();
-        b.setStatus(status);
-        return BookingView.of(b, true);
+        if (b.getStatus() != status) {
+            b.setStatus(status);
+            boolean refund = status == BookingStatus.CANCELLED && payments.onCancelled(BookingKind.PACKAGE, bookingId);
+            notifier.statusChanged(BookingSummary.of(b), status, refund);
+        }
+        return BookingView.of(b, true, payments.state(BookingKind.PACKAGE, bookingId));
+    }
+
+    private List<BookingView> withPayments(List<Booking> bk) {
+        var paid = payments.states(BookingKind.PACKAGE, bk.stream().map(Booking::getId).toList());
+        return bk.stream().map(b -> BookingView.of(b, true, paid.get(b.getId()))).toList();
     }
 }

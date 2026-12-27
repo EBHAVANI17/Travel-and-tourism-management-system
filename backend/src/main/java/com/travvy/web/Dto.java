@@ -104,14 +104,16 @@ public final class Dto {
     public record BookingView(long id, String reference, long packageId, String packageName, String location, String imageUrl,
                               int durationDays, LocalDate travelDate, LocalDate returnDate, int travelers, BigDecimal totalAmount,
                               String contactPhone, String specialRequests, BookingStatus status, boolean cancellable,
-                              Instant createdAt, String customerName, String customerEmail) {
-        public static BookingView of(Booking b, boolean includeCustomer) {
+                              Instant createdAt, String customerName, String customerEmail, String payment) {
+        public static BookingView of(Booking b, boolean includeCustomer) { return of(b, includeCustomer, null); }
+
+        public static BookingView of(Booking b, boolean includeCustomer, String payment) {
             TourPackage p = b.getTourPackage();
             return new BookingView(b.getId(), b.reference(), p.getId(), p.getName(), p.getLocation(), p.getImageUrl(),
                     p.getDurationDays(), b.getTravelDate(), b.getTravelDate().plusDays(Math.max(p.getDurationDays() - 1, 0)),
                     b.getTravelers(), b.getTotalAmount(), b.getContactPhone(), b.getSpecialRequests(), b.getStatus(),
                     b.isCancellable(LocalDate.now()), b.getCreatedAt(),
-                    includeCustomer ? b.getUser().getFullName() : null, includeCustomer ? b.getUser().getEmail() : null);
+                    includeCustomer ? b.getUser().getFullName() : null, includeCustomer ? b.getUser().getEmail() : null, payment);
         }
     }
 
