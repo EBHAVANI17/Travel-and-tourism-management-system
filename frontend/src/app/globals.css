@@ -19,7 +19,7 @@
   .eyebrow { @apply inline-flex items-center gap-2 rounded-full bg-moss-wash px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-moss; }
   .field { @apply grid gap-1.5 text-sm font-medium text-ink-soft; }
   .input { @apply w-full rounded-2xl border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink-muted/70 transition focus:border-moss focus:outline-none focus:ring-4 focus:ring-moss/10; }
-  .chip { @apply inline-flex items-center rounded-full border border-line bg-paper px-4 py-2 text-sm text-ink-soft transition hover:border-ink hover:text-ink; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-sm text-ink-soft transition hover:border-ink hover:text-ink; }
   .chip-active { @apply border-ink bg-ink text-paper hover:text-paper; }
 }
 

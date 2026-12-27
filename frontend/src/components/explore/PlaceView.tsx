@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import type { ExploreMeta, PlaceDetail, TravelOption } from "@/lib/types";
 import { CATEGORY, MODE, directionsUrl, fare, km, loadOrigin, mins, saveOrigin, type Origin } from "@/lib/explore";
 import { OriginPicker, PeopleStepper } from "./OriginPicker";
+import { RentalsNearby } from "../rentals/RentalsNearby";
 import { Alert } from "../Alert";
 
 const ExploreMap = dynamic(() => import("./ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-moss-wash" /> });
@@ -111,7 +112,8 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
           )}
 
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            {[{ icon: MODE.SCOOTER.icon, t: "Rent a vehicle nearby", d: "Scooters and cars from local rental partners." }, { icon: Hotel, t: "Stay nearby", d: "Hotels and homestays close to this place." }].map((x) => (
+            <RentalsNearby lat={origin?.lat ?? p.lat} lng={origin?.lng ?? p.lng} label={origin?.label ?? p.name} />
+            {[{ icon: Hotel, t: "Stay nearby", d: "Hotels and homestays close to this place." }].map((x) => (
               <div key={x.t} className="flex items-center gap-3 rounded-3xl border border-dashed border-line p-4">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-moss-wash text-moss"><x.icon size={18} /></span>
                 <span className="min-w-0 flex-1"><strong className="block text-sm">{x.t}</strong><span className="text-xs text-ink-muted">{x.d}</span></span>
@@ -160,7 +162,11 @@ function OptionCard({ o, best, why, href }: { o: TravelOption; best: boolean; wh
       {(best && why) || o.notes ? (
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-line/70 pt-3">
           <p className="min-w-0 flex-1 basis-60 text-sm text-ink-soft">{best && why ? <strong className="text-ink">{why} </strong> : null}{o.notes}</p>
-          {o.mode !== "SCOOTER" && (
+          {o.mode === "SCOOTER" ? (
+            <Link href="/rentals?type=SCOOTER" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-moss hover:text-moss">
+              <M.icon size={13} /> Find a scooter
+            </Link>
+          ) : (
             <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-moss hover:text-moss">
               <Navigation size={13} /> {M.verb} <ArrowUpRight size={12} />
             </a>

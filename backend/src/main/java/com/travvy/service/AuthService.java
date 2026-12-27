@@ -29,10 +29,11 @@ public class AuthService {
         String pw = r.password();
         if (pw.chars().noneMatch(Character::isLetter) || pw.chars().noneMatch(Character::isDigit))
             throw ApiException.bad("Password needs at least one letter and one number.");
-        Role role = r.accountType() == Role.AGENCY ? Role.AGENCY : Role.TRAVELER; // nobody can self-register as admin
-        String company = role == Role.AGENCY ? trim(r.companyName()) : null;
-        if (role == Role.AGENCY && (company == null || company.length() < 2))
-            throw ApiException.bad("Please enter your agency name.");
+        // nobody can self-register as admin
+        Role role = r.accountType() == Role.AGENCY || r.accountType() == Role.RENTAL ? r.accountType() : Role.TRAVELER;
+        String company = role == Role.TRAVELER ? null : trim(r.companyName());
+        if (role != Role.TRAVELER && (company == null || company.length() < 2))
+            throw ApiException.bad(role == Role.AGENCY ? "Please enter your agency name." : "Please enter your rental business name.");
         String email = r.email().trim().toLowerCase();
         if (users.existsByUsernameIgnoreCase(r.username())) throw new ApiException(HttpStatus.CONFLICT, "That username is already taken.");
         if (users.existsByEmailIgnoreCase(email)) throw new ApiException(HttpStatus.CONFLICT, "An account with that email already exists.");

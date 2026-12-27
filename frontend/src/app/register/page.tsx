@@ -14,7 +14,7 @@ function RegisterForm() {
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const { setUser } = useAuth();
-  const [type, setType] = useState<Role>(params.get("type") === "agency" ? "AGENCY" : "TRAVELER");
+  const [type, setType] = useState<Role>(params.get("type") === "agency" ? "AGENCY" : params.get("type") === "rental" ? "RENTAL" : "TRAVELER");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -26,25 +26,25 @@ function RegisterForm() {
     try {
       const u = await api<User>("/auth/register", { body: {
         fullName: f.fullName, username: f.username, email: f.email, phone: f.phone || "", password: f.password,
-        accountType: type, companyName: type === "AGENCY" ? f.companyName : null,
+        accountType: type, companyName: type !== "TRAVELER" ? f.companyName : null,
       } });
       setUser(u);
-      window.location.assign(next ?? (type === "AGENCY" ? "/partner" : "/packages"));
+      window.location.assign(next ?? (type === "AGENCY" ? "/partner" : type === "RENTAL" ? "/rental-partner" : "/packages"));
     } catch (err) { setError((err as Error).message); setBusy(false); }
   }
 
   return (
     <form onSubmit={submit} className="grid w-full max-w-md gap-4">
       <h1 className="text-3xl font-semibold">Create your account</h1>
-      <div className="grid grid-cols-2 rounded-full bg-cream p-1" role="radiogroup" aria-label="Account type">
-        {([["TRAVELER", "I'm travelling"], ["AGENCY", "I run an agency"]] as const).map(([v, l]) => (
+      <div className="grid grid-cols-3 rounded-full bg-cream p-1" role="radiogroup" aria-label="Account type">
+        {([["TRAVELER", "I'm travelling"], ["AGENCY", "I run an agency"], ["RENTAL", "I rent vehicles"]] as const).map(([v, l]) => (
           <button key={v} type="button" role="radio" aria-checked={type === v} onClick={() => setType(v)}
-            className={clsx("rounded-full py-2.5 text-sm font-semibold transition", type === v ? "bg-paper shadow-soft" : "text-ink-muted")}>{l}</button>
+            className={clsx("rounded-full px-1 py-2.5 text-xs font-semibold leading-tight transition sm:text-sm", type === v ? "bg-paper shadow-soft" : "text-ink-muted")}>{l}</button>
         ))}
       </div>
       <Alert>{error}</Alert>
       <label className="field">Full name<input className="input" name="fullName" required maxLength={120} autoComplete="name" /></label>
-      {type === "AGENCY" && <label className="field">Agency name<input className="input" name="companyName" required maxLength={160} autoComplete="organization" /></label>}
+      {type !== "TRAVELER" && <label className="field">{type === "AGENCY" ? "Agency name" : "Rental business name"}<input key={type} className="input" name="companyName" required maxLength={160} autoComplete="organization" /></label>}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="field">Username<input className="input" name="username" required pattern="[A-Za-z0-9_.]{3,30}" title="3-30 letters, numbers, dots or underscores" autoComplete="username" /></label>
         <label className="field">Phone <span className="font-normal text-ink-muted">(optional)</span><input className="input" name="phone" type="tel" autoComplete="tel" /></label>

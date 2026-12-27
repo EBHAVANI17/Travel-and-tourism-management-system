@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import clsx from "clsx";
-import { Plus, Save } from "lucide-react";
+import { BadgeCheck, Plus, Save } from "lucide-react";
 import { api } from "@/lib/api";
-import type { AdminPlace, FareRule } from "@/lib/types";
+import type { AdminPlace, AdminShop, FareRule } from "@/lib/types";
 import { CATEGORY } from "@/lib/explore";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -13,9 +13,10 @@ import { Alert } from "@/components/Alert";
 import { useApiData } from "@/components/useApiData";
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<"places" | "fares">("places");
+  const [tab, setTab] = useState<"places" | "fares" | "shops">("places");
   const places = useApiData<AdminPlace[]>("/admin/places");
   const fares = useApiData<FareRule[]>("/admin/fares");
+  const shops = useApiData<AdminShop[]>("/admin/rentals/shops");
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
   const [filter, setFilter] = useState("");
 
@@ -28,16 +29,24 @@ export default function AdminPage() {
     } catch (e) { setMsg({ err: (e as Error).message }); }
   }
 
+  async function verify(s: AdminShop) {
+    try {
+      const r = await api<{ verified: boolean }>(`/admin/rentals/shops/${s.id}/verify`, { method: "POST" });
+      setMsg({ ok: r.verified ? `${s.name} is now verified.` : `${s.name} is no longer marked verified.` }); shops.reload();
+    } catch (e) { setMsg({ err: (e as Error).message }); }
+  }
+
+  const unverified = (shops.data ?? []).filter((s) => !s.verified).length;
   const list = (places.data ?? []).filter((p) => !filter || `${p.name} ${p.city} ${p.category}`.toLowerCase().includes(filter.toLowerCase()));
 
   return (
     <>
-      <PageHeader eyebrow="Admin" title={<>Explore <span className="text-moss">console</span></>} text="Curate the places travellers see and the fares behind every travel estimate.">
+      <PageHeader eyebrow="Admin" title={<>Admin <span className="text-moss">console</span></>} text="Curate the places travellers see, the fares behind every travel estimate, and the rental shops on Travvy.">
         <Link href="/admin/places/new" className="btn-primary"><Plus size={16} /> Add place</Link>
       </PageHeader>
       <section className="container mt-8 grid gap-5">
         <div className="flex gap-1 rounded-full bg-paper p-1 shadow-soft sm:w-fit" role="tablist">
-          {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"]] as const).map(([k, l]) => (
+          {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"], ["shops", `Rental shops${unverified ? ` (${unverified} to verify)` : ""}`]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={clsx("flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition", tab === k ? "bg-ink text-paper" : "text-ink-muted hover:text-ink")}>{l}</button>
           ))}
@@ -72,6 +81,28 @@ export default function AdminPage() {
               </table>
             </div>
           </>
+        ))}
+
+        {tab === "shops" && (!shops.data ? <Loading /> : (
+          <div className="card overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+                <tr>{["Shop", "Owner", "Phone", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {shops.data.map((s) => (
+                  <tr key={s.id} className="border-t border-line hover:bg-cream/50">
+                    <td className="px-4 py-3"><Link href={`/rentals/shops/${s.id}`} className="font-semibold hover:text-moss">{s.name}</Link><br /><span className="text-xs text-ink-muted">{s.address}, {s.city}</span></td>
+                    <td className="px-4 py-3">{s.ownerName}<br /><span className="text-xs text-ink-muted">{s.ownerEmail}</span></td>
+                    <td className="px-4 py-3">{s.phone}</td>
+                    <td className="px-4 py-3">{s.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-moss"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}
+                      {!s.active && <> <StatusBadge status="HIDDEN" /></>}</td>
+                    <td className="px-4 py-3"><button onClick={() => verify(s)} className={s.verified ? "btn-ghost px-3 py-1.5" : "btn-primary px-3 py-1.5"}>{s.verified ? "Remove badge" : "Mark verified"}</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ))}
 
         {tab === "fares" && (!fares.data ? <Loading /> : (

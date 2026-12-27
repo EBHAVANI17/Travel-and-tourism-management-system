@@ -10,8 +10,8 @@ import { useAuth } from "./AuthProvider";
 const links = [
   { href: "/packages", label: "Packages" },
   { href: "/explore", label: "Explore nearby" },
+  { href: "/rentals", label: "Rentals" },
   { href: "/guide", label: "Travel guide" },
-  { href: "/#how", label: "How it works" },
   { href: "/#partners", label: "For partners" },
 ];
 
@@ -45,7 +45,8 @@ export function Navbar() {
           <div className="flex flex-col gap-2 md:hidden">
             {user ? <>
               {user.role === "ADMIN" && <Link prefetch={false} href="/admin" className="px-2 py-2">Admin</Link>}
-              {user.role !== "TRAVELER" && <Link prefetch={false} href="/partner" className="px-2 py-2">Partner console</Link>}
+              {(user.role === "AGENCY" || user.role === "ADMIN") && <Link prefetch={false} href="/partner" className="px-2 py-2">Partner console</Link>}
+              {(user.role === "RENTAL" || user.role === "ADMIN") && <Link prefetch={false} href="/rental-partner" className="px-2 py-2">Rental console</Link>}
               <Link prefetch={false} href="/trips" className="px-2 py-2">My trips</Link>
               <button onClick={signOut} className="btn-ghost">Sign out</button>
             </> : <>
@@ -57,7 +58,8 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {user ? <>
             {user.role === "ADMIN" && <Link prefetch={false} href="/admin" className="text-[15px] text-ink-soft hover:text-moss">Admin</Link>}
-            {user.role !== "TRAVELER" && <Link prefetch={false} href="/partner" className="text-[15px] text-ink-soft hover:text-moss">Partner console</Link>}
+            {user.role === "AGENCY" && <Link prefetch={false} href="/partner" className="text-[15px] text-ink-soft hover:text-moss">Partner console</Link>}
+            {user.role === "RENTAL" && <Link prefetch={false} href="/rental-partner" className="text-[15px] text-ink-soft hover:text-moss">Rental console</Link>}
             <Link prefetch={false} href="/trips" className="text-[15px] text-ink-soft hover:text-moss">My trips</Link>
             <button onClick={signOut} className="btn-ghost py-2 pl-2 pr-4">
               <span className="grid h-7 w-7 place-items-center rounded-full bg-moss text-xs font-bold text-paper">{user.fullName[0]?.toUpperCase()}</span>

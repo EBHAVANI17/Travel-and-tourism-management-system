@@ -4,7 +4,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: Phases 1–2 of 6 are complete**: foundation, redesign, and Explore nearby. Vehicle rentals, hotels and payments are next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
+> **Status: Phases 1–3 of 6 are complete**: foundation and redesign, Explore nearby, and vehicle rentals. Hotels and payments are next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
 ## Features
 
@@ -22,15 +22,27 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
   - one-tap directions in Google Maps
   - opening hours, entry fees, local tips and what else is close by
   - your position rounded to ~100 m and never stored
+- **Vehicle rentals**: find scooters, motorbikes, self-drive cars and cars with a driver at local shops near you, with:
+  - the exact price for your pick-up and return times (hourly, capped at the day rate) and the refundable deposit
+  - live availability, and how many vehicles your group needs
+  - booking online with no payment taken: pay at pick-up, and cancel for free until then
+  - a licence check before booking, and directions to the shop
+  - Verified badges on shops that Travvy has checked
 
 **Agencies**
 - Partner sign-up, plus a console with confirmed revenue, pending requests and traveller numbers
 - Create, edit, hide and publish packages
 - Confirm, complete or cancel bookings, with the traveller's contact details and requests
 
+**Rental shops**
+- Sign up as a rental business, add shops on the map and list vehicles with prices, deposit, minimum hours and units
+- Confirm or decline requests, mark rentals returned, and see upcoming pick-ups and earnings
+- Changing a shop's name or location sends it back for verification
+
 **Admins**
 - Manage every package and booking, and choose which trips are featured on the home page
 - Explore console: add, edit, hide and show places, and edit the fare rules behind every travel estimate (no code change needed)
+- Verify rental shops
 
 ## Architecture
 
@@ -55,13 +67,14 @@ backend/   Spring Boot API
   src/main/java/com/travvy/
     domain/    entities (User, TourPackage, Booking, Review, Inquiry, Place, FareRule)
     explore/   Explore nearby: geo search, travel advisor (ways to go, time, fare), admin curation
+    rental/    Vehicle rentals: shop search, pricing, availability-safe booking, partner console, verification
     repo/      Spring Data repositories
     service/   business rules (auth, catalogue, bookings, partner console)
     security/  JWT cookie, origin check, login throttle, security config
     web/       REST controllers, DTOs, error handling
   src/test/    end-to-end API test against PostgreSQL
 frontend/  Next.js app
-  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /trips, /partner, /admin, /guide, /login, /register)
+  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /rentals, /rentals/shops/[id], /trips, /partner, /rental-partner, /admin, /guide, /login, /register)
   src/components/   design-system components and landing sections
 docs/      SYSTEM_DESIGN.md (goal, roadmap, geolocation design), DESIGN.md (design system), PLANNING.md
 ```
@@ -90,6 +103,7 @@ Open http://localhost:3000. With `SPRING_PROFILES_ACTIVE=demo`, sample trips and
 |---|---|
 | `asha` | Traveller |
 | `coastal` | Agency (Coastal Trails Co) |
+| `wheels` | Rental shop (Namma Wheels Rentals, 3 shops near Yeshwanthpur, Malleshwaram and Majestic) |
 | `admin` | Admin |
 
 For production, leave `SPRING_PROFILES_ACTIVE` empty, set `ADMIN_EMAIL`/`ADMIN_PASSWORD` to create the first admin, serve over HTTPS, and set `COOKIE_SECURE=true` and `PUBLIC_URL`.
@@ -118,7 +132,7 @@ npm run dev
 
 ```bash
 createdb -O travvy travvy_test          # tests use travvy/travvy-dev by default (TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD)
-cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin) + travel-advisor unit tests
+cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin, rentals) + travel-advisor and rental-pricing unit tests
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
 ```
 
@@ -141,6 +155,10 @@ cd frontend && npm run lint && npx tsc --noEmit && npm run build
 |---|---|---|
 | ![](docs/screenshots/explore.jpg) | ![](docs/screenshots/explore-place.jpg) | ![](docs/screenshots/admin-fares.jpg) |
 
+| Rentals near you | Book a vehicle | Rental console |
+|---|---|---|
+| ![](docs/screenshots/rentals.jpg) | ![](docs/screenshots/rental-shop.jpg) | ![](docs/screenshots/rental-partner.jpg) |
+
 | Search | Trip page | Partner console |
 |---|---|---|
 | ![](docs/screenshots/search.jpg) | ![](docs/screenshots/package.jpg) | ![](docs/screenshots/partner.jpg) |
@@ -151,8 +169,8 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 
 1. ✅ Foundation: new stack, redesign, every v1 feature ported
 2. ✅ Explore nearby: places around the traveller with distance, time, the best way to go, estimated fares and directions
-3. Getting around: rental shops and vehicle booking; OpenStreetMap import for more cities
-4. Hotels and homestays near places and trips
+3. ✅ Getting around: rental shops, live availability and pricing, vehicle booking, partner console and verification
+4. Hotels and homestays near places and trips; OpenStreetMap import for more cities
 5. Online payments and email/SMS notifications
 6. Launch hardening: monitoring, backups, load tests
 

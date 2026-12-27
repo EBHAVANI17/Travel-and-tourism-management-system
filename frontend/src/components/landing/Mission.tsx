@@ -7,7 +7,7 @@ import { Reveal } from "../Motion";
 const pillars = [
   { title: "Plan & Book", text: "Verified trips with honest, all-in prices.", icon: Compass, image: "https://images.unsplash.com/photo-1477587458883-47145ed94245", href: "/packages", tag: "" },
   { title: "Explore Nearby", text: "Temples, malls and food around you, with distance and directions.", icon: MapPinned, image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220", href: "/explore", tag: "New" },
-  { title: "Get Around", text: "Walk, metro, auto or cab: time and fare for each, compared.", icon: Bike, image: "https://images.unsplash.com/photo-1517330357046-3ab5a5dd42a1", href: "/explore", tag: "Rentals soon" },
+  { title: "Get Around", text: "Rent a scooter, bike or car from local shops, priced for your exact times.", icon: Bike, image: "https://images.unsplash.com/photo-1517330357046-3ab5a5dd42a1", href: "/rentals", tag: "New" },
 ];
 
 export function Mission() {

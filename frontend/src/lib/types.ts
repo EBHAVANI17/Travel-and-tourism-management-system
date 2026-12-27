@@ -1,4 +1,4 @@
-export type Role = "TRAVELER" | "AGENCY" | "ADMIN";
+export type Role = "TRAVELER" | "AGENCY" | "RENTAL" | "ADMIN";
 export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
 
 export interface User { id: number; fullName: string; username: string; email: string; phone?: string; role: Role; companyName?: string; }
@@ -63,3 +63,38 @@ export interface FareRule {
   id: number; city: string; mode: TravelMode; label: string; baseFare: number; baseKm: number; perKm: number; maxFare?: number | null;
   avgKmh: number; minKm: number; maxKm?: number | null; seats: number; perDay: boolean; notes?: string; active: boolean; updatedAt?: string;
 }
+
+// ---------- vehicle rentals ----------
+export type VehicleType = "SCOOTER" | "MOTORBIKE" | "CAR" | "CAR_WITH_DRIVER";
+export interface RentalQuote { hours: number; days: number; extraHours: number; perVehicle: number; units: number; total: number; deposit: number; breakdown: string; }
+export interface VehicleCard {
+  id: number; type: VehicleType; typeLabel: string; model: string; seats: number; pricePerHour?: number | null; pricePerDay: number;
+  deposit: number; minHours: number; licenceRequired: boolean; includes?: string | null; units: number; imageUrl?: string | null;
+  available?: number | null; quote?: RentalQuote | null; quoteError?: string | null;
+}
+export interface ShopCard {
+  id: number; name: string; city: string; address: string; lat: number; lng: number; distanceKm?: number | null; verified: boolean;
+  openHours?: string | null; phone: string; description?: string | null; fromPerDay?: number | null; vehicles: VehicleCard[];
+}
+export interface NearbyShops { lat: number; lng: number; radiusKm: number; start?: string | null; end?: string | null; shops: ShopCard[]; }
+export interface QuoteView { vehicleId: number; quote: RentalQuote; available: number; }
+export interface RentalBooking {
+  id: number; reference: string; vehicleId: number; type: VehicleType; typeLabel: string; model: string; shopId: number; shopName: string;
+  shopAddress: string; shopPhone: string; shopLat: number; shopLng: number; startAt: string; endAt: string; units: number;
+  totalAmount: number; deposit: number; contactPhone: string; notes?: string | null; status: BookingStatus; cancellable: boolean;
+  createdAt: string; customerName?: string | null; customerEmail?: string | null;
+}
+export interface PartnerVehicle {
+  id: number; shopId: number; type: VehicleType; typeLabel: string; model: string; seats: number; pricePerHour?: number | null;
+  pricePerDay: number; deposit: number; minHours: number; licenceRequired: boolean; includes?: string | null; units: number;
+  imageUrl?: string | null; active: boolean;
+}
+export interface PartnerShop {
+  id: number; name: string; city: string; address: string; lat: number; lng: number; phone: string; openHours?: string | null;
+  description?: string | null; verified: boolean; active: boolean; vehicles: PartnerVehicle[];
+}
+export interface RentalDashboard {
+  stats: { shops: number; vehicles: number; pending: number; upcoming: number; earned: number };
+  shops: PartnerShop[]; bookings: RentalBooking[];
+}
+export interface AdminShop { id: number; name: string; city: string; address: string; phone: string; ownerName: string; ownerEmail: string; verified: boolean; active: boolean; createdAt: string; }

@@ -12,6 +12,7 @@ const TILES = process.env.NEXT_PUBLIC_TILE_URL || "https://tile.openstreetmap.or
 const ATTRIBUTION = process.env.NEXT_PUBLIC_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 export type Pin = { place: PlaceCard; distanceKm?: number };
+export type ShopPin = { id: number; name: string; lat: number; lng: number; note?: string; href: string };
 
 // Leaflet finishes zoom animations on a timer; if the map was removed meanwhile (e.g. the user
 // followed a link mid-zoom) it would throw. Ignore those late callbacks.
@@ -28,6 +29,11 @@ const pinIcon = (p: PlaceCard, active: boolean) => {
     iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36],
   });
 };
+const shopIcon = (active: boolean) => L.divIcon({
+  className: "travvy-pin",
+  html: `<span style="--pin:#4E6B35" class="${active ? "is-active" : ""}"><i>🛵</i></span>`,
+  iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36],
+});
 const originIcon = L.divIcon({ className: "travvy-origin", html: "<span></span>", iconSize: [22, 22], iconAnchor: [11, 11] });
 
 function Fit({ points, focus }: { points: [number, number][]; focus?: [number, number] | null }) {
@@ -62,9 +68,12 @@ function Fit({ points, focus }: { points: [number, number][]; focus?: [number, n
   return null;
 }
 
-export default function ExploreMap({ origin, pins, activeId, onSelect, route, className }: {
+export default function ExploreMap({ origin, pins = [], shops = [], activeId, onSelect, route, className, label = "Map of nearby places" }: {
   origin: { lat: number; lng: number; label: string } | null;
-  pins: Pin[];
+  pins?: Pin[];
+  /** rental shops, shown with their own pin; activeId/onSelect refer to shop ids when only shops are given */
+  shops?: ShopPin[];
+  label?: string;
   activeId?: number | null;
   onSelect?: (id: number) => void;
   /** draw a dashed line from the origin to this place */
@@ -72,18 +81,20 @@ export default function ExploreMap({ origin, pins, activeId, onSelect, route, cl
   className?: string;
 }) {
   const points = useMemo(() => {
-    const pts: [number, number][] = pins.map((p) => [p.place.lat, p.place.lng]);
+    const pts: [number, number][] = [...pins.map((p): [number, number] => [p.place.lat, p.place.lng]), ...shops.map((s): [number, number] => [s.lat, s.lng])];
     if (origin) pts.push([origin.lat, origin.lng]);
     return pts;
-  }, [pins, origin]);
-  const active = pins.find((p) => p.place.id === activeId);
+  }, [pins, shops, origin]);
+  const activePin = pins.find((p) => p.place.id === activeId);
+  const activeShop = pins.length ? undefined : shops.find((s) => s.id === activeId);
+  const focus: [number, number] | null = activePin ? [activePin.place.lat, activePin.place.lng] : activeShop ? [activeShop.lat, activeShop.lng] : null;
   const center: [number, number] = origin ? [origin.lat, origin.lng] : points[0] ?? [12.9716, 77.5946];
 
   return (
-    <div className={className} role="region" aria-label="Map of nearby places">
+    <div className={className} role="region" aria-label={label}>
       <MapContainer center={center} zoom={14} scrollWheelZoom className="h-full w-full rounded-[inherit]" attributionControl>
         <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={19} />
-        <Fit points={points} focus={active ? [active.place.lat, active.place.lng] : null} />
+        <Fit points={points} focus={focus} />
         {origin && (
           <Marker position={[origin.lat, origin.lng]} icon={originIcon} zIndexOffset={1000}>
             <Popup><strong>You start here</strong><br />{origin.label}</Popup>
@@ -103,6 +114,19 @@ export default function ExploreMap({ origin, pins, activeId, onSelect, route, cl
             </Popup>
           </Marker>
         ))}
+        {shops.map((s) => {
+          const on = !pins.length && s.id === activeId;
+          return (
+            <Marker key={`shop-${s.id}`} position={[s.lat, s.lng]} icon={shopIcon(on)} zIndexOffset={on ? 500 : 0}
+              eventHandlers={{ click: () => { if (!pins.length) onSelect?.(s.id); } }}>
+              <Popup>
+                <strong>{s.name}</strong><br />
+                {s.note && <>{s.note}<br /></>}
+                <a href={s.href}>See vehicles →</a>
+              </Popup>
+            </Marker>
+          );
+        })}
       </MapContainer>
     </div>
   );

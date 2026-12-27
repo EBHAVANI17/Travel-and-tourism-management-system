@@ -153,6 +153,16 @@ Fares are **estimates** from a city fare table (base fare, per-km rate, night ch
 ### 5.6 Maps
 * **Leaflet** or **MapLibre** with OpenStreetMap tiles, a commercial tile host, or self-hosted tiles. Pins are grouped and coloured by category.
 
+## 5b. How vehicle rentals work (built in phase 3)
+
+* **Partners:** a new `RENTAL` role. A rental business registers, adds shops (with an exact map position) and lists vehicles: type (scooter, motorbike, self-drive car, car with driver), seats, price per hour and per day, deposit, minimum hours, licence requirement, what's included and how many units it has. A Travvy admin marks shops verified; changing a shop's name or location removes the badge until it is checked again.
+* **Search:** `GET /api/rentals/nearby?lat&lng&radiusKm&type&start&end` finds shops in the same box-plus-haversine way as places, and for the chosen times returns each vehicle's price and free units. The UI also works out how many vehicles a group needs.
+* **Pricing:** time is billed in whole hours. Each full 24 hours costs the day rate; leftover hours cost the hourly rate, capped at one more day. Vehicles without an hourly rate round up to whole days. All in `RentalPricing`, unit-tested.
+* **Availability and double booking:** a booking locks the vehicle row (`SELECT ... FOR UPDATE`), counts units held by pending and confirmed bookings that overlap the period, and only then saves. Two travellers can't take the last scooter at the same moment.
+* **Booking rules:** pick-up at least 30 minutes ahead and at most 6 months ahead, up to 30 days long, licence confirmed when the vehicle needs one. No online payment yet: the rent and deposit are paid at the shop (Razorpay comes in phase 5). Travellers cancel free until pick-up; partners move bookings forward only (pending → confirmed → returned, or cancelled).
+* **Times:** entered and shown in India time (IST) whatever the traveller's own time zone, and stored as UTC.
+* **Explore link-up:** place pages list rental shops near the traveller's start point, and the scooter option in "How to get there" links to rentals.
+
 ## 6. Data model additions
 
 ```
@@ -222,7 +232,7 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 |---|---|
 | 1. Foundation | Spring Boot API + Next.js frontend, auth and roles, port v1 packages and bookings, **restyle to the approved design** |
 | 2. Explore nearby ✅ | Places table (curated Bengaluru data; OSM importer later), nearby API, map + list UI, distance, time and fare estimates per mode, directions deep links, admin curation |
-| 3. Mobility | Rental partners and vehicles, vehicle booking (fare tables and "how to get there" shipped early in phase 2) |
+| 3. Mobility ✅ | Rental partners, shops and vehicles, live availability and pricing, vehicle booking, admin verification (fare tables and "how to get there" shipped in phase 2) |
 | 4. Hotels | Hotel partners, rooms, nearby hotels, hotel booking |
 | 5. Payments and notifications | Razorpay, refunds, email / SMS / WhatsApp |
 | 6. Launch | Load testing, monitoring, legal pages, production deploy, PWA install |

@@ -18,6 +18,9 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -298,5 +301,142 @@ class ApiFlowTest {
         mvc.perform(put("/api/admin/fares/" + auto.get("id").asLong()).cookie(admin).contentType(MediaType.APPLICATION_JSON)
                         .content(form.replace("\"maxKm\":15", "\"maxKm\":0.5")))
                 .andExpect(status().isBadRequest());
+    }
+
+    // ------------------------------------------------------------------ vehicle rentals
+
+    private static final ZonedDateTime DAY = ZonedDateTime.now(ZoneId.of("Asia/Kolkata")).plusDays(3).withHour(9).withMinute(0).withSecond(0).withNano(0);
+    private static final String START = DAY.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+    private static final String END = DAY.plusHours(8).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+
+    private JsonNode body(MvcResult r) throws Exception { return json.readTree(r.getResponse().getContentAsString()); }
+
+    private long vehicleId(String model) throws Exception {
+        JsonNode r = body(mvc.perform(get("/api/rentals/nearby").param("lat", "13.0147").param("lng", "77.5542").param("radiusKm", "10"))
+                .andExpect(status().isOk()).andReturn());
+        for (JsonNode shop : r.get("shops")) for (JsonNode v : shop.get("vehicles")) if (v.get("model").asText().equals(model)) return v.get("id").asLong();
+        throw new AssertionError("no vehicle " + model);
+    }
+
+    private String booking(long vehicleId, int units, boolean licence) {
+        return "{\"vehicleId\":" + vehicleId + ",\"startAt\":\"" + START + "\",\"endAt\":\"" + END + "\",\"units\":" + units
+                + ",\"phone\":\"9876543210\",\"licenceConfirmed\":" + licence + "}";
+    }
+
+    private static long rentalBookingId;
+
+    @Test @Order(9)
+    void rentalSearchAndBooking() throws Exception {
+        // shops near Sandal Soap Factory, nearest first, priced for an 8-hour rental
+        mvc.perform(get("/api/rentals/nearby").param("lat", "13.0147").param("lng", "77.5542").param("radiusKm", "3")
+                        .param("start", START).param("end", END))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shops[0].name").value("Namma Wheels – Yeshwanthpur"))
+                .andExpect(jsonPath("$.shops[0].distanceKm", lessThan(1.0)))
+                .andExpect(jsonPath("$.shops[*].name", not(hasItem("Namma Wheels – Majestic"))))
+                .andExpect(jsonPath("$.shops[0].vehicles[?(@.model == 'Honda Activa 6G')].quote.total", contains(450.0)))
+                .andExpect(jsonPath("$.shops[0].vehicles[?(@.model == 'Honda Activa 6G')].available", contains(6)))
+                .andExpect(jsonPath("$.shops[0].vehicles[?(@.model =~ /.*Swift.*/)].quoteError", contains(containsString("at least 24 hours"))));
+        mvc.perform(get("/api/rentals/nearby").param("lat", "13.0147").param("lng", "77.5542").param("radiusKm", "6").param("type", "CAR_WITH_DRIVER"))
+                .andExpect(jsonPath("$.shops", hasSize(1))).andExpect(jsonPath("$.shops[0].vehicles[0].seats").value(7));
+        mvc.perform(get("/api/rentals/nearby").param("lat", "13.0147").param("lng", "77.5542").param("radiusKm", "6").param("seats", "5"))
+                .andExpect(jsonPath("$.shops[*].vehicles[*].type", everyItem(anyOf(is("CAR"), is("CAR_WITH_DRIVER")))));
+        mvc.perform(get("/api/rentals/nearby").param("lat", "13.0147").param("lng", "77.5542").param("type", "jetpack")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/rentals/nearby").param("lat", "13.0147").param("lng", "77.5542").param("start", START)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/rentals/nearby").param("lat", "13.0147").param("lng", "77.5542").param("start", "tomorrow").param("end", END))
+                .andExpect(status().isBadRequest());
+
+        long activa = vehicleId("Honda Activa 6G"), enfield = vehicleId("Royal Enfield Classic 350"), swift = vehicleId("Maruti Suzuki Swift (self-drive)");
+        mvc.perform(get("/api/rentals/vehicles/" + activa + "/quote").param("start", START).param("end", END).param("units", "2"))
+                .andExpect(jsonPath("$.quote.total").value(900.0)).andExpect(jsonPath("$.quote.deposit").value(3000.0));
+
+        // booking needs a session, a licence confirmation, enough notice and free vehicles
+        mvc.perform(jsonPost("/api/rentals/bookings", null, booking(enfield, 1, true))).andExpect(status().isUnauthorized());
+        Cookie asha = login("asha");
+        mvc.perform(jsonPost("/api/rentals/bookings", asha, booking(enfield, 1, false)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("licence")));
+        mvc.perform(jsonPost("/api/rentals/bookings", asha, booking(swift, 1, true)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("at least 24 hours")));
+        mvc.perform(jsonPost("/api/rentals/bookings", asha, booking(enfield, 1, true).replace(START, DAY.minusDays(4).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("30 minutes")));
+        JsonNode b = body(mvc.perform(jsonPost("/api/rentals/bookings", asha, booking(enfield, 1, true)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.totalAmount").value(1100.0))
+                .andExpect(jsonPath("$.deposit").value(3000.0))
+                .andExpect(jsonPath("$.reference", startsWith("TRV-R")))
+                .andExpect(jsonPath("$.shopPhone").value("9000000041"))
+                .andReturn());
+        rentalBookingId = b.get("id").asLong();
+        mvc.perform(jsonPost("/api/rentals/bookings", asha, booking(enfield, 2, true)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("Only 1 left for those times."));
+        long second = body(mvc.perform(jsonPost("/api/rentals/bookings", asha, booking(enfield, 1, true))).andExpect(status().isCreated()).andReturn()).get("id").asLong();
+        mvc.perform(jsonPost("/api/rentals/bookings", asha, booking(enfield, 1, true)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error", containsString("already booked")));
+        // a booking that overlaps only partly still holds the vehicle
+        mvc.perform(get("/api/rentals/vehicles/" + enfield + "/quote").param("start", DAY.plusHours(7).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
+                .param("end", DAY.plusHours(12).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))).andExpect(jsonPath("$.available").value(0));
+        mvc.perform(get("/api/rentals/vehicles/" + enfield + "/quote").param("start", END)
+                .param("end", DAY.plusHours(12).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))).andExpect(jsonPath("$.available").value(2));
+
+        mvc.perform(get("/api/rentals/bookings").cookie(asha)).andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(get("/api/rentals/bookings/" + second).cookie(login("coastal"))).andExpect(status().isNotFound());
+        mvc.perform(post("/api/rentals/bookings/" + second + "/cancel").cookie(asha)).andExpect(jsonPath("$.status").value("CANCELLED"));
+        mvc.perform(post("/api/rentals/bookings/" + second + "/cancel").cookie(asha)).andExpect(status().isConflict());
+        mvc.perform(get("/api/rentals/vehicles/" + enfield + "/quote").param("start", START).param("end", END)).andExpect(jsonPath("$.available").value(1));
+    }
+
+    @Test @Order(10)
+    void rentalPartnerConsole() throws Exception {
+        mvc.perform(get("/api/rental-partner/dashboard").cookie(login("asha"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/rental-partner/dashboard").cookie(login("coastal"))).andExpect(status().isForbidden());
+        Cookie wheels = login("wheels");
+        mvc.perform(get("/api/partner/dashboard").cookie(wheels)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/rentals/shops").cookie(wheels)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/rental-partner/dashboard").cookie(wheels)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.stats.shops").value(3)).andExpect(jsonPath("$.stats.vehicles").value(7))
+                .andExpect(jsonPath("$.stats.pending").value(1))
+                .andExpect(jsonPath("$.bookings[?(@.status == 'PENDING')].customerName", contains("Asha Traveller")));
+
+        // the booking lifecycle runs forward only
+        String put = "/api/rental-partner/bookings/" + rentalBookingId + "/status";
+        mvc.perform(put(put).cookie(wheels).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CONFIRMED\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CONFIRMED"));
+        mvc.perform(put(put).cookie(wheels).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PENDING\"}"))
+                .andExpect(status().isConflict());
+
+        // a new shop starts unverified; vehicles are validated
+        String shop = "{\"name\":\"Wheels Rajajinagar\",\"city\":\"Bengaluru\",\"lat\":12.9990,\"lng\":77.5520,\"address\":\"Dr Rajkumar Road\",\"phone\":\"9000000044\",\"openHours\":\"9 am - 7 pm\"}";
+        long shopId = body(mvc.perform(jsonPost("/api/rental-partner/shops", wheels, shop)).andExpect(status().isCreated()).andReturn()).get("id").asLong();
+        mvc.perform(jsonPost("/api/rental-partner/shops", wheels, shop.replace("12.9990", "120"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error", containsString("Latitude")));
+        String vehicle = "{\"type\":\"SCOOTER\",\"model\":\"Ather Rizta\",\"seats\":2,\"pricePerHour\":90,\"pricePerDay\":500,\"deposit\":2000,\"minHours\":2,\"licenceRequired\":true,\"includes\":\"2 helmets\",\"units\":3}";
+        mvc.perform(jsonPost("/api/rental-partner/shops/" + shopId + "/vehicles", wheels, vehicle.replace("\"pricePerHour\":90", "\"pricePerHour\":900")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("hourly price")));
+        long vId = body(mvc.perform(jsonPost("/api/rental-partner/shops/" + shopId + "/vehicles", wheels, vehicle)).andExpect(status().isCreated()).andReturn()).get("id").asLong();
+        mvc.perform(get("/api/rentals/shops/" + shopId)).andExpect(jsonPath("$.verified").value(false))
+                .andExpect(jsonPath("$.vehicles[0].model").value("Ather Rizta"));
+        mvc.perform(post("/api/rental-partner/vehicles/" + vId + "/toggle").cookie(wheels)).andExpect(jsonPath("$.active").value(false));
+        mvc.perform(get("/api/rentals/shops/" + shopId)).andExpect(jsonPath("$.vehicles", hasSize(0)));
+
+        // other partners can't touch it; rental partners register with a business name
+        mvc.perform(jsonPost("/api/auth/register", null, "{\"fullName\":\"Ravi Kumar\",\"username\":\"ravirides\",\"email\":\"ravi@rides.example\",\"password\":\"Rides12345\",\"accountType\":\"RENTAL\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("rental business")));
+        mvc.perform(jsonPost("/api/auth/register", null, "{\"fullName\":\"Ravi Kumar\",\"username\":\"ravirides\",\"email\":\"ravi@rides.example\",\"password\":\"Rides12345\",\"accountType\":\"RENTAL\",\"companyName\":\"Ravi Rides\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("RENTAL"));
+        Cookie ravi = login("ravirides", "Rides12345");
+        mvc.perform(put("/api/rental-partner/shops/" + shopId).cookie(ravi).contentType(MediaType.APPLICATION_JSON).content(shop)).andExpect(status().isNotFound());
+        mvc.perform(put(put).cookie(ravi).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"COMPLETED\"}")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/rental-partner/dashboard").cookie(ravi)).andExpect(jsonPath("$.stats.shops").value(0));
+
+        // admins verify shops
+        Cookie admin = login("admin");
+        mvc.perform(get("/api/admin/rentals/shops").cookie(admin)).andExpect(jsonPath("$[0].verified").value(false))
+                .andExpect(jsonPath("$[*].ownerName", hasItem("Namma Wheels Rentals")));
+        mvc.perform(post("/api/admin/rentals/shops/" + shopId + "/verify").cookie(admin)).andExpect(jsonPath("$.verified").value(true));
+        // moving the shop needs verifying again
+        mvc.perform(put("/api/rental-partner/shops/" + shopId).cookie(wheels).contentType(MediaType.APPLICATION_JSON).content(shop.replace("12.9990", "12.9700")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/rentals/shops/" + shopId)).andExpect(jsonPath("$.verified").value(false));
     }
 }

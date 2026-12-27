@@ -24,7 +24,7 @@ function LoginForm() {
       const u = await api<User>("/auth/login", { body: { login: f.get("login"), password: f.get("password") } });
       setUser(u);
       // full load: drops any router cache filled while signed out
-      window.location.assign(next ?? (u.role === "TRAVELER" ? "/trips" : "/partner"));
+      window.location.assign(next ?? (u.role === "TRAVELER" ? "/trips" : u.role === "RENTAL" ? "/rental-partner" : "/partner"));
     } catch (err) { setError((err as Error).message); setBusy(false); }
   }
 

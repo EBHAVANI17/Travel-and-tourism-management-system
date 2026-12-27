@@ -13,7 +13,7 @@ const steps = [
 
 const promises = [
   { icon: IndianRupee, title: "Transparent pricing", text: "One per-person price with inclusions listed. No surprises at checkout." },
-  { icon: BadgeCheck, title: "Verified partners", text: "Agencies are reviewed before listing. Reviews only come from real bookings." },
+  { icon: BadgeCheck, title: "Verified partners", text: "Agencies and rental shops are reviewed. Reviews only come from real bookings." },
   { icon: RotateCcw, title: "Flexible cancellation", text: "Cancel online any time before departure, straight from My trips." },
   { icon: Headphones, title: "Help on call", text: "Real people to help with delays, changes or emergencies." },
   { icon: Map, title: "Local guidance", text: "Best season, safety notes, packing tips and etiquette for each place." },
@@ -97,7 +97,7 @@ export function Partners() {
   const types = [
     { icon: Store, title: "Travel agencies", text: "List packages, receive bookings, confirm and track revenue.", live: true },
     { icon: Hotel, title: "Hotels & homestays", text: "Be found by travellers visiting places near you.", live: false },
-    { icon: Car, title: "Vehicle rentals", text: "Scooters, cars and cabs booked by nearby travellers.", live: false },
+    { icon: Car, title: "Vehicle rentals", text: "Scooters, bikes and cars booked by nearby travellers.", live: true },
   ];
   return (
     <section id="partners" className="container py-24">
@@ -108,7 +108,7 @@ export function Partners() {
           <p className="mt-4 max-w-md text-ink-soft">Reach travellers directly, with no heavy commissions. Manage listings and bookings from one simple console.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/register?type=agency" className="btn-primary">List your agency free</Link>
-            <Link href="/#contact" className="btn-ghost">Talk to us</Link>
+            <Link href="/register?type=rental" className="btn-ghost">List your rental shop</Link>
           </div>
         </Reveal>
         <div className="grid gap-4">
@@ -131,9 +131,10 @@ const faqs = [
   ["Is the price per person final?", "Yes. The price covers everything listed under \u201cWhat\u2019s included\u201d. Items under \u201cNot included\u201d (usually flights and some meals) are paid separately."],
   ["How do I cancel a booking?", "Open My trips and press Cancel on any pending or confirmed booking before its travel date."],
   ["When is my booking confirmed?", "You get a booking reference immediately. The agency then confirms your dates, usually within a few hours, and the status updates in My trips."],
+  ["Can I rent a scooter or car?", "Yes. Under Rentals, pick where and when you need it and Travvy shows local shops with the price for your exact times and what's free. Book online, then pay the rent and a refundable deposit at the shop. Bring your driving licence and ID (foreign visitors need an International Driving Permit), or choose a car with a driver."],
   ["How does Explore nearby work?", "Share your location (or pick a landmark) and Travvy lists places around you with the road distance, travel time and an estimated fare for walking, metro, auto or cab. Directions open in Google Maps. Your position is rounded to about 100 m and never stored."],
   ["Who can write reviews?", "Only travellers who booked that trip. This keeps ratings honest."],
-  ["I run an agency, hotel or rental. How do I join?", "Agencies can sign up and list packages today. Hotel and rental partners are coming soon. Contact us to join early."],
+  ["I run an agency, hotel or rental. How do I join?", "Agencies and vehicle rental shops can sign up and list today; Travvy verifies new partners. Hotel partners are coming soon. Contact us to join early."],
 ];
 
 export function Faq() {
