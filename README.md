@@ -1,10 +1,10 @@
 # Travvy: Travel & Tourism Platform for India
 
-Travvy helps **travellers** discover, compare and book verified trips, and get support before and during them. It helps **travel agencies** (and soon hotels and vehicle-rental shops) reach travellers directly.
+Travvy helps **travellers** discover, compare and book verified trips, and get support before and during them. It helps **travel agencies, hotels, homestays and vehicle-rental shops** reach travellers directly.
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: Phases 1–3 of 6 are complete**: foundation and redesign, Explore nearby, and vehicle rentals. Hotels and payments are next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
+> **Status: Phases 1–4 of 6 are complete**: foundation and redesign, Explore nearby, vehicle rentals, and hotels and homestays. Online payments are next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
 ## Features
 
@@ -28,6 +28,11 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
   - booking online with no payment taken: pay at pick-up, and cancel for free until then
   - a licence check before booking, and directions to the shop
   - Verified badges on shops that Travvy has checked
+- **Hotels and homestays**: find hotels, homestays, hostels and resorts near you or near a landmark, with:
+  - the full price for your dates (taxes included, Friday and Saturday nights at the weekend rate) and the rooms still free
+  - how many rooms your group needs, star rating, amenities, house rules and check-in/out times
+  - booking online with no payment taken: pay at check-in, and cancel for free until the day before
+  - "Stay nearby" on every place page, linking to stays within 3 km
 
 **Agencies**
 - Partner sign-up, plus a console with confirmed revenue, pending requests and traveller numbers
@@ -39,10 +44,15 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 - Confirm or decline requests, mark rentals returned, and see upcoming pick-ups and earnings
 - Changing a shop's name or location sends it back for verification
 
+**Hotels and homestays**
+- Sign up as a hotel partner, add properties on the map and list room types with nightly and weekend prices, guests per room, breakfast and how many rooms you have
+- Confirm or decline requests, mark stays checked out, and see arrivals in the next 7 days and earnings
+- Changing a property's name, location or star rating sends it back for verification
+
 **Admins**
 - Manage every package and booking, and choose which trips are featured on the home page
 - Explore console: add, edit, hide and show places, and edit the fare rules behind every travel estimate (no code change needed)
-- Verify rental shops
+- Verify rental shops, hotels and homestays
 
 ## Architecture
 
@@ -68,13 +78,14 @@ backend/   Spring Boot API
     domain/    entities (User, TourPackage, Booking, Review, Inquiry, Place, FareRule)
     explore/   Explore nearby: geo search, travel advisor (ways to go, time, fare), admin curation
     rental/    Vehicle rentals: shop search, pricing, availability-safe booking, partner console, verification
+    stay/      Hotels and homestays: nearby search, nightly pricing, per-night availability, booking, partner console, verification
     repo/      Spring Data repositories
     service/   business rules (auth, catalogue, bookings, partner console)
     security/  JWT cookie, origin check, login throttle, security config
     web/       REST controllers, DTOs, error handling
   src/test/    end-to-end API test against PostgreSQL
 frontend/  Next.js app
-  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /rentals, /rentals/shops/[id], /trips, /partner, /rental-partner, /admin, /guide, /login, /register)
+  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /rentals, /rentals/shops/[id], /stays, /stays/hotels/[id], /trips, /partner, /rental-partner, /hotel-partner, /admin, /guide, /login, /register)
   src/components/   design-system components and landing sections
 docs/      SYSTEM_DESIGN.md (goal, roadmap, geolocation design), DESIGN.md (design system), PLANNING.md
 ```
@@ -104,7 +115,10 @@ Open http://localhost:3000. With `SPRING_PROFILES_ACTIVE=demo`, sample trips and
 | `asha` | Traveller |
 | `coastal` | Agency (Coastal Trails Co) |
 | `wheels` | Rental shop (Namma Wheels Rentals, 3 shops near Yeshwanthpur, Malleshwaram and Majestic) |
+| `stays` | Hotel partner (Sampige Stays: a hotel at Yeshwanthpur, a homestay in Malleshwaram and a hostel near Majestic) |
 | `admin` | Admin |
+
+The demo agencies, rental shops and hotels (and their phone numbers) are fictional sample data, not real businesses.
 
 For production, leave `SPRING_PROFILES_ACTIVE` empty, set `ADMIN_EMAIL`/`ADMIN_PASSWORD` to create the first admin, serve over HTTPS, and set `COOKIE_SECURE=true` and `PUBLIC_URL`.
 
@@ -132,7 +146,7 @@ npm run dev
 
 ```bash
 createdb -O travvy travvy_test          # tests use travvy/travvy-dev by default (TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD)
-cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin, rentals) + travel-advisor and rental-pricing unit tests
+cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin, rentals, stays) + travel-advisor, rental-pricing and stay-pricing unit tests
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
 ```
 
@@ -159,6 +173,10 @@ cd frontend && npm run lint && npx tsc --noEmit && npm run build
 |---|---|---|
 | ![](docs/screenshots/rentals.jpg) | ![](docs/screenshots/rental-shop.jpg) | ![](docs/screenshots/rental-partner.jpg) |
 
+| Stays near you | Choose a room | Hotel console |
+|---|---|---|
+| ![](docs/screenshots/stays.jpg) | ![](docs/screenshots/stay-hotel.jpg) | ![](docs/screenshots/hotel-partner.jpg) |
+
 | Search | Trip page | Partner console |
 |---|---|---|
 | ![](docs/screenshots/search.jpg) | ![](docs/screenshots/package.jpg) | ![](docs/screenshots/partner.jpg) |
@@ -170,8 +188,8 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 1. ✅ Foundation: new stack, redesign, every v1 feature ported
 2. ✅ Explore nearby: places around the traveller with distance, time, the best way to go, estimated fares and directions
 3. ✅ Getting around: rental shops, live availability and pricing, vehicle booking, partner console and verification
-4. Hotels and homestays near places and trips; OpenStreetMap import for more cities
-5. Online payments and email/SMS notifications
+4. ✅ Hotels and homestays: properties and rooms, nearby search with prices for your dates, per-night availability, booking, hotel console and verification
+5. Online payments and email/SMS notifications; OpenStreetMap import for more cities
 6. Launch hardening: monitoring, backups, load tests
 
 Photos: [Unsplash](https://unsplash.com) (free licence).

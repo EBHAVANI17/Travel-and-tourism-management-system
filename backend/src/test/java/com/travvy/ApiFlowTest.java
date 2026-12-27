@@ -439,4 +439,138 @@ class ApiFlowTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/rentals/shops/" + shopId)).andExpect(jsonPath("$.verified").value(false));
     }
+
+    // ------------------------------------------------------------------ hotels and homestays
+
+    private static final LocalDate MON = LocalDate.now(ZoneId.of("Asia/Kolkata")).plusDays(10)
+            .with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.MONDAY));
+    private static final String SOAP_LAT = "13.0147", SOAP_LNG = "77.5542";
+
+    private long roomId(String name) throws Exception {
+        JsonNode r = body(mvc.perform(get("/api/stays/nearby").param("lat", SOAP_LAT).param("lng", SOAP_LNG).param("radiusKm", "10")).andReturn());
+        for (JsonNode h : r.get("hotels")) for (JsonNode room : h.get("rooms")) if (room.get("name").asText().equals(name)) return room.get("id").asLong();
+        throw new AssertionError("no room " + name);
+    }
+
+    private String stay(long roomId, LocalDate in, LocalDate out, int rooms, int guests) {
+        return "{\"roomId\":" + roomId + ",\"checkIn\":\"" + in + "\",\"checkOut\":\"" + out + "\",\"rooms\":" + rooms
+                + ",\"guests\":" + guests + ",\"phone\":\"9876543210\",\"notes\":\"Late arrival\"}";
+    }
+
+    private static long suiteBookingId;
+
+    @Test @Order(11)
+    void staySearchAndBooking() throws Exception {
+        String in = MON.toString(), out = MON.plusDays(2).toString();
+        mvc.perform(get("/api/stays/nearby").param("lat", SOAP_LAT).param("lng", SOAP_LNG).param("radiusKm", "3")
+                        .param("checkIn", in).param("checkOut", out).param("guests", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hotels[0].name").value("Sampige Residency Yeshwanthpur"))
+                .andExpect(jsonPath("$.hotels[0].distanceKm", lessThan(0.5)))
+                .andExpect(jsonPath("$.hotels[0].amenities", hasItem("Wi-Fi")))
+                .andExpect(jsonPath("$.hotels[0].rooms[?(@.name == 'Standard double')].quote.total", contains(4400.0)))
+                .andExpect(jsonPath("$.hotels[0].rooms[?(@.name == 'Standard double')].available", contains(8)))
+                .andExpect(jsonPath("$.hotels[*].name", not(hasItem("Majestic Backpackers"))));
+        // four guests need two doubles
+        mvc.perform(get("/api/stays/nearby").param("lat", SOAP_LAT).param("lng", SOAP_LNG).param("radiusKm", "3")
+                        .param("checkIn", in).param("checkOut", out).param("guests", "4"))
+                .andExpect(jsonPath("$.hotels[0].rooms[?(@.name == 'Standard double')].roomsNeeded", contains(2)))
+                .andExpect(jsonPath("$.hotels[0].rooms[?(@.name == 'Standard double')].quote.total", contains(8800.0)));
+        mvc.perform(get("/api/stays/nearby").param("lat", SOAP_LAT).param("lng", SOAP_LNG).param("radiusKm", "6").param("kind", "HOSTEL"))
+                .andExpect(jsonPath("$.hotels", hasSize(1))).andExpect(jsonPath("$.hotels[0].name").value("Majestic Backpackers"));
+        mvc.perform(get("/api/stays/nearby").param("lat", SOAP_LAT).param("lng", SOAP_LNG).param("kind", "castle")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/stays/nearby").param("lat", SOAP_LAT).param("lng", SOAP_LNG).param("checkIn", in)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/stays/nearby").param("lat", SOAP_LAT).param("lng", SOAP_LNG).param("checkIn", "soon").param("checkOut", out))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/stays/nearby").param("lat", SOAP_LAT).param("lng", SOAP_LNG).param("checkIn", in).param("checkOut", MON.plusDays(31).toString()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("30 nights")));
+
+        long standard = roomId("Standard double"), suite = roomId("Terrace suite"), dorm = roomId("Bed in 6-bed dorm");
+        // Thursday to Sunday: two weekend nights
+        mvc.perform(get("/api/stays/rooms/" + standard + "/quote").param("checkIn", MON.plusDays(3).toString()).param("checkOut", MON.plusDays(6).toString()))
+                .andExpect(jsonPath("$.quote.total").value(7400.0)).andExpect(jsonPath("$.quote.weekendNights").value(2));
+
+        mvc.perform(jsonPost("/api/stays/bookings", null, stay(suite, MON, MON.plusDays(2), 1, 2))).andExpect(status().isUnauthorized());
+        Cookie asha = login("asha");
+        mvc.perform(jsonPost("/api/stays/bookings", asha, stay(suite, MON.minusDays(30), MON.minusDays(28), 1, 2)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("past")));
+        mvc.perform(jsonPost("/api/stays/bookings", asha, stay(standard, MON, MON.plusDays(2), 1, 5)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("Book 3 rooms")));
+        JsonNode b = body(mvc.perform(jsonPost("/api/stays/bookings", asha, stay(suite, MON, MON.plusDays(2), 1, 3)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reference", startsWith("TRV-H")))
+                .andExpect(jsonPath("$.totalAmount").value(8400.0))
+                .andExpect(jsonPath("$.nights").value(2))
+                .andExpect(jsonPath("$.breakfastIncluded").value(true))
+                .andExpect(jsonPath("$.hotelPhone").value("9000000052"))
+                .andExpect(jsonPath("$.status").value("PENDING")).andReturn());
+        suiteBookingId = b.get("id").asLong();
+        // the only suite is taken for any overlapping night, but free again from the check-out day
+        mvc.perform(jsonPost("/api/stays/bookings", asha, stay(suite, MON, MON.plusDays(2), 1, 2)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error", containsString("fully booked")));
+        mvc.perform(jsonPost("/api/stays/bookings", asha, stay(suite, MON.plusDays(1), MON.plusDays(3), 1, 2))).andExpect(status().isConflict());
+        long backToBack = body(mvc.perform(jsonPost("/api/stays/bookings", asha, stay(suite, MON.plusDays(2), MON.plusDays(4), 1, 2)))
+                .andExpect(status().isCreated()).andReturn()).get("id").asLong();
+
+        // dorm beds: 8 on Monday night and 8 on Tuesday night leave 4 free across both nights, not 0
+        mvc.perform(jsonPost("/api/stays/bookings", asha, stay(dorm, MON, MON.plusDays(1), 8, 8))).andExpect(status().isCreated());
+        mvc.perform(jsonPost("/api/stays/bookings", asha, stay(dorm, MON.plusDays(1), MON.plusDays(2), 8, 8))).andExpect(status().isCreated());
+        mvc.perform(get("/api/stays/rooms/" + dorm + "/quote").param("checkIn", in).param("checkOut", out)).andExpect(jsonPath("$.available").value(4));
+        mvc.perform(jsonPost("/api/stays/bookings", asha, stay(dorm, MON, MON.plusDays(2), 5, 5)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("Only 4 left for those dates."));
+
+        mvc.perform(get("/api/stays/bookings").cookie(asha)).andExpect(jsonPath("$", hasSize(4)));
+        mvc.perform(get("/api/stays/bookings/" + backToBack).cookie(login("coastal"))).andExpect(status().isNotFound());
+        mvc.perform(post("/api/stays/bookings/" + backToBack + "/cancel").cookie(asha)).andExpect(jsonPath("$.status").value("CANCELLED"));
+        mvc.perform(post("/api/stays/bookings/" + backToBack + "/cancel").cookie(asha)).andExpect(status().isConflict());
+    }
+
+    @Test @Order(12)
+    void hotelPartnerConsole() throws Exception {
+        mvc.perform(get("/api/hotel-partner/dashboard").cookie(login("asha"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/hotel-partner/dashboard").cookie(login("wheels"))).andExpect(status().isForbidden());
+        Cookie stays = login("stays");
+        mvc.perform(get("/api/rental-partner/dashboard").cookie(stays)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/stays/hotels").cookie(stays)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/hotel-partner/dashboard").cookie(stays)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.stats.properties").value(3)).andExpect(jsonPath("$.stats.rooms").value(30))
+                .andExpect(jsonPath("$.stats.pending").value(3))
+                .andExpect(jsonPath("$.bookings[?(@.id == " + suiteBookingId + ")].customerName", contains("Asha Traveller")));
+
+        String put = "/api/hotel-partner/bookings/" + suiteBookingId + "/status";
+        mvc.perform(put(put).cookie(stays).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CONFIRMED\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CONFIRMED"));
+        mvc.perform(put(put).cookie(stays).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PENDING\"}")).andExpect(status().isConflict());
+
+        String hotel = "{\"kind\":\"HOMESTAY\",\"name\":\"Basavanagudi Garden Stay\",\"city\":\"Bengaluru\",\"stars\":null,\"lat\":12.9420,\"lng\":77.5680,"
+                + "\"address\":\"Bull Temple Road\",\"phone\":\"9000000054\",\"checkIn\":\"13:00\",\"checkOut\":\"11:00\",\"amenities\":\"Wi-Fi, Breakfast\"}";
+        long hotelId = body(mvc.perform(jsonPost("/api/hotel-partner/hotels", stays, hotel)).andExpect(status().isCreated()).andReturn()).get("id").asLong();
+        mvc.perform(jsonPost("/api/hotel-partner/hotels", stays, hotel.replace("\"stars\":null", "\"stars\":6")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("Stars")));
+        String room = "{\"name\":\"Garden double\",\"beds\":\"1 double bed\",\"capacity\":2,\"pricePerNight\":2400,\"weekendPrice\":2900,\"breakfastIncluded\":true,\"totalRooms\":2}";
+        long roomId = body(mvc.perform(jsonPost("/api/hotel-partner/hotels/" + hotelId + "/rooms", stays, room)).andExpect(status().isCreated()).andReturn()).get("id").asLong();
+        mvc.perform(jsonPost("/api/hotel-partner/hotels/" + hotelId + "/rooms", stays, room.replace("\"capacity\":2", "\"capacity\":0")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/stays/hotels/" + hotelId)).andExpect(jsonPath("$.verified").value(false))
+                .andExpect(jsonPath("$.checkIn").value("13:00:00")).andExpect(jsonPath("$.rooms[0].name").value("Garden double"));
+        mvc.perform(post("/api/hotel-partner/rooms/" + roomId + "/toggle").cookie(stays)).andExpect(jsonPath("$.active").value(false));
+        mvc.perform(get("/api/stays/hotels/" + hotelId)).andExpect(jsonPath("$.rooms", hasSize(0)));
+
+        mvc.perform(jsonPost("/api/auth/register", null, "{\"fullName\":\"Meera Rao\",\"username\":\"meerastay\",\"email\":\"meera@stay.example\",\"password\":\"Stay12345\",\"accountType\":\"HOTEL\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("property")));
+        mvc.perform(jsonPost("/api/auth/register", null, "{\"fullName\":\"Meera Rao\",\"username\":\"meerastay\",\"email\":\"meera@stay.example\",\"password\":\"Stay12345\",\"accountType\":\"HOTEL\",\"companyName\":\"Meera Homestays\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("HOTEL"));
+        Cookie meera = login("meerastay", "Stay12345");
+        mvc.perform(put("/api/hotel-partner/hotels/" + hotelId).cookie(meera).contentType(MediaType.APPLICATION_JSON).content(hotel)).andExpect(status().isNotFound());
+        mvc.perform(put(put).cookie(meera).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"COMPLETED\"}")).andExpect(status().isNotFound());
+
+        Cookie admin = login("admin");
+        mvc.perform(get("/api/admin/stays/hotels").cookie(admin)).andExpect(jsonPath("$[0].verified").value(false))
+                .andExpect(jsonPath("$[*].ownerName", hasItem("Sampige Stays")));
+        mvc.perform(post("/api/admin/stays/hotels/" + hotelId + "/verify").cookie(admin)).andExpect(jsonPath("$.verified").value(true));
+        // claiming a star rating needs checking again
+        mvc.perform(put("/api/hotel-partner/hotels/" + hotelId).cookie(stays).contentType(MediaType.APPLICATION_JSON).content(hotel.replace("\"stars\":null", "\"stars\":4")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/stays/hotels/" + hotelId)).andExpect(jsonPath("$.verified").value(false)).andExpect(jsonPath("$.stars").value(4));
+    }
 }

@@ -12,7 +12,7 @@ const TILES = process.env.NEXT_PUBLIC_TILE_URL || "https://tile.openstreetmap.or
 const ATTRIBUTION = process.env.NEXT_PUBLIC_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 export type Pin = { place: PlaceCard; distanceKm?: number };
-export type ShopPin = { id: number; name: string; lat: number; lng: number; note?: string; href: string };
+export type ShopPin = { id: number; name: string; lat: number; lng: number; note?: string; href: string; emoji?: string; linkText?: string };
 
 // Leaflet finishes zoom animations on a timer; if the map was removed meanwhile (e.g. the user
 // followed a link mid-zoom) it would throw. Ignore those late callbacks.
@@ -29,9 +29,9 @@ const pinIcon = (p: PlaceCard, active: boolean) => {
     iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36],
   });
 };
-const shopIcon = (active: boolean) => L.divIcon({
+const shopIcon = (active: boolean, emoji = "🛵") => L.divIcon({
   className: "travvy-pin",
-  html: `<span style="--pin:#4E6B35" class="${active ? "is-active" : ""}"><i>🛵</i></span>`,
+  html: `<span style="--pin:#4E6B35" class="${active ? "is-active" : ""}"><i>${emoji}</i></span>`,
   iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36],
 });
 const originIcon = L.divIcon({ className: "travvy-origin", html: "<span></span>", iconSize: [22, 22], iconAnchor: [11, 11] });
@@ -117,12 +117,12 @@ export default function ExploreMap({ origin, pins = [], shops = [], activeId, on
         {shops.map((s) => {
           const on = !pins.length && s.id === activeId;
           return (
-            <Marker key={`shop-${s.id}`} position={[s.lat, s.lng]} icon={shopIcon(on)} zIndexOffset={on ? 500 : 0}
+            <Marker key={`shop-${s.id}`} position={[s.lat, s.lng]} icon={shopIcon(on, s.emoji)} zIndexOffset={on ? 500 : 0}
               eventHandlers={{ click: () => { if (!pins.length) onSelect?.(s.id); } }}>
               <Popup>
                 <strong>{s.name}</strong><br />
                 {s.note && <>{s.note}<br /></>}
-                <a href={s.href}>See vehicles →</a>
+                <a href={s.href}>{s.linkText ?? "See vehicles"} →</a>
               </Popup>
             </Marker>
           );

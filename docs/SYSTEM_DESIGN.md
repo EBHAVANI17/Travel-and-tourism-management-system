@@ -163,6 +163,14 @@ Fares are **estimates** from a city fare table (base fare, per-km rate, night ch
 * **Times:** entered and shown in India time (IST) whatever the traveller's own time zone, and stored as UTC.
 * **Explore link-up:** place pages list rental shops near the traveller's start point, and the scooter option in "How to get there" links to rentals.
 
+## 5c. How hotels and homestays work (built in phase 4)
+
+* **Partners:** a new `HOTEL` role. A hotel partner registers, adds properties (hotel, homestay, hostel or resort, with an exact map position, optional star rating, check-in and check-out times, amenities and house rules) and lists room types: beds, guests per room, price per night with taxes, an optional Friday/Saturday price, breakfast, and how many of that room it has. Admins verify properties; changing the name, location or star rating removes the badge until it is checked again.
+* **Search:** `GET /api/stays/nearby?lat&lng&radiusKm&kind&guests&checkIn&checkOut` uses the same box-plus-haversine search as places. For the chosen dates every room comes back with the total, the rooms still free and how many rooms the group needs. Place pages show up to three stays within 3 km.
+* **Pricing:** each night is priced on its own, so Friday and Saturday nights use the weekend price, then multiplied by the number of rooms (`StayPricing`, unit-tested).
+* **Availability and double booking:** a booking locks the room-type row (`SELECT ... FOR UPDATE`), loads pending and confirmed bookings that overlap the dates, and counts the rooms held on the *busiest single night*. Bookings that don't share a night don't add up, and the check-out day is free for the next guest. Only then is the booking saved.
+* **Booking rules:** check-in from today (India date) up to a year ahead, 1–30 nights, enough rooms for the guests. Nothing is charged online: the guest pays at check-in (payments come in phase 5). Travellers cancel free until the day before check-in; partners move bookings forward only (pending → confirmed → checked out, or cancelled).
+
 ## 6. Data model additions
 
 ```
@@ -233,7 +241,7 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 1. Foundation | Spring Boot API + Next.js frontend, auth and roles, port v1 packages and bookings, **restyle to the approved design** |
 | 2. Explore nearby ✅ | Places table (curated Bengaluru data; OSM importer later), nearby API, map + list UI, distance, time and fare estimates per mode, directions deep links, admin curation |
 | 3. Mobility ✅ | Rental partners, shops and vehicles, live availability and pricing, vehicle booking, admin verification (fare tables and "how to get there" shipped in phase 2) |
-| 4. Hotels | Hotel partners, rooms, nearby hotels, hotel booking |
+| 4. Hotels ✅ | Hotel partners, properties and rooms, nearby stays with prices for the dates, per-night availability, stay booking, admin verification |
 | 5. Payments and notifications | Razorpay, refunds, email / SMS / WhatsApp |
 | 6. Launch | Load testing, monitoring, legal pages, production deploy, PWA install |
 

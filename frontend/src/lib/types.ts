@@ -1,4 +1,4 @@
-export type Role = "TRAVELER" | "AGENCY" | "RENTAL" | "ADMIN";
+export type Role = "TRAVELER" | "AGENCY" | "RENTAL" | "HOTEL" | "ADMIN";
 export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
 
 export interface User { id: number; fullName: string; username: string; email: string; phone?: string; role: Role; companyName?: string; }
@@ -98,3 +98,38 @@ export interface RentalDashboard {
   shops: PartnerShop[]; bookings: RentalBooking[];
 }
 export interface AdminShop { id: number; name: string; city: string; address: string; phone: string; ownerName: string; ownerEmail: string; verified: boolean; active: boolean; createdAt: string; }
+
+// ---------- hotels and homestays ----------
+export type HotelKind = "HOTEL" | "HOMESTAY" | "HOSTEL" | "RESORT";
+export interface StayQuote { nights: number; weekendNights: number; perRoom: number; rooms: number; total: number; breakdown: string; }
+export interface RoomCard {
+  id: number; name: string; beds?: string | null; capacity: number; pricePerNight: number; weekendPrice?: number | null;
+  breakfastIncluded: boolean; totalRooms: number; available?: number | null; roomsNeeded: number; quote?: StayQuote | null; quoteError?: string | null;
+}
+export interface HotelCard {
+  id: number; kind: HotelKind; kindLabel: string; name: string; city: string; stars?: number | null; address: string; lat: number; lng: number;
+  distanceKm?: number | null; verified: boolean; phone: string; checkIn: string; checkOut: string; amenities: string[];
+  houseRules?: string | null; description?: string | null; imageUrl?: string | null; fromPerNight?: number | null; rooms: RoomCard[];
+}
+export interface NearbyStays { lat: number; lng: number; radiusKm: number; checkIn?: string | null; checkOut?: string | null; guests: number; hotels: HotelCard[]; }
+export interface StayQuoteView { roomId: number; quote: StayQuote; available: number; }
+export interface StayBooking {
+  id: number; reference: string; roomId: number; roomName: string; hotelId: number; hotelName: string; kind: HotelKind; hotelAddress: string;
+  hotelPhone: string; hotelLat: number; hotelLng: number; hotelCheckIn: string; hotelCheckOut: string; checkIn: string; checkOut: string;
+  nights: number; rooms: number; guests: number; breakfastIncluded: boolean; totalAmount: number; contactPhone: string; notes?: string | null;
+  status: BookingStatus; cancellable: boolean; createdAt: string; customerName?: string | null; customerEmail?: string | null;
+}
+export interface PartnerRoom {
+  id: number; hotelId: number; name: string; beds?: string | null; capacity: number; pricePerNight: number; weekendPrice?: number | null;
+  breakfastIncluded: boolean; totalRooms: number; active: boolean;
+}
+export interface PartnerHotel {
+  id: number; kind: HotelKind; kindLabel: string; name: string; city: string; stars?: number | null; lat: number; lng: number; address: string;
+  phone: string; checkIn: string; checkOut: string; amenities?: string | null; houseRules?: string | null; description?: string | null;
+  imageUrl?: string | null; verified: boolean; active: boolean; rooms: PartnerRoom[];
+}
+export interface HotelDashboard {
+  stats: { properties: number; rooms: number; pending: number; arrivingSoon: number; earned: number };
+  hotels: PartnerHotel[]; bookings: StayBooking[];
+}
+export interface AdminHotel { id: number; kind: HotelKind; name: string; city: string; address: string; phone: string; ownerName: string; ownerEmail: string; verified: boolean; active: boolean; createdAt: string; }

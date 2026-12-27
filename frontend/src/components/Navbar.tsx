@@ -10,9 +10,11 @@ import { useAuth } from "./AuthProvider";
 const links = [
   { href: "/packages", label: "Packages" },
   { href: "/explore", label: "Explore nearby" },
+  { href: "/stays", label: "Stays" },
   { href: "/rentals", label: "Rentals" },
   { href: "/guide", label: "Travel guide" },
-  { href: "/#partners", label: "For partners" },
+  // only on wide screens in the desktop bar (it is also in the footer and on the landing page)
+  { href: "/#partners", label: "For partners", wide: true },
 ];
 
 export function Navbar() {
@@ -36,17 +38,18 @@ export function Navbar() {
       <div className="container flex items-center justify-between gap-6">
         <Logo />
         <nav aria-label="Main" className={clsx(
-          "items-center gap-7 text-[15px] text-ink-soft md:flex",
+          "items-center gap-6 text-[15px] text-ink-soft lg:flex",
           open ? "absolute inset-x-4 top-[68px] flex flex-col items-stretch gap-1 rounded-3xl bg-paper p-4 shadow-lift" : "hidden",
         )}>
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className={clsx("rounded-xl px-2 py-2 transition hover:text-moss md:p-0", pathname === l.href && "text-ink font-semibold")}>{l.label}</Link>
+            <Link key={l.href} href={l.href} className={clsx("whitespace-nowrap rounded-xl px-2 py-2 transition hover:text-moss lg:p-0", pathname === l.href && "text-ink font-semibold", "wide" in l && "lg:hidden xl:block")}>{l.label}</Link>
           ))}
-          <div className="flex flex-col gap-2 md:hidden">
+          <div className="flex flex-col gap-2 lg:hidden">
             {user ? <>
               {user.role === "ADMIN" && <Link prefetch={false} href="/admin" className="px-2 py-2">Admin</Link>}
               {(user.role === "AGENCY" || user.role === "ADMIN") && <Link prefetch={false} href="/partner" className="px-2 py-2">Partner console</Link>}
               {(user.role === "RENTAL" || user.role === "ADMIN") && <Link prefetch={false} href="/rental-partner" className="px-2 py-2">Rental console</Link>}
+              {(user.role === "HOTEL" || user.role === "ADMIN") && <Link prefetch={false} href="/hotel-partner" className="px-2 py-2">Hotel console</Link>}
               <Link prefetch={false} href="/trips" className="px-2 py-2">My trips</Link>
               <button onClick={signOut} className="btn-ghost">Sign out</button>
             </> : <>
@@ -55,11 +58,12 @@ export function Navbar() {
             </>}
           </div>
         </nav>
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-4 whitespace-nowrap lg:flex">
           {user ? <>
             {user.role === "ADMIN" && <Link prefetch={false} href="/admin" className="text-[15px] text-ink-soft hover:text-moss">Admin</Link>}
             {user.role === "AGENCY" && <Link prefetch={false} href="/partner" className="text-[15px] text-ink-soft hover:text-moss">Partner console</Link>}
             {user.role === "RENTAL" && <Link prefetch={false} href="/rental-partner" className="text-[15px] text-ink-soft hover:text-moss">Rental console</Link>}
+            {user.role === "HOTEL" && <Link prefetch={false} href="/hotel-partner" className="text-[15px] text-ink-soft hover:text-moss">Hotel console</Link>}
             <Link prefetch={false} href="/trips" className="text-[15px] text-ink-soft hover:text-moss">My trips</Link>
             <button onClick={signOut} className="btn-ghost py-2 pl-2 pr-4">
               <span className="grid h-7 w-7 place-items-center rounded-full bg-moss text-xs font-bold text-paper">{user.fullName[0]?.toUpperCase()}</span>
@@ -70,7 +74,7 @@ export function Navbar() {
             <Link href="/register" className="btn-lime">Start planning</Link>
           </>}
         </div>
-        <button className="grid h-11 w-11 place-items-center rounded-full border border-line bg-paper md:hidden" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
+        <button className="grid h-11 w-11 place-items-center rounded-full border border-line bg-paper lg:hidden" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>

@@ -5,7 +5,8 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
 import { date, img, inr } from "@/lib/format";
-import type { Booking, RentalBooking } from "@/lib/types";
+import type { Booking, RentalBooking, StayBooking } from "@/lib/types";
+import { KIND, day } from "@/lib/stays";
 import { VEHICLE, when } from "@/lib/rentals";
 import { useAuth } from "@/components/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
@@ -19,7 +20,17 @@ export default function TripsPage() {
   const { user } = useAuth();
   const { data, error, setData } = useApiData<Booking[]>("/bookings");
   const rentals = useApiData<RentalBooking[]>("/rentals/bookings");
+  const stays = useApiData<StayBooking[]>("/stays/bookings");
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
+
+  async function cancelStay(b: StayBooking) {
+    if (!window.confirm(`Cancel stay ${b.reference}? This can't be undone.`)) return;
+    try {
+      const updated = await api<StayBooking>(`/stays/bookings/${b.id}/cancel`, { method: "POST" });
+      stays.setData((stays.data ?? []).map((x) => (x.id === b.id ? updated : x)));
+      setMsg({ ok: `Stay ${b.reference} was cancelled.` });
+    } catch (e) { setMsg({ err: (e as Error).message }); }
+  }
 
   async function cancelRental(b: RentalBooking) {
     if (!window.confirm(`Cancel rental ${b.reference}? This can't be undone.`)) return;
@@ -46,11 +57,11 @@ export default function TripsPage() {
         <Alert kind="success">{msg.ok}</Alert>
         <Alert>{msg.err ?? error?.message}</Alert>
         {!data && !error && <Loading />}
-        {data?.length === 0 && rentals.data?.length === 0 && (
+        {data?.length === 0 && rentals.data?.length === 0 && stays.data?.length === 0 && (
           <div className="card p-12 text-center">
             <h2 className="text-xl font-semibold">No trips yet</h2>
             <p className="mt-2 text-ink-muted">Your next adventure is a few clicks away.</p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/packages" className="btn-primary">Explore packages <ArrowRight size={16} /></Link><Link href="/rentals" className="btn-ghost">Rent a scooter or car</Link></div>
+            <div className="mt-6 flex flex-wrap justify-center gap-3"><Link href="/packages" className="btn-primary">Explore packages <ArrowRight size={16} /></Link><Link href="/stays" className="btn-ghost">Find a stay</Link><Link href="/rentals" className="btn-ghost">Rent a scooter or car</Link></div>
           </div>
         )}
         {data?.map((b, i) => (
@@ -70,6 +81,25 @@ export default function TripsPage() {
             </article>
           </Reveal>
         ))}
+        {!!stays.data?.length && <h2 className="mt-6 text-xl font-semibold">Stays</h2>}
+        {stays.data?.map((b) => {
+          const K = KIND[b.kind];
+          return (
+            <article key={`h${b.id}`} className="card grid items-center gap-5 p-4 sm:grid-cols-[64px_1fr_auto]">
+              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-lime-wash text-moss"><K.icon size={26} /></span>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{b.reference} · {b.roomName}{b.rooms > 1 ? ` × ${b.rooms}` : ""}</p>
+                <h3 className="mt-1 text-lg font-semibold"><Link href={`/stays/bookings/${b.id}`} className="hover:text-moss">{b.hotelName}</Link></h3>
+                <p className="mt-1 text-sm text-ink-muted">{day(b.checkIn)} → {day(b.checkOut)} · {b.guests} guest{b.guests === 1 ? "" : "s"} · {inr(b.totalAmount)}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                <StatusBadge status={b.status} />
+                <Link href={`/stays/bookings/${b.id}`} className="btn-ghost py-2">Details</Link>
+                {b.cancellable && <button onClick={() => cancelStay(b)} className="btn-danger py-2">Cancel</button>}
+              </div>
+            </article>
+          );
+        })}
         {!!rentals.data?.length && <h2 className="mt-6 text-xl font-semibold">Vehicle rentals</h2>}
         {rentals.data?.map((b) => {
           const V = VEHICLE[b.type];

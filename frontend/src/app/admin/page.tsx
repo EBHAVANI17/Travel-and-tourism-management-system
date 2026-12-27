@@ -4,7 +4,8 @@ import { useState } from "react";
 import clsx from "clsx";
 import { BadgeCheck, Plus, Save } from "lucide-react";
 import { api } from "@/lib/api";
-import type { AdminPlace, AdminShop, FareRule } from "@/lib/types";
+import type { AdminHotel, AdminPlace, AdminShop, FareRule } from "@/lib/types";
+import { KIND } from "@/lib/stays";
 import { CATEGORY } from "@/lib/explore";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -13,10 +14,11 @@ import { Alert } from "@/components/Alert";
 import { useApiData } from "@/components/useApiData";
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<"places" | "fares" | "shops">("places");
+  const [tab, setTab] = useState<"places" | "fares" | "shops" | "hotels">("places");
   const places = useApiData<AdminPlace[]>("/admin/places");
   const fares = useApiData<FareRule[]>("/admin/fares");
   const shops = useApiData<AdminShop[]>("/admin/rentals/shops");
+  const hotels = useApiData<AdminHotel[]>("/admin/stays/hotels");
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
   const [filter, setFilter] = useState("");
 
@@ -36,17 +38,25 @@ export default function AdminPage() {
     } catch (e) { setMsg({ err: (e as Error).message }); }
   }
 
+  async function verifyHotel(h: AdminHotel) {
+    try {
+      const r = await api<{ verified: boolean }>(`/admin/stays/hotels/${h.id}/verify`, { method: "POST" });
+      setMsg({ ok: r.verified ? `${h.name} is now verified.` : `${h.name} is no longer marked verified.` }); hotels.reload();
+    } catch (e) { setMsg({ err: (e as Error).message }); }
+  }
+
+  const hotelsToVerify = (hotels.data ?? []).filter((h) => !h.verified).length;
   const unverified = (shops.data ?? []).filter((s) => !s.verified).length;
   const list = (places.data ?? []).filter((p) => !filter || `${p.name} ${p.city} ${p.category}`.toLowerCase().includes(filter.toLowerCase()));
 
   return (
     <>
-      <PageHeader eyebrow="Admin" title={<>Admin <span className="text-moss">console</span></>} text="Curate the places travellers see, the fares behind every travel estimate, and the rental shops on Travvy.">
+      <PageHeader eyebrow="Admin" title={<>Admin <span className="text-moss">console</span></>} text="Curate the places travellers see, the fares behind every travel estimate, and the rental shops and hotels on Travvy.">
         <Link href="/admin/places/new" className="btn-primary"><Plus size={16} /> Add place</Link>
       </PageHeader>
       <section className="container mt-8 grid gap-5">
-        <div className="flex gap-1 rounded-full bg-paper p-1 shadow-soft sm:w-fit" role="tablist">
-          {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"], ["shops", `Rental shops${unverified ? ` (${unverified} to verify)` : ""}`]] as const).map(([k, l]) => (
+        <div className="flex gap-1 overflow-x-auto rounded-full bg-paper p-1 shadow-soft sm:w-fit" role="tablist">
+          {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"], ["shops", `Rental shops${unverified ? ` (${unverified} to verify)` : ""}`], ["hotels", `Hotels${hotelsToVerify ? ` (${hotelsToVerify} to verify)` : ""}`]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={clsx("flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition", tab === k ? "bg-ink text-paper" : "text-ink-muted hover:text-ink")}>{l}</button>
           ))}
@@ -98,6 +108,28 @@ export default function AdminPage() {
                     <td className="px-4 py-3">{s.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-moss"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}
                       {!s.active && <> <StatusBadge status="HIDDEN" /></>}</td>
                     <td className="px-4 py-3"><button onClick={() => verify(s)} className={s.verified ? "btn-ghost px-3 py-1.5" : "btn-primary px-3 py-1.5"}>{s.verified ? "Remove badge" : "Mark verified"}</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+
+        {tab === "hotels" && (!hotels.data ? <Loading /> : (
+          <div className="card overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+                <tr>{["Property", "Owner", "Phone", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {hotels.data.map((h) => (
+                  <tr key={h.id} className="border-t border-line hover:bg-cream/50">
+                    <td className="px-4 py-3"><Link href={`/stays/hotels/${h.id}`} className="font-semibold hover:text-moss">{h.name}</Link><br /><span className="text-xs text-ink-muted">{KIND[h.kind].label} · {h.address}, {h.city}</span></td>
+                    <td className="px-4 py-3">{h.ownerName}<br /><span className="text-xs text-ink-muted">{h.ownerEmail}</span></td>
+                    <td className="px-4 py-3">{h.phone}</td>
+                    <td className="px-4 py-3">{h.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-moss"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}
+                      {!h.active && <> <StatusBadge status="HIDDEN" /></>}</td>
+                    <td className="px-4 py-3"><button onClick={() => verifyHotel(h)} aria-label={`${h.verified ? "Remove badge from" : "Verify"} ${h.name}`} className={h.verified ? "btn-ghost px-3 py-1.5" : "btn-primary px-3 py-1.5"}>{h.verified ? "Remove badge" : "Mark verified"}</button></td>
                   </tr>
                 ))}
               </tbody>
