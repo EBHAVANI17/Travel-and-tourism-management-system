@@ -38,7 +38,7 @@ const sections: LegalSection[] = [
     </ul>
   </> },
   { id: "cookies", title: "Cookies and storage", body: <>
-    <p>We use one cookie, <code>travvy_session</code>, to keep you signed in. It&rsquo;s essential, HTTP-only and expires after 24 hours. Your packing checklist is saved only on your device. We don&rsquo;t use advertising or tracking cookies.</p>
+    <p>We use one cookie, <code>travvy_session</code>, to keep you signed in. It&rsquo;s essential, HTTP-only and expires after 24 hours. Your packing checklist and the trips and stays you save with the heart stay only on your device. We don&rsquo;t use advertising or tracking cookies.</p>
   </> },
   { id: "keep", title: "How long we keep it", body: <>
     <ul>

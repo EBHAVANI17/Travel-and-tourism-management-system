@@ -10,7 +10,7 @@ import { CATEGORY, MODE, directionsUrl, fare, km, loadOrigin, mins, saveOrigin, 
 import { OriginPicker, PeopleStepper, useMyLocation } from "./OriginPicker";
 import { Alert } from "../Alert";
 
-const ExploreMap = dynamic(() => import("./ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-moss-wash" /> });
+const ExploreMap = dynamic(() => import("./ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
 const RADII = [1, 2, 3, 5, 10, 15];
 const QUICK = ["Sandal Soap Factory Metro Station", "Majestic (Nadaprabhu Kempegowda) Metro Station", "Orion Mall", "ISKCON Temple Bangalore", "Lalbagh Botanical Garden", "Cubbon Park"];
@@ -28,7 +28,11 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   const [showMap, setShowMap] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
 
-  useEffect(() => { setOriginState(loadOrigin()); }, []);
+  useEffect(() => {
+    const n = Number(new URLSearchParams(window.location.search).get("people")); // from the home page search
+    if (n >= 1 && n <= 20) setPeople(Math.floor(n));
+    setOriginState(loadOrigin());
+  }, []);
   const setOrigin = (o: Origin) => { setOriginState(o); saveOrigin(o); setActiveId(null); };
   const { locate, busy, error: geoError } = useMyLocation(setOrigin);
 
@@ -63,14 +67,14 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   if (!origin) {
     const quick = QUICK.map((n) => meta.startPoints.find((s) => s.name === n)).filter(Boolean) as typeof meta.startPoints;
     return (
-      <section className="container mt-8">
+      <section className="container relative mt-6 md:-mt-12">
         <div className="card grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div>
             <h2 className="text-3xl font-semibold">Where are you starting from?</h2>
             <p className="mt-3 text-ink-soft">Share your location to see temples, malls, food, parks and transport around you, how far each one is, and the cheapest or quickest way to get there.</p>
             <button onClick={locate} disabled={busy} className="btn-primary mt-6 py-3.5 text-base"><Navigation size={18} /> {busy ? "Finding you..." : "Use my location"}</button>
             {geoError && <p role="alert" className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{geoError}</p>}
-            <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-moss" /> Your position stays on this device. Only a point rounded to about 100 m is used for the search, and it is never saved.</p>
+            <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-navy" /> Your position stays on this device. Only a point rounded to about 100 m is used for the search, and it is never saved.</p>
           </div>
           <div>
             <p className="text-sm font-semibold text-ink-soft">Or start from a landmark</p>
@@ -79,7 +83,7 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
                 const C = CATEGORY[s.category];
                 return (
                   <button key={s.id} onClick={() => setOrigin({ lat: s.lat, lng: s.lng, label: s.name, startId: s.id })}
-                    className="group flex items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left text-sm transition hover:border-moss/50 hover:shadow-soft">
+                    className="group flex items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left text-sm transition hover:border-navy/50 hover:shadow-soft">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-paper" style={{ background: C.color }}><C.icon size={18} /></span>
                     <span className="min-w-0 flex-1 font-semibold leading-snug">{s.name}</span>
                     <ChevronRight size={16} className="shrink-0 text-ink-muted transition group-hover:translate-x-0.5" />
@@ -95,7 +99,7 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   }
 
   return (
-    <section className="container mt-6">
+    <section className="container relative mt-6 md:-mt-12">
       <div className="card grid gap-4 p-4 sm:p-5">
         <OriginPicker startPoints={meta.startPoints} origin={origin} onChange={setOrigin} />
         <div className="flex flex-wrap items-center gap-3">
@@ -161,9 +165,9 @@ function CatChip({ active, onClick, label, count, color, Icon }: { active: boole
   return (
     <button role="tab" aria-selected={active} onClick={onClick} disabled={count === 0 && !active}
       className={clsx("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition disabled:opacity-40",
-        active ? "border-ink bg-ink text-paper" : "border-line bg-white hover:border-moss/50")}>
+        active ? "border-ink bg-ink text-paper" : "border-line bg-white hover:border-navy/50")}>
       {Icon && <Icon size={14} style={{ color: active ? undefined : color }} />}{label}
-      {count != null && <span className={clsx("rounded-full px-1.5 text-[11px]", active ? "bg-paper/20" : "bg-cream")}>{count}</span>}
+      {count != null && <span className={clsx("rounded-full px-1.5 text-[11px]", active ? "bg-paper/20" : "bg-mist")}>{count}</span>}
     </button>
   );
 }
@@ -174,27 +178,27 @@ function PlaceRow({ r, origin, active, onHover }: { r: NearbyPlace; origin: Orig
   const M = best ? MODE[best.mode] : null;
   return (
     <li data-id={r.place.id} onMouseEnter={onHover} onFocus={onHover}
-      className={clsx("card flex gap-4 p-4 transition", active ? "border-moss/60 shadow-lift" : "hover:border-moss/30")}>
+      className={clsx("card flex gap-4 p-4 transition", active ? "border-navy/60 shadow-lift" : "hover:border-navy/30")}>
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-paper" style={{ background: C.color }} aria-hidden><C.icon size={20} /></span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-semibold leading-snug">
-            <Link href={`/explore/${r.place.id}`} className="hover:text-moss">{r.place.name}</Link>
+            <Link href={`/explore/${r.place.id}`} className="hover:text-navy">{r.place.name}</Link>
           </h3>
-          <span className="shrink-0 rounded-full bg-cream px-2.5 py-1 text-xs font-bold">{km(r.roadKm)}</span>
+          <span className="shrink-0 rounded-full bg-mist px-2.5 py-1 text-xs font-bold">{km(r.roadKm)}</span>
         </div>
         <p className="mt-0.5 text-xs font-semibold uppercase tracking-wider" style={{ color: C.color }}>{C.label}{r.place.openHours ? <span className="font-normal normal-case tracking-normal text-ink-muted"> · {r.place.openHours}</span> : null}</p>
         <p className="mt-1.5 line-clamp-2 text-sm text-ink-muted">{r.place.summary}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {best && M && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-wash px-3 py-1.5 text-xs font-semibold">
-              <M.icon size={14} className="text-moss" /> {best.label} · {mins(best.minutes)} · {fare(best)}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-peach-wash px-3 py-1.5 text-xs font-semibold">
+              <M.icon size={14} className="text-navy" /> {best.label} · {mins(best.minutes)} · {fare(best)}
             </span>
           )}
-          <a href={directionsUrl(origin, r.place, best?.mode)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-moss hover:text-moss">
+          <a href={directionsUrl(origin, r.place, best?.mode)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-navy hover:text-navy">
             <Navigation size={13} /> Directions <ArrowUpRight size={12} />
           </a>
-          <Link href={`/explore/${r.place.id}`} className="inline-flex items-center gap-1 px-1 text-xs font-semibold text-moss hover:underline">All ways to go <ChevronRight size={13} /></Link>
+          <Link href={`/explore/${r.place.id}`} className="inline-flex items-center gap-1 px-1 text-xs font-semibold text-navy hover:underline">All ways to go <ChevronRight size={13} /></Link>
         </div>
       </div>
     </li>

@@ -42,7 +42,7 @@ export async function razorpay(order: PayOrder): Promise<PaymentResult | null> {
       key: order.keyId, order_id: order.orderId, amount: order.amountPaise, currency: order.currency,
       name: "Travvy", description: `${order.reference} · ${order.description}`.slice(0, 250),
       prefill: { name: order.name, email: order.email, contact: order.contact ?? undefined },
-      theme: { color: "#4E6B35" },
+      theme: { color: "#03233A" },
       handler: (r: RazorpayResponse) => verify(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature).then(resolve, reject),
       modal: { ondismiss: () => resolve(null) },
     });

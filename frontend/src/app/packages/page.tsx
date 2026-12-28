@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { serverGet } from "@/lib/server-api";
 import type { PackageCard as P } from "@/lib/types";
+import { PHOTO } from "@/lib/photos";
 import { PageHeader } from "@/components/PageHeader";
 import { PackageCard } from "@/components/PackageCard";
 import { Reveal } from "@/components/Motion";
@@ -9,11 +10,17 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Explore tour packages" };
 
-type SP = { q?: string; category?: string; maxPrice?: string; maxDays?: string; sort?: string };
+type SP = { q?: string; category?: string; maxPrice?: string; maxDays?: string; date?: string; people?: string; sort?: string };
 
 export default async function PackagesPage({ searchParams }: { searchParams: SP }) {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(searchParams)) if (v) params.set(k, String(v));
+  // hand-edited links: ignore a date or group size the API would reject
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") || isNaN(Date.parse(params.get("date")!))) params.delete("date");
+  if (!/^\d{1,3}$/.test(params.get("people") ?? "")) params.delete("people");
+  const trip = new URLSearchParams();
+  for (const k of ["date", "people"]) if (params.has(k)) trip.set(k, params.get(k)!);
+  const query = trip.size ? `?${trip}` : "";
   const [packages, cats] = await Promise.all([
     serverGet<P[]>(`/packages?${params}`, 30),
     serverGet<{ active: string[] }>("/meta/categories", 300),
@@ -22,10 +29,10 @@ export default async function PackagesPage({ searchParams }: { searchParams: SP 
 
   return (
     <>
-      <PageHeader eyebrow="Explore" title={<>Find your next <span className="text-moss">trip</span></>}
+      <PageHeader image={PHOTO.houseboat} eyebrow="Explore" title={<>Find your next <em>trip</em></>}
         text="Every price is per person and all-in for what's listed. Filter by what matters to you." />
-      <section className="container mt-8">
-        <form method="get" role="search" className="card grid gap-4 p-5 md:grid-cols-[2fr_repeat(4,1fr)_auto] md:items-end">
+      <section className="container relative mt-8 md:-mt-12">
+        <form method="get" role="search" className="card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
           <label className="field">Search<input className="input" type="search" name="q" defaultValue={searchParams.q} placeholder="Destination or keyword" /></label>
           <label className="field">Style
             <select className="input" name="category" defaultValue={searchParams.category ?? ""}>
@@ -33,6 +40,8 @@ export default async function PackagesPage({ searchParams }: { searchParams: SP 
               {(cats?.active ?? []).map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
+          <label className="field">Travel date<input className="input" type="date" name="date" defaultValue={params.get("date") ?? ""} /></label>
+          <label className="field">Travellers<input className="input" type="number" name="people" min={1} max={100} defaultValue={params.get("people") ?? ""} placeholder="Any" /></label>
           <label className="field">Max budget (₹)<input className="input" type="number" name="maxPrice" min={0} step={500} defaultValue={searchParams.maxPrice} /></label>
           <label className="field">Max days<input className="input" type="number" name="maxDays" min={1} max={60} defaultValue={searchParams.maxDays} /></label>
           <label className="field">Sort
@@ -44,7 +53,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: SP 
               <option value="duration">Shortest first</option>
             </select>
           </label>
-          <div className="flex gap-2"><button className="btn-primary">Apply</button><Link href="/packages" className="btn-ghost">Reset</Link></div>
+          <div className="flex gap-2"><button className="btn-primary flex-1">Apply</button><Link href="/packages" className="btn-ghost">Reset</Link></div>
         </form>
 
         <p className="mt-8 text-sm text-ink-muted">{list.length} trip{list.length === 1 ? "" : "s"} found</p>
@@ -56,7 +65,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: SP 
           </div>
         ) : (
           <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((p, i) => <Reveal key={p.id} delay={(i % 3) * 0.08}><PackageCard p={p} priority={i < 3} /></Reveal>)}
+            {list.map((p, i) => <Reveal key={p.id} delay={(i % 3) * 0.08}><PackageCard p={p} priority={i < 3} query={query} /></Reveal>)}
           </div>
         )}
       </section>

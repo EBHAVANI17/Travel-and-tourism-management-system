@@ -43,13 +43,13 @@ export function OriginPicker({ startPoints, origin, onChange, compact }: {
     <div className="grid gap-2">
       <div className={clsx("flex flex-wrap items-center gap-2", compact && "text-sm")}>
         <button type="button" onClick={locate} disabled={busy}
-          className={clsx("btn py-2.5", origin && !origin.startId ? "bg-moss text-paper" : "btn-lime")}>
+          className={clsx("btn py-2.5", origin && !origin.startId ? "bg-navy text-paper" : "btn-soft")}>
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Crosshair size={16} />} {busy ? "Locating..." : "Use my location"}
         </button>
         <span className="text-xs text-ink-muted">or start from</span>
         <label className="relative min-w-0 flex-1 basis-56">
           <span className="sr-only">Starting point</span>
-          <MapPin size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-moss" />
+          <MapPin size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-navy" />
           <select className="input py-2.5 pl-9 text-sm" value={origin?.startId ?? ""} onChange={(e) => pick(e.target.value)}>
             <option value="" disabled>{origin && !origin.startId ? "Your location" : "Choose a landmark..."}</option>
             {groupByCity(startPoints).map(([city, pts]) => (
@@ -79,9 +79,9 @@ export function PeopleStepper({ value, onChange }: { value: number; onChange: (n
   return (
     <div className="flex items-center gap-1 rounded-full border border-line bg-white px-1.5 py-1" role="group" aria-label="Group size">
       <Users size={15} className="ml-1.5 text-ink-muted" aria-hidden />
-      <button type="button" onClick={() => onChange(Math.max(1, value - 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-cream" aria-label="Fewer people"><Minus size={14} /></button>
+      <button type="button" onClick={() => onChange(Math.max(1, value - 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-mist" aria-label="Fewer people"><Minus size={14} /></button>
       <output aria-live="polite" className="min-w-[4.5rem] text-center text-sm font-semibold">{value} {value === 1 ? "person" : "people"}</output>
-      <button type="button" onClick={() => onChange(Math.min(20, value + 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-cream" aria-label="More people"><Plus size={14} /></button>
+      <button type="button" onClick={() => onChange(Math.min(20, value + 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-mist" aria-label="More people"><Plus size={14} /></button>
     </div>
   );
 }

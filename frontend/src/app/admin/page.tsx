@@ -54,7 +54,7 @@ export default function AdminPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Admin" title={<>Admin <span className="text-moss">console</span></>} text="Curate the places travellers see, the fares behind every travel estimate, and the rental shops and hotels on Travvy.">
+      <PageHeader eyebrow="Admin" title={<>Admin <em>console</em></>} text="Curate the places travellers see, the fares behind every travel estimate, and the rental shops and hotels on Travvy.">
         <Link href="/admin/places/new" className="btn-primary"><Plus size={16} /> Add place</Link>
       </PageHeader>
       <section className="container mt-8 grid gap-5">
@@ -72,13 +72,13 @@ export default function AdminPage() {
             <input className="input max-w-sm" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter places" aria-label="Filter places" />
             <div className="card overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+                <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted">
                   <tr>{["Place", "Category", "City", "Coordinates", "Start point", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {list.map((p) => (
-                    <tr key={p.id} className="border-t border-line hover:bg-cream/50">
-                      <td className="px-4 py-3 font-semibold">{p.active ? <Link href={`/explore/${p.id}`} className="hover:text-moss">{p.name}</Link> : p.name}</td>
+                    <tr key={p.id} className="border-t border-line hover:bg-mist/50">
+                      <td className="px-4 py-3 font-semibold">{p.active ? <Link href={`/explore/${p.id}`} className="hover:text-navy">{p.name}</Link> : p.name}</td>
                       <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY[p.category].color }} />{CATEGORY[p.category].label}</span></td>
                       <td className="px-4 py-3">{p.city}</td>
                       <td className="px-4 py-3 font-mono text-xs">{p.lat.toFixed(4)}, {p.lng.toFixed(4)}</td>
@@ -99,16 +99,16 @@ export default function AdminPage() {
         {tab === "shops" && (!shops.data ? <Loading /> : (
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+              <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted">
                 <tr>{["Shop", "Owner", "Phone", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {shops.data.map((s) => (
-                  <tr key={s.id} className="border-t border-line hover:bg-cream/50">
-                    <td className="px-4 py-3"><Link href={`/rentals/shops/${s.id}`} className="font-semibold hover:text-moss">{s.name}</Link><br /><span className="text-xs text-ink-muted">{s.address}, {s.city}</span></td>
+                  <tr key={s.id} className="border-t border-line hover:bg-mist/50">
+                    <td className="px-4 py-3"><Link href={`/rentals/shops/${s.id}`} className="font-semibold hover:text-navy">{s.name}</Link><br /><span className="text-xs text-ink-muted">{s.address}, {s.city}</span></td>
                     <td className="px-4 py-3">{s.ownerName}<br /><span className="text-xs text-ink-muted">{s.ownerEmail}</span></td>
                     <td className="px-4 py-3">{s.phone}</td>
-                    <td className="px-4 py-3">{s.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-moss"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}
+                    <td className="px-4 py-3">{s.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-navy"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}
                       {!s.active && <> <StatusBadge status="HIDDEN" /></>}</td>
                     <td className="px-4 py-3"><button onClick={() => verify(s)} className={s.verified ? "btn-ghost px-3 py-1.5" : "btn-primary px-3 py-1.5"}>{s.verified ? "Remove badge" : "Mark verified"}</button></td>
                   </tr>
@@ -121,16 +121,16 @@ export default function AdminPage() {
         {tab === "hotels" && (!hotels.data ? <Loading /> : (
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+              <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted">
                 <tr>{["Property", "Owner", "Phone", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {hotels.data.map((h) => (
-                  <tr key={h.id} className="border-t border-line hover:bg-cream/50">
-                    <td className="px-4 py-3"><Link href={`/stays/hotels/${h.id}`} className="font-semibold hover:text-moss">{h.name}</Link><br /><span className="text-xs text-ink-muted">{KIND[h.kind].label} · {h.address}, {h.city}</span></td>
+                  <tr key={h.id} className="border-t border-line hover:bg-mist/50">
+                    <td className="px-4 py-3"><Link href={`/stays/hotels/${h.id}`} className="font-semibold hover:text-navy">{h.name}</Link><br /><span className="text-xs text-ink-muted">{KIND[h.kind].label} · {h.address}, {h.city}</span></td>
                     <td className="px-4 py-3">{h.ownerName}<br /><span className="text-xs text-ink-muted">{h.ownerEmail}</span></td>
                     <td className="px-4 py-3">{h.phone}</td>
-                    <td className="px-4 py-3">{h.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-moss"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}
+                    <td className="px-4 py-3">{h.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-navy"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}
                       {!h.active && <> <StatusBadge status="HIDDEN" /></>}</td>
                     <td className="px-4 py-3"><button onClick={() => verifyHotel(h)} aria-label={`${h.verified ? "Remove badge from" : "Verify"} ${h.name}`} className={h.verified ? "btn-ghost px-3 py-1.5" : "btn-primary px-3 py-1.5"}>{h.verified ? "Remove badge" : "Mark verified"}</button></td>
                   </tr>
@@ -175,7 +175,7 @@ function FareEditor({ f, onSaved, onError }: { f: FareRule; onSaved: (f: FareRul
   return (
     <form onSubmit={save} className="card grid gap-3 p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-full bg-moss-wash px-3 py-1 text-xs font-bold text-moss">{f.city} · {f.mode}</span>
+        <span className="rounded-full bg-navy-wash px-3 py-1 text-xs font-bold text-navy">{f.city} · {f.mode}</span>
         <input className="input max-w-xs py-2 text-sm font-semibold" value={v.label} onChange={(e) => setV({ ...v, label: e.target.value })} aria-label="Label" required />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} /> Suggest this mode</label>
         <span className="ml-auto text-xs text-ink-muted">{f.perDay ? "Daily rental price" : ""}</span>

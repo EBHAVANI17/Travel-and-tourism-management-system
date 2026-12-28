@@ -66,8 +66,8 @@ async function setDates(page, a, b) {
   await mall.locator('li', { hasText: 'Terrace suite' }).getByRole('link', { name: 'Select' }).click();
   await page.waitForURL(/\/stays\/hotels\/\d+\?room=\d+/);
   check('room preselected', await page.getByRole('radio', { name: /Terrace suite/ }).getAttribute('aria-checked') === 'true');
-  await page.locator('form strong.text-moss').waitFor();
-  check('quote total', (await page.locator('form strong.text-moss').innerText()) === '₹8,400');
+  await page.locator('form strong.text-navy').waitFor();
+  check('quote total', (await page.locator('form strong.text-navy').innerText()) === '₹8,400');
   check('check-in time shown', await page.getByText('Check-in from 1 pm').isVisible());
   await page.getByRole('link', { name: 'Sign in to book' }).click();
   await page.waitForURL(/\/login/);
@@ -120,7 +120,7 @@ async function setDates(page, a, b) {
   // 6. hotel partner console: confirm a fresh booking, add a property and room
   await page.goto(B + '/stays/hotels/' + (await (await fetch((process.env.E2E_API || 'http://localhost:8081/api') + '/stays/nearby?lat=13.0147&lng=77.5542&radiusKm=3')).json()).hotels[0].id + '?guests=2', { waitUntil: 'networkidle' });
   await setDates(page, plus(7), plus(8));
-  await page.locator('form strong.text-moss').waitFor();
+  await page.locator('form strong.text-navy').waitFor();
   await page.getByLabel('Your phone').fill('9876543210');
   await page.getByRole('button', { name: 'Request booking' }).click();
   await page.waitForURL(/\/stays\/bookings\/\d+/);
@@ -194,7 +194,7 @@ async function setDates(page, a, b) {
   await mp.screenshot({ path: OUT + '/stays-mobile.png' });
   await mp.locator('li[data-id]').first().getByRole('link', { name: 'Select' }).first().click();
   await mp.waitForURL(/\/stays\/hotels\//);
-  await mp.locator('form strong.text-moss').waitFor();
+  await mp.locator('form strong.text-navy').waitFor();
   check('mobile hotel: no sideways scroll', !(await overflow(mp)));
   await mp.goto(B + '/register', { waitUntil: 'networkidle' });
   check('mobile register: no sideways scroll', !(await overflow(mp)));

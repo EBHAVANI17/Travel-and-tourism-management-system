@@ -14,7 +14,7 @@ import { OriginPicker, PeopleStepper, useMyLocation } from "../explore/OriginPic
 import { DatesPicker } from "./DatesPicker";
 import { Alert } from "../Alert";
 
-const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-moss-wash" /> });
+const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 const RADII = [2, 5, 10, 15, 25];
 
 export function StaysClient({ meta }: { meta: ExploreMeta }) {
@@ -23,7 +23,7 @@ export function StaysClient({ meta }: { meta: ExploreMeta }) {
   const [origin, setOriginState] = useState<Origin | null>(null);
   const [dates, setDatesState] = useState<StayDates | null>(null);
   const [kind, setKind] = useState<HotelKind | "ALL">(k && KIND[k] ? k : "ALL");
-  const [guests, setGuests] = useState(2);
+  const [guests, setGuests] = useState(() => { const g = Number(params.get("guests")); return g >= 1 && g <= 20 ? Math.floor(g) : 2; });
   const [radius, setRadius] = useState(5);
   const [data, setData] = useState<NearbyStays | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,14 +66,14 @@ export function StaysClient({ meta }: { meta: ExploreMeta }) {
   };
 
   if (!origin) return (
-    <section className="container mt-8">
+    <section className="container relative mt-6 md:-mt-12">
       <div className="card grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
         <div>
           <h2 className="text-3xl font-semibold">Where do you want to stay?</h2>
           <p className="mt-3 text-ink-soft">Hotels, homestays and hostels near you or near a landmark, with the total for your dates and the rooms still free.</p>
           <button onClick={locate} disabled={busy} className="btn-primary mt-6 py-3.5 text-base"><Navigation size={18} /> {busy ? "Finding you..." : "Near my location"}</button>
           {geoError && <p role="alert" className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{geoError}</p>}
-          <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-moss" /> Your position is rounded to about 100 m and never saved.</p>
+          <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-navy" /> Your position is rounded to about 100 m and never saved.</p>
         </div>
         <div>
           <p className="mb-3 text-sm font-semibold text-ink-soft">Or stay near a landmark</p>
@@ -84,7 +84,7 @@ export function StaysClient({ meta }: { meta: ExploreMeta }) {
   );
 
   return (
-    <section className="container mt-6">
+    <section className="container relative mt-6 md:-mt-12">
       <div className="card grid grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-5">
         <OriginPicker startPoints={meta.startPoints} origin={origin} onChange={setOrigin} />
         {dates && <DatesPicker value={dates} onChange={setDates} />}
@@ -144,7 +144,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button role="tab" aria-selected={active} onClick={onClick}
       className={clsx("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition",
-        active ? "border-ink bg-ink text-paper" : "border-line bg-white hover:border-moss/50")}>{children}</button>
+        active ? "border-ink bg-ink text-paper" : "border-line bg-white hover:border-navy/50")}>{children}</button>
   );
 }
 
@@ -157,27 +157,27 @@ function HotelRow({ h, guests, active, onHover }: { h: HotelCard; guests: number
   const K = KIND[h.kind];
   return (
     <li data-id={h.id} onMouseEnter={onHover} onFocus={onHover}
-      className={clsx("card overflow-hidden transition", active ? "border-moss/60 shadow-lift" : "hover:border-moss/30")}>
+      className={clsx("card overflow-hidden transition", active ? "border-navy/60 shadow-lift" : "hover:border-navy/30")}>
       <div className="flex gap-4 p-4 sm:p-5">
-        <div className="relative hidden h-24 w-28 shrink-0 overflow-hidden rounded-2xl bg-moss-wash sm:grid sm:place-items-center">
+        <div className="relative hidden h-24 w-28 shrink-0 overflow-hidden rounded-2xl bg-navy-wash sm:grid sm:place-items-center">
           {/* partner photos can be on any host, so a plain img (not next/image) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {h.imageUrl ? <img src={h.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" /> : <K.icon size={30} className="text-moss" />}
+          {h.imageUrl ? <img src={h.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" /> : <K.icon size={30} className="text-navy" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-lg font-semibold leading-snug"><Link href={`/stays/hotels/${h.id}`} className="hover:text-moss">{h.name}</Link></h3>
-            {h.distanceKm != null && <span className="shrink-0 rounded-full bg-cream px-2.5 py-1 text-xs font-bold">{km(h.distanceKm)}</span>}
+            <h3 className="text-lg font-semibold leading-snug"><Link href={`/stays/hotels/${h.id}`} className="hover:text-navy">{h.name}</Link></h3>
+            {h.distanceKm != null && <span className="shrink-0 rounded-full bg-mist px-2.5 py-1 text-xs font-bold">{km(h.distanceKm)}</span>}
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <span className="font-semibold uppercase tracking-wider text-moss">{h.kindLabel}</span><Stars n={h.stars} />
-            {h.verified && <span className="inline-flex items-center gap-1 rounded-full bg-moss-wash px-2 py-0.5 text-[11px] font-bold text-moss"><BadgeCheck size={12} /> Verified</span>}
+            <span className="font-semibold uppercase tracking-wider text-navy">{h.kindLabel}</span><Stars n={h.stars} />
+            {h.verified && <span className="inline-flex items-center gap-1 rounded-full bg-navy-wash px-2 py-0.5 text-[11px] font-bold text-navy"><BadgeCheck size={12} /> Verified</span>}
           </p>
           <p className="mt-1 text-sm text-ink-muted">{h.address}</p>
           {h.amenities.length > 0 && <p className="mt-1.5 line-clamp-1 text-xs text-ink-soft">{h.amenities.slice(0, 5).join(" · ")}</p>}
         </div>
       </div>
-      <ul className="grid gap-2 border-t border-line bg-cream/40 p-3 sm:px-5">
+      <ul className="grid gap-2 border-t border-line bg-mist/40 p-3 sm:px-5">
         {h.rooms.map((r) => <RoomLine key={r.id} r={r} hotelId={h.id} guests={guests} />)}
       </ul>
     </li>

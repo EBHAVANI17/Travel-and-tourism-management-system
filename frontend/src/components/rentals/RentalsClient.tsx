@@ -14,7 +14,7 @@ import { OriginPicker, PeopleStepper, useMyLocation } from "../explore/OriginPic
 import { PeriodPicker, type Period } from "./PeriodPicker";
 import { Alert } from "../Alert";
 
-const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-moss-wash" /> });
+const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 const RADII = [2, 5, 10, 15, 25];
 
 export function RentalsClient({ meta }: { meta: ExploreMeta }) {
@@ -60,14 +60,14 @@ export function RentalsClient({ meta }: { meta: ExploreMeta }) {
   };
 
   if (!origin) return (
-    <section className="container mt-8">
+    <section className="container relative mt-6 md:-mt-12">
       <div className="card grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
         <div>
           <h2 className="text-3xl font-semibold">Where do you want to pick up?</h2>
           <p className="mt-3 text-ink-soft">We&rsquo;ll show rental shops near you with scooters, bikes and cars, the price for your exact times, and what&rsquo;s free to book.</p>
           <button onClick={locate} disabled={busy} className="btn-primary mt-6 py-3.5 text-base"><Navigation size={18} /> {busy ? "Finding you..." : "Use my location"}</button>
           {geoError && <p role="alert" className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{geoError}</p>}
-          <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-moss" /> Your position is rounded to about 100 m and never saved.</p>
+          <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-navy" /> Your position is rounded to about 100 m and never saved.</p>
         </div>
         <div>
           <p className="mb-3 text-sm font-semibold text-ink-soft">Or pick a landmark</p>
@@ -78,7 +78,7 @@ export function RentalsClient({ meta }: { meta: ExploreMeta }) {
   );
 
   return (
-    <section className="container mt-6">
+    <section className="container relative mt-6 md:-mt-12">
       <div className="card grid grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-5">
         <OriginPicker startPoints={meta.startPoints} origin={origin} onChange={setOrigin} />
         {period && <PeriodPicker value={period} onChange={setPeriod} />}
@@ -139,28 +139,28 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button role="tab" aria-selected={active} onClick={onClick}
       className={clsx("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition",
-        active ? "border-ink bg-ink text-paper" : "border-line bg-white hover:border-moss/50")}>{children}</button>
+        active ? "border-ink bg-ink text-paper" : "border-line bg-white hover:border-navy/50")}>{children}</button>
   );
 }
 
 function ShopRow({ s, people, active, onHover }: { s: ShopCard; people: number; active: boolean; onHover: () => void }) {
   return (
     <li data-id={s.id} onMouseEnter={onHover} onFocus={onHover}
-      className={clsx("card p-4 transition sm:p-5", active ? "border-moss/60 shadow-lift" : "hover:border-moss/30")}>
+      className={clsx("card p-4 transition sm:p-5", active ? "border-navy/60 shadow-lift" : "hover:border-navy/30")}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug">
-            <Link href={`/rentals/shops/${s.id}`} className="hover:text-moss">{s.name}</Link>
-            {s.verified && <span className="inline-flex items-center gap-1 rounded-full bg-moss-wash px-2 py-0.5 text-[11px] font-bold text-moss"><BadgeCheck size={12} /> Verified</span>}
+            <Link href={`/rentals/shops/${s.id}`} className="hover:text-navy">{s.name}</Link>
+            {s.verified && <span className="inline-flex items-center gap-1 rounded-full bg-navy-wash px-2 py-0.5 text-[11px] font-bold text-navy"><BadgeCheck size={12} /> Verified</span>}
           </h3>
           <p className="mt-0.5 text-sm text-ink-muted">{s.address}{s.openHours ? ` · ${s.openHours}` : ""}</p>
         </div>
-        {s.distanceKm != null && <span className="shrink-0 rounded-full bg-cream px-2.5 py-1 text-xs font-bold">{km(s.distanceKm)}</span>}
+        {s.distanceKm != null && <span className="shrink-0 rounded-full bg-mist px-2.5 py-1 text-xs font-bold">{km(s.distanceKm)}</span>}
       </div>
       <ul className="mt-4 grid gap-2">
         {s.vehicles.map((v) => <VehicleLine key={v.id} v={v} shopId={s.id} people={people} />)}
       </ul>
-      <Link href={`/rentals/shops/${s.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-moss hover:underline">Shop details &amp; directions <ChevronRight size={14} /></Link>
+      <Link href={`/rentals/shops/${s.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-navy hover:underline">Shop details &amp; directions <ChevronRight size={14} /></Link>
     </li>
   );
 }
@@ -174,7 +174,7 @@ function VehicleLine({ v, shopId, people }: { v: VehicleCard; shopId: number; pe
   const short = v.available != null && v.available > 0 && v.available < n;
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-3">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lime-wash text-moss" aria-hidden><V.icon size={18} /></span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-peach-wash text-navy" aria-hidden><V.icon size={18} /></span>
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-semibold leading-snug">{v.model}</p>
         <p className="text-xs text-ink-muted">

@@ -12,6 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -31,8 +32,10 @@ public class CatalogController {
                                     @RequestParam(required = false) String category,
                                     @RequestParam(required = false) BigDecimal maxPrice,
                                     @RequestParam(required = false) Integer maxDays,
+                                    @RequestParam(required = false) LocalDate date,
+                                    @RequestParam(required = false) Integer people,
                                     @RequestParam(required = false) String sort) {
-        return catalog.search(new CatalogService.Search(q, category, maxPrice, maxDays, sort));
+        return catalog.search(new CatalogService.Search(q, category, maxPrice, maxDays, date, people, sort));
     }
 
     @GetMapping("/packages/{id}")
@@ -48,7 +51,7 @@ public class CatalogController {
     @GetMapping("/meta/home")
     public Map<String, Object> home() {
         return Map.of("featured", catalog.featured(6), "categories", catalog.categories(),
-                "stats", catalog.stats(), "testimonials", catalog.testimonials(3));
+                "stats", catalog.stats(), "testimonials", catalog.testimonials(12));
     }
 
     @GetMapping("/meta/categories")

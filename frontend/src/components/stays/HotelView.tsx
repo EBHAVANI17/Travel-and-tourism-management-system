@@ -18,7 +18,7 @@ import { PeopleStepper } from "../explore/OriginPicker";
 import { useAuth } from "../AuthProvider";
 import { Alert } from "../Alert";
 
-const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-moss-wash" /> });
+const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
 export function HotelView({ initial }: { initial: HotelCard }) {
   const params = useSearchParams();
@@ -93,14 +93,14 @@ export function HotelView({ initial }: { initial: HotelCard }) {
   return (
     <>
       <section className="px-3 pt-[88px] sm:px-5">
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-paper px-6 py-10 sm:px-10 lg:px-14">
-          <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-lime/40 blur-3xl" aria-hidden />
+        <div className="relative overflow-hidden rounded-4xl bg-paper px-6 py-10 sm:px-10 lg:px-14">
+          <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-peach/40 blur-3xl" aria-hidden />
           <div className="relative">
-            <div><Link href="/stays" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-moss"><ArrowLeft size={15} /> All stays</Link></div>
+            <div><Link href="/stays" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-navy"><ArrowLeft size={15} /> All stays</Link></div>
             <p className="eyebrow mt-5">{K.label} · {hotel.city}</p>
             <h1 className="mt-3 flex flex-wrap items-center gap-3 text-4xl font-semibold sm:text-5xl">{hotel.name}
               {hotel.verified
-                ? <span className="inline-flex items-center gap-1 rounded-full bg-moss-wash px-3 py-1 text-sm font-bold tracking-normal text-moss"><BadgeCheck size={15} /> Verified by Travvy</span>
+                ? <span className="inline-flex items-center gap-1 rounded-full bg-navy-wash px-3 py-1 text-sm font-bold tracking-normal text-navy"><BadgeCheck size={15} /> Verified by Travvy</span>
                 : <span className="inline-flex items-center gap-1 rounded-full bg-sun/15 px-3 py-1 text-sm font-bold tracking-normal text-[#9A6A12]"><ShieldAlert size={15} /> Not yet verified</span>}
             </h1>
             {hotel.stars ? <p className="mt-2"><Stars n={hotel.stars} /> <span className="text-sm text-ink-muted">{hotel.stars}-star</span></p> : null}
@@ -109,7 +109,7 @@ export function HotelView({ initial }: { initial: HotelCard }) {
               <span className="chip"><MapPin size={14} /> {hotel.address}{distance != null ? ` · ${km(distance)} from ${origin?.label}` : ""}</span>
               <span className="chip"><LogIn size={14} /> Check-in from {clock(hotel.checkIn)}</span>
               <span className="chip"><LogOut size={14} /> Check-out by {clock(hotel.checkOut)}</span>
-              <a href={`tel:${hotel.phone.replace(/\s/g, "")}`} className="chip hover:border-moss"><Phone size={14} /> {hotel.phone}</a>
+              <a href={`tel:${hotel.phone.replace(/\s/g, "")}`} className="chip hover:border-navy"><Phone size={14} /> {hotel.phone}</a>
             </div>
           </div>
         </div>
@@ -130,7 +130,7 @@ export function HotelView({ initial }: { initial: HotelCard }) {
           {hotel.amenities.length > 0 && (
             <div className="card p-5">
               <h2 className="text-lg font-semibold">What this place offers</h2>
-              <ul className="mt-3 flex flex-wrap gap-2">{hotel.amenities.map((a) => <li key={a} className="rounded-full bg-cream px-3 py-1.5 text-sm"><Check size={13} className="mr-1 inline text-moss" />{a}</li>)}</ul>
+              <ul className="mt-3 flex flex-wrap gap-2">{hotel.amenities.map((a) => <li key={a} className="rounded-full bg-mist px-3 py-1.5 text-sm"><Check size={13} className="mr-1 inline text-navy" />{a}</li>)}</ul>
             </div>
           )}
           {hotel.houseRules && <div className="card p-5"><h2 className="text-lg font-semibold">House rules</h2><p className="mt-2 text-sm text-ink-soft">{hotel.houseRules}</p></div>}
@@ -147,21 +147,21 @@ export function HotelView({ initial }: { initial: HotelCard }) {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold">Rooms</span>
                 <div className="flex items-center gap-1 rounded-full border border-line bg-white px-1.5 py-1">
-                  <button type="button" onClick={() => setCount(Math.max(1, count - 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-cream" aria-label="Fewer rooms"><Minus size={14} /></button>
+                  <button type="button" onClick={() => setCount(Math.max(1, count - 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-mist" aria-label="Fewer rooms"><Minus size={14} /></button>
                   <output aria-live="polite" className="min-w-[2rem] text-center font-semibold">{count}</output>
-                  <button type="button" onClick={() => setCount(Math.min(room.totalRooms, count + 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-cream" aria-label="More rooms"><Plus size={14} /></button>
+                  <button type="button" onClick={() => setCount(Math.min(room.totalRooms, count + 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-mist" aria-label="More rooms"><Plus size={14} /></button>
                 </div>
               </div>
               {tooSmall && <p className="rounded-2xl bg-sun/15 px-4 py-2.5 text-sm text-[#7A5510]">A {room.name.toLowerCase()} sleeps {room.capacity}. Choose {needed} rooms for {guests} guests.</p>}
               {quote && (
-                <div className="grid gap-1.5 rounded-2xl bg-cream p-4 text-sm">
+                <div className="grid gap-1.5 rounded-2xl bg-mist p-4 text-sm">
                   <div className="flex justify-between gap-3"><span className="text-ink-muted">{quote.quote.breakdown}</span><span>{inr(quote.quote.total)}</span></div>
-                  {room.breakfastIncluded && <p className="text-xs text-moss"><Coffee size={12} className="inline" /> Breakfast included</p>}
+                  {room.breakfastIncluded && <p className="text-xs text-navy"><Coffee size={12} className="inline" /> Breakfast included</p>}
                   <div className="mt-1 flex items-center justify-between border-t border-dashed border-line pt-2">
                     <span className="font-semibold">Total, taxes included</span>
-                    <motion.strong key={quote.quote.total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="text-2xl text-moss">{inr(quote.quote.total)}</motion.strong>
+                    <motion.strong key={quote.quote.total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="text-2xl text-navy">{inr(quote.quote.total)}</motion.strong>
                   </div>
-                  <p className={clsx("text-xs", short ? "text-danger" : "text-moss")}>
+                  <p className={clsx("text-xs", short ? "text-danger" : "text-navy")}>
                     {quote.available === 0 ? "Sold out for these dates. Try other dates or another room."
                       : short ? `Only ${quote.available} left for these dates.` : `${quote.available} left for these dates.`}
                   </p>
@@ -177,7 +177,7 @@ export function HotelView({ initial }: { initial: HotelCard }) {
               ) : (
                 <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-primary w-full py-3.5">Sign in to book</Link>
               )}
-              <ul className="grid gap-1.5 text-sm text-moss">
+              <ul className="grid gap-1.5 text-sm text-navy">
                 {["Nothing is charged when you book", "Free cancellation until the day before check-in", "Bring a photo ID for every adult"].map((t) =>
                   <li key={t} className="flex items-center gap-2"><Check size={15} /> {t}</li>)}
               </ul>
@@ -197,7 +197,7 @@ export function HotelView({ initial }: { initial: HotelCard }) {
 function RoomOption({ r, selected, onSelect }: { r: RoomCard; selected: boolean; onSelect: () => void }) {
   return (
     <button type="button" role="radio" aria-checked={selected} onClick={onSelect}
-      className={clsx("card flex flex-wrap items-center gap-4 p-4 text-left transition", selected ? "border-moss shadow-lift ring-2 ring-moss/20" : "hover:border-moss/40")}>
+      className={clsx("card flex flex-wrap items-center gap-4 p-4 text-left transition", selected ? "border-navy shadow-lift ring-2 ring-navy/20" : "hover:border-navy/40")}>
       <span className="min-w-0 flex-1 basis-52">
         <span className="block font-semibold">{r.name}</span>
         <span className="block text-sm text-ink-muted">{r.beds ? `${r.beds} · ` : ""}<Users size={12} className="inline" /> sleeps {r.capacity}{r.breakfastIncluded ? " · breakfast included" : ""}</span>

@@ -12,7 +12,7 @@ import { RentalsNearby } from "../rentals/RentalsNearby";
 import { StaysNearby } from "../stays/StaysNearby";
 import { Alert } from "../Alert";
 
-const ExploreMap = dynamic(() => import("./ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-moss-wash" /> });
+const ExploreMap = dynamic(() => import("./ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
 export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: ExploreMeta }) {
   const [origin, setOriginState] = useState<Origin | null>(null);
@@ -48,7 +48,7 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
   return (
     <>
       <section className="px-3 pt-[88px] sm:px-5">
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-paper px-6 py-10 sm:px-10 lg:px-14">
+        <div className="relative overflow-hidden rounded-4xl bg-paper px-6 py-10 sm:px-10 lg:px-14">
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full opacity-25 blur-3xl" style={{ background: C.color }} aria-hidden />
           <Link href="/explore" className="relative inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"><ArrowLeft size={15} /> Explore nearby</Link>
           <div className="relative mt-5 flex flex-wrap items-start gap-5">
@@ -58,7 +58,7 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
               <h1 className="mt-2 text-4xl font-semibold sm:text-5xl">{p.name}</h1>
               <p className="mt-3 max-w-2xl text-lg text-ink-soft">{p.summary}</p>
               <ul className="mt-5 flex flex-wrap gap-2">
-                {facts.map((f) => <li key={f.label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm"><f.icon size={14} className="text-moss" />{f.label}</li>)}
+                {facts.map((f) => <li key={f.label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm"><f.icon size={14} className="text-navy" />{f.label}</li>)}
               </ul>
             </div>
           </div>
@@ -74,7 +74,7 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
             </div>
             <div className="mt-4"><OriginPicker startPoints={meta.startPoints} origin={origin} onChange={setOrigin} compact /></div>
             <Alert>{error}</Alert>
-            {!origin && <p className="mt-4 rounded-2xl bg-lime-wash px-4 py-3 text-sm text-ink-soft">Choose where you&rsquo;re starting from to see distance, travel time and fares for every way of getting here.</p>}
+            {!origin && <p className="mt-4 rounded-2xl bg-peach-wash px-4 py-3 text-sm text-ink-soft">Choose where you&rsquo;re starting from to see distance, travel time and fares for every way of getting here.</p>}
             {travel && (
               <div className={clsx("mt-5 transition", loading && "opacity-60")} aria-busy={loading}>
                 <p className="text-sm text-ink-muted">From <strong className="text-ink">{origin!.label}</strong>: about <strong className="text-ink">{km(travel.roadKm)}</strong> by road ({km(travel.straightKm)} in a straight line)</p>
@@ -91,7 +91,7 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
           {(detail.description || detail.tips) && (
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {detail.description && <div className="card p-6"><h2 className="text-lg font-semibold">About</h2><p className="mt-2 leading-relaxed text-ink-soft">{detail.description}</p></div>}
-              {detail.tips && <div className="rounded-3xl bg-lime-wash p-6"><h2 className="flex items-center gap-2 text-lg font-semibold"><Lightbulb size={18} className="text-moss" /> Local tip</h2><p className="mt-2 leading-relaxed text-ink-soft">{detail.tips}</p></div>}
+              {detail.tips && <div className="rounded-3xl bg-peach-wash p-6"><h2 className="flex items-center gap-2 text-lg font-semibold"><Lightbulb size={18} className="text-navy" /> Local tip</h2><p className="mt-2 leading-relaxed text-ink-soft">{detail.tips}</p></div>}
             </div>
           )}
 
@@ -102,7 +102,7 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
                 {detail.around.map((a) => {
                   const A = CATEGORY[a.place.category];
                   return (
-                    <Link key={a.place.id} href={`/explore/${a.place.id}`} className="card flex items-center gap-3 p-3.5 transition hover:border-moss/40">
+                    <Link key={a.place.id} href={`/explore/${a.place.id}`} className="card flex items-center gap-3 p-3.5 transition hover:border-navy/40">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-paper" style={{ background: A.color }}><A.icon size={17} /></span>
                       <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{a.place.name}</strong><span className="text-xs text-ink-muted">{A.label} · {km(a.distanceKm)} from here</span></span>
                     </Link>
@@ -136,12 +136,12 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
 function OptionCard({ o, best, why, href }: { o: TravelOption; best: boolean; why?: string; href: string }) {
   const M = MODE[o.mode];
   return (
-    <li className={clsx("rounded-3xl border p-4 transition", best ? "border-moss bg-moss-wash/60" : "border-line bg-white")}>
+    <li className={clsx("rounded-3xl border p-4 transition", best ? "border-navy bg-navy-wash/60" : "border-line bg-white")}>
       <div className="flex flex-wrap items-center gap-4">
-        <span className={clsx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl", best ? "bg-moss text-paper" : "bg-cream text-ink")}><M.icon size={22} /></span>
+        <span className={clsx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl", best ? "bg-navy text-paper" : "bg-mist text-ink")}><M.icon size={22} /></span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold">{o.label}
-            {best && <span className="inline-flex items-center gap-1 rounded-full bg-lime px-2 py-0.5 text-[11px] font-bold"><BadgeCheck size={12} /> Best way</span>}
+            {best && <span className="inline-flex items-center gap-1 rounded-full bg-peach px-2 py-0.5 text-[11px] font-bold"><BadgeCheck size={12} /> Best way</span>}
           </p>
           <p className="text-sm text-ink-muted">
             {o.perDay ? `Ride ~${mins(o.minutes)}` : `~${mins(o.minutes)}`}
@@ -158,11 +158,11 @@ function OptionCard({ o, best, why, href }: { o: TravelOption; best: boolean; wh
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-line/70 pt-3">
           <p className="min-w-0 flex-1 basis-60 text-sm text-ink-soft">{best && why ? <strong className="text-ink">{why} </strong> : null}{o.notes}</p>
           {o.mode === "SCOOTER" ? (
-            <Link href="/rentals?type=SCOOTER" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-moss hover:text-moss">
+            <Link href="/rentals?type=SCOOTER" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-navy hover:text-navy">
               <M.icon size={13} /> Find a scooter
             </Link>
           ) : (
-            <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-moss hover:text-moss">
+            <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-navy hover:text-navy">
               <Navigation size={13} /> {M.verb} <ArrowUpRight size={12} />
             </a>
           )}

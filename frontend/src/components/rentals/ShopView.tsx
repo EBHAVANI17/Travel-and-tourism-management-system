@@ -16,7 +16,7 @@ import { PeriodPicker, type Period } from "./PeriodPicker";
 import { useAuth } from "../AuthProvider";
 import { Alert } from "../Alert";
 
-const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-moss-wash" /> });
+const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
 export function ShopView({ initial }: { initial: ShopCard }) {
   const params = useSearchParams();
@@ -86,21 +86,21 @@ export function ShopView({ initial }: { initial: ShopCard }) {
   return (
     <>
       <section className="px-3 pt-[88px] sm:px-5">
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-paper px-6 py-10 sm:px-10 lg:px-14">
-          <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-lime/40 blur-3xl" aria-hidden />
+        <div className="relative overflow-hidden rounded-4xl bg-paper px-6 py-10 sm:px-10 lg:px-14">
+          <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-peach/40 blur-3xl" aria-hidden />
           <div className="relative">
-            <div><Link href="/rentals" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-moss"><ArrowLeft size={15} /> All rentals</Link></div>
+            <div><Link href="/rentals" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-navy"><ArrowLeft size={15} /> All rentals</Link></div>
             <p className="eyebrow mt-5">Rental shop · {shop.city}</p>
             <h1 className="mt-3 flex flex-wrap items-center gap-3 text-4xl font-semibold sm:text-5xl">{shop.name}
               {shop.verified
-                ? <span className="inline-flex items-center gap-1 rounded-full bg-moss-wash px-3 py-1 text-sm font-bold tracking-normal text-moss"><BadgeCheck size={15} /> Verified by Travvy</span>
+                ? <span className="inline-flex items-center gap-1 rounded-full bg-navy-wash px-3 py-1 text-sm font-bold tracking-normal text-navy"><BadgeCheck size={15} /> Verified by Travvy</span>
                 : <span className="inline-flex items-center gap-1 rounded-full bg-sun/15 px-3 py-1 text-sm font-bold tracking-normal text-[#9A6A12]"><ShieldAlert size={15} /> Not yet verified</span>}
             </h1>
             {shop.description && <p className="mt-3 max-w-2xl text-lg text-ink-soft">{shop.description}</p>}
             <div className="mt-5 flex flex-wrap gap-2 text-sm">
               <span className="chip"><MapPin size={14} /> {shop.address}{distance != null ? ` · ${km(distance)} from ${origin?.label}` : ""}</span>
               {shop.openHours && <span className="chip"><Clock size={14} /> {shop.openHours}</span>}
-              <a href={`tel:${shop.phone.replace(/\s/g, "")}`} className="chip hover:border-moss"><Phone size={14} /> {shop.phone}</a>
+              <a href={`tel:${shop.phone.replace(/\s/g, "")}`} className="chip hover:border-navy"><Phone size={14} /> {shop.phone}</a>
             </div>
           </div>
         </div>
@@ -130,20 +130,20 @@ export function ShopView({ initial }: { initial: ShopCard }) {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold">How many?</span>
                 <div className="flex items-center gap-1 rounded-full border border-line bg-white px-1.5 py-1">
-                  <button type="button" onClick={() => setUnits(Math.max(1, units - 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-cream" aria-label="Fewer vehicles"><Minus size={14} /></button>
+                  <button type="button" onClick={() => setUnits(Math.max(1, units - 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-mist" aria-label="Fewer vehicles"><Minus size={14} /></button>
                   <output aria-live="polite" className="min-w-[2rem] text-center font-semibold">{units}</output>
-                  <button type="button" onClick={() => setUnits(Math.min(vehicle.units, units + 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-cream" aria-label="More vehicles"><Plus size={14} /></button>
+                  <button type="button" onClick={() => setUnits(Math.min(vehicle.units, units + 1))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-mist" aria-label="More vehicles"><Plus size={14} /></button>
                 </div>
               </div>
               {quote && (
-                <div className="grid gap-1.5 rounded-2xl bg-cream p-4 text-sm">
+                <div className="grid gap-1.5 rounded-2xl bg-mist p-4 text-sm">
                   <div className="flex justify-between gap-3"><span className="text-ink-muted">{quote.quote.breakdown}</span><span>{inr(quote.quote.total)}</span></div>
                   <div className="flex justify-between gap-3"><span className="text-ink-muted">Refundable deposit, paid at the shop</span><span>{inr(quote.quote.deposit)}</span></div>
                   <div className="mt-1 flex items-center justify-between border-t border-dashed border-line pt-2">
                     <span className="font-semibold">Rental total</span>
-                    <motion.strong key={quote.quote.total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="text-2xl text-moss">{inr(quote.quote.total)}</motion.strong>
+                    <motion.strong key={quote.quote.total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="text-2xl text-navy">{inr(quote.quote.total)}</motion.strong>
                   </div>
-                  <p className={clsx("text-xs", short ? "text-danger" : "text-moss")}>
+                  <p className={clsx("text-xs", short ? "text-danger" : "text-navy")}>
                     {quote.available === 0 ? "Already booked for these times. Try other times or another vehicle."
                       : short ? `Only ${quote.available} free for these times.` : `${quote.available} free for these times.`}
                   </p>
@@ -155,7 +155,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
                 <textarea className="input" name="notes" rows={2} maxLength={500} placeholder="Extra helmet, child seat, arrival by metro..." /></label>
               {vehicle.licenceRequired && (
                 <label className="flex items-start gap-3 rounded-2xl border border-line bg-white p-3 text-sm">
-                  <input type="checkbox" checked={licence} onChange={(e) => setLicence(e.target.checked)} className="mt-0.5 h-4 w-4 accent-moss" required />
+                  <input type="checkbox" checked={licence} onChange={(e) => setLicence(e.target.checked)} className="mt-0.5 h-4 w-4 accent-navy" required />
                   <span>I have a valid driving licence for a {VEHICLE[vehicle.type].label.toLowerCase()} and will bring it, with an ID, at pick-up. <span className="text-ink-muted">Foreign visitors need an International Driving Permit.</span></span>
                 </label>
               )}
@@ -165,7 +165,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
               ) : (
                 <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-primary w-full py-3.5">Sign in to book</Link>
               )}
-              <ul className="grid gap-1.5 text-sm text-moss">
+              <ul className="grid gap-1.5 text-sm text-navy">
                 {["Nothing is charged when you book", "Free cancellation until pick-up", "The shop confirms your booking by phone"].map((t) =>
                   <li key={t} className="flex items-center gap-2"><Check size={15} /> {t}</li>)}
               </ul>
@@ -186,8 +186,8 @@ function VehicleOption({ v, selected, onSelect }: { v: VehicleCard; selected: bo
   const V = VEHICLE[v.type];
   return (
     <button type="button" role="radio" aria-checked={selected} onClick={onSelect}
-      className={clsx("card flex flex-wrap items-center gap-4 p-4 text-left transition", selected ? "border-moss shadow-lift ring-2 ring-moss/20" : "hover:border-moss/40")}>
-      <span className={clsx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl", selected ? "bg-moss text-paper" : "bg-lime-wash text-moss")}><V.icon size={20} /></span>
+      className={clsx("card flex flex-wrap items-center gap-4 p-4 text-left transition", selected ? "border-navy shadow-lift ring-2 ring-navy/20" : "hover:border-navy/40")}>
+      <span className={clsx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl", selected ? "bg-navy text-paper" : "bg-peach-wash text-navy")}><V.icon size={20} /></span>
       <span className="min-w-0 flex-1 basis-52">
         <span className="block font-semibold">{v.model}</span>
         <span className="block text-sm text-ink-muted">{V.label} · <Users size={12} className="inline" /> {v.seats} seats · {rates(v)}</span>

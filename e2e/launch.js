@@ -38,7 +38,7 @@ async function login(page, user, pw = 'Demo@1234') {
   await page.getByLabel('Email').fill('launch@example.com');
   await page.getByLabel('Your plan').fill('A weekend in Coorg for two people');
   await page.getByRole('button', { name: /Send/ }).click();
-  await page.locator('[role=status], .text-moss, [class*=success]').filter({ hasText: /./ }).first().waitFor().catch(() => {});
+  await page.locator('[role=status], .text-navy, [class*=success]').filter({ hasText: /./ }).first().waitFor().catch(() => {});
   check('contact form sends', await page.getByText(/reply|thank/i).first().isVisible());
 
   // 2. PWA: manifest, service worker, offline page

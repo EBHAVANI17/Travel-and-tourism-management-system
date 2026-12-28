@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +35,7 @@ public class CatalogService {
         this.users = users;
     }
 
-    public record Search(String q, String category, BigDecimal maxPrice, Integer maxDays, String sort) {}
+    public record Search(String q, String category, BigDecimal maxPrice, Integer maxDays, LocalDate date, Integer people, String sort) {}
 
     @Transactional(readOnly = true)
     public List<PackageCard> search(Search s) {
@@ -52,6 +53,13 @@ public class CatalogService {
             spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("price"), s.maxPrice()));
         if (s.maxDays() != null)
             spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("durationDays"), s.maxDays()));
+        // trips that run on the travel date, and take a group this size
+        if (s.date() != null)
+            spec = spec.and((root, query, cb) -> cb.and(
+                    cb.lessThanOrEqualTo(root.get("availableFrom"), s.date()),
+                    cb.greaterThanOrEqualTo(root.get("availableTo"), s.date())));
+        if (s.people() != null)
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("maxGroup"), s.people()));
         Sort sort = switch (s.sort() == null ? "" : s.sort()) {
             case "price_asc" -> Sort.by("price");
             case "price_desc" -> Sort.by(Sort.Direction.DESC, "price");

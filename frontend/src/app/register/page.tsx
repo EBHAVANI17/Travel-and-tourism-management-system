@@ -36,7 +36,7 @@ function RegisterForm() {
   return (
     <form onSubmit={submit} className="grid w-full max-w-md gap-4">
       <h1 className="text-3xl font-semibold">Create your account</h1>
-      <div className="grid grid-cols-2 gap-1 rounded-3xl bg-cream p-1 sm:grid-cols-4 sm:rounded-full" role="radiogroup" aria-label="Account type">
+      <div className="grid grid-cols-2 gap-1 rounded-3xl bg-mist p-1 sm:grid-cols-4 sm:rounded-full" role="radiogroup" aria-label="Account type">
         {([["TRAVELER", "I'm travelling"], ["AGENCY", "I run an agency"], ["RENTAL", "I rent vehicles"], ["HOTEL", "I run a stay"]] as const).map(([v, l]) => (
           <button key={v} type="button" role="radio" aria-checked={type === v} onClick={() => setType(v)}
             className={clsx("rounded-full px-1 py-2.5 text-xs font-semibold leading-tight transition sm:text-sm", type === v ? "bg-paper shadow-soft" : "text-ink-muted")}>{l}</button>
@@ -56,7 +56,7 @@ function RegisterForm() {
       </div>
       <p className="-mt-2 text-xs text-ink-muted">At least 8 characters with a letter and a number.</p>
       <button disabled={busy} className="btn-primary py-3.5">{busy ? "Creating account..." : "Create account"}</button>
-      <p className="text-center text-sm text-ink-muted">Already have an account? <Link href="/login" className="font-semibold text-moss">Sign in</Link></p>
+      <p className="text-center text-sm text-ink-muted">Already have an account? <Link href="/login" className="font-semibold text-navy">Sign in</Link></p>
     </form>
   );
 }

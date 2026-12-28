@@ -5,20 +5,24 @@
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 96px; }
   body { @apply bg-cream text-ink antialiased; }
-  h1, h2, h3 { @apply tracking-tight; }
-  :focus-visible { @apply outline-none ring-2 ring-moss ring-offset-2 ring-offset-cream; }
+  /* DM Serif Display has one weight; never let the browser fake a bold */
+  h1, h2 { font-family: var(--font-display), Georgia, serif; font-weight: 400 !important; font-synthesis: none; letter-spacing: -.005em; }
+  h1 em, h2 em { font-style: italic; }
+  h3 { @apply tracking-tight; }
+  :focus-visible { @apply outline-none ring-2 ring-navy ring-offset-2 ring-offset-cream; }
 }
 
 @layer components {
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition duration-200 disabled:opacity-50 disabled:pointer-events-none; }
-  .btn-primary { @apply btn bg-moss text-paper hover:bg-moss-dark hover:-translate-y-0.5 hover:shadow-soft; }
-  .btn-lime { @apply btn bg-lime text-ink hover:bg-lime-dark hover:-translate-y-0.5; }
+  .btn-primary { @apply btn bg-navy text-paper hover:bg-navy-dark hover:-translate-y-0.5 hover:shadow-soft; }
+  .btn-soft { @apply btn bg-navy-wash text-ink hover:bg-peach hover:-translate-y-0.5; }
+  .btn-orange { @apply btn bg-orange text-ink hover:bg-orange-dark; }
   .btn-ghost { @apply btn border border-line bg-paper text-ink hover:border-ink/40; }
   .btn-danger { @apply btn border border-danger/30 text-danger hover:bg-danger/5; }
   .card { @apply rounded-3xl border border-line bg-paper shadow-soft; }
-  .eyebrow { @apply inline-flex items-center gap-2 rounded-full bg-moss-wash px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-moss; }
+  .eyebrow { @apply inline-flex items-center gap-2 rounded-full bg-navy-wash px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy; }
   .field { @apply grid gap-1.5 text-sm font-medium text-ink-soft; }
-  .input { @apply w-full rounded-2xl border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink-muted/70 transition focus:border-moss focus:outline-none focus:ring-4 focus:ring-moss/10; }
+  .input { @apply w-full rounded-2xl border border-line bg-white px-4 py-3 text-[15px] text-ink placeholder:text-ink-muted/70 transition focus:border-navy focus:outline-none focus:ring-4 focus:ring-navy/10; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-sm text-ink-soft transition hover:border-ink hover:text-ink; }
   .chip-active { @apply border-ink bg-ink text-paper hover:text-paper; }
 }
@@ -38,15 +42,15 @@
 
 /* ---------- Explore map pins ---------- */
 .travvy-pin span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-  background: var(--pin); border: 3px solid #FBFAF6; box-shadow: 0 6px 16px rgba(28, 42, 32, .28); transition: transform .2s; }
+  background: var(--pin); border: 3px solid #FFFFFF; box-shadow: 0 6px 16px rgba(3, 35, 58, .28); transition: transform .2s; }
 .travvy-pin span i { transform: rotate(45deg); font-style: normal; font-size: 15px; line-height: 1; }
-.travvy-pin span.is-active { transform: rotate(-45deg) scale(1.25); box-shadow: 0 0 0 6px rgba(215, 236, 122, .9), 0 8px 20px rgba(28, 42, 32, .35); }
-.travvy-origin span { display: block; width: 22px; height: 22px; border-radius: 50%; background: #4E6B35; border: 4px solid #FBFAF6;
+.travvy-pin span.is-active { transform: rotate(-45deg) scale(1.25); box-shadow: 0 0 0 6px rgba(248, 214, 200, .9), 0 8px 20px rgba(3, 35, 58, .35); }
+.travvy-origin span { display: block; width: 22px; height: 22px; border-radius: 50%; background: #03233A; border: 4px solid #FFFFFF;
   box-shadow: 0 0 0 0 rgba(78, 107, 53, .5); animation: pulse 2s infinite; }
 @keyframes pulse { 70% { box-shadow: 0 0 0 16px rgba(78, 107, 53, 0); } 100% { box-shadow: 0 0 0 0 rgba(78, 107, 53, 0); } }
 .leaflet-container { font-family: inherit; background: #E9EEE0; }
 .leaflet-popup-content-wrapper { border-radius: 16px; }
-.leaflet-popup-content a { color: #4E6B35; font-weight: 600; }
+.leaflet-popup-content a { color: #03233A; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .travvy-origin span { animation: none; } }
 
 /* long-form policy text */
@@ -54,6 +58,6 @@
   .legal h2 { @apply mt-8 text-xl font-semibold; }
   .legal p, .legal ul { @apply mt-3 leading-relaxed text-ink-soft; }
   .legal ul { @apply list-disc space-y-1.5 pl-5; }
-  .legal a { @apply font-semibold text-moss underline-offset-2 hover:underline; }
+  .legal a { @apply font-semibold text-navy underline-offset-2 hover:underline; }
   .legal strong { @apply text-ink; }
 }

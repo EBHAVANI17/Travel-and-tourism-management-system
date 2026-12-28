@@ -1,96 +1,92 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Leaf, Search } from "lucide-react";
-import type { Home } from "@/lib/types";
-import { img, inr } from "@/lib/format";
-import { CountUp } from "../Motion";
+import { useRef } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { BadgeCheck, IndianRupee, MessageSquareQuote, RotateCcw } from "lucide-react";
+import type { StartPoint } from "@/lib/types";
+import { img } from "@/lib/format";
+import { PHOTO } from "@/lib/photos";
+import { SearchPill } from "./SearchPill";
 
-const HERO = "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944";
+const EASE = [0.2, 0.7, 0.2, 1] as const;
 
-export function Hero({ data }: { data: Home }) {
-  const router = useRouter();
-  const [q, setQ] = useState("");
+export function Hero({ startPoints }: { startPoints: StartPoint[] }) {
   const reduce = useReducedMotion();
-  const floating = data.featured.slice(0, 3);
-  const stats = [
-    { v: data.stats.packages, label: "Curated trips" },
-    { v: data.stats.destinations, label: "States covered" },
-    { v: data.stats.travellers, label: "Travellers booked" },
-    { v: data.stats.reviews, label: "Verified reviews" },
-  ];
-  const fade = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.7, delay: 0.1 * i, ease: [0.2, 0.7, 0.2, 1] } });
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const still = reduce ? 0 : 1;
+  const bg = useTransform(scrollYProgress, [0, 1], [0, 90 * still]);
+  const a = useTransform(scrollYProgress, [0, 1], [0, -40 * still]);
+  const b = useTransform(scrollYProgress, [0, 1], [0, -95 * still]);
+  const c = useTransform(scrollYProgress, [0, 1], [0, -60 * still]);
+  const rise = (delay: number) => (reduce ? {} : { initial: { y: "110%" }, animate: { y: 0 }, transition: { duration: 0.55, delay, ease: EASE } });
+  const fade = (delay: number, y = 16) => (reduce ? {} : { initial: { opacity: 0, y }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay, ease: EASE } });
 
   return (
-    <section className="px-3 pt-[88px] sm:px-5">
-      <div className="relative overflow-hidden rounded-[2.5rem] bg-paper">
-        {/* photo, faded into the page on the left */}
-        <div className="absolute inset-y-0 right-0 hidden w-[62%] lg:block" aria-hidden>
-          <Image src={img(HERO, 1800)} alt="" fill priority sizes="62vw" className="animate-zoom object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-paper via-paper/40 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-paper/70 to-transparent" />
-        </div>
-
-        <div className="relative grid min-h-[calc(100vh-110px)] grid-cols-1 items-center gap-10 px-6 py-14 sm:px-10 lg:grid-cols-[1fr_1fr] lg:px-14">
-          <div className="min-w-0 max-w-xl">
-            <motion.p {...fade(0)} className="eyebrow"><Leaf size={13} /> Your travel companion across India</motion.p>
-            <motion.h1 {...fade(1)} className="mt-6 text-5xl font-semibold leading-[1.04] sm:text-6xl lg:text-[4.4rem]">
-              Explore India,<br /><span className="text-moss">Travel</span> Smarter.
-            </motion.h1>
-            <motion.p {...fade(2)} className="mt-6 max-w-md text-lg text-ink-soft">
-              Hand-picked trips from verified local agencies, honest all-in prices, and day-by-day guidance from the first idea to the ride home.
+    <>
+      <section ref={ref} className="relative overflow-hidden">
+        <motion.div style={{ y: bg }} className="absolute inset-x-0 -top-10 bottom-0" aria-hidden>
+          <Image src={img(PHOTO.sunsetBeach, 2400)} alt="" fill priority sizes="100vw" className="object-cover object-[60%_40%]" />
+        </motion.div>
+        <div className="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/80 to-cream/45 lg:via-cream/45 lg:to-transparent" aria-hidden />
+        <div className="container relative grid items-center gap-5 pb-16 pt-24 lg:h-[760px] lg:grid-cols-[1.05fr_1fr] lg:pb-32 lg:pt-20">
+          <div>
+            <motion.p {...fade(0)} className="text-[13px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Trips, stays and rides across India</motion.p>
+            <h1 className="mt-5 text-[2.5rem] leading-[1.06] sm:whitespace-nowrap sm:text-6xl lg:text-[3.25rem] xl:text-[4.5rem]">
+              <span className="block overflow-hidden pb-1"><motion.span className="block" {...rise(0.05)}>Explore India,</motion.span></span>{" "}
+              <span className="block overflow-hidden pb-2"><motion.span className="block" {...rise(0.15)}><em>one sunset</em> at a time.</motion.span></span>
+            </h1>
+            <motion.p {...fade(0.3)} className="mt-5 max-w-md text-lg text-ink-soft">Book a hand-picked trip, a room near where you&rsquo;re going and a scooter to get there, all with the full price up front.</motion.p>
+            <motion.p {...fade(0.35)} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink">
+              <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} strokeWidth={1.6} /> Checked local partners</span>
+              <span className="inline-flex items-center gap-1.5"><RotateCcw size={16} strokeWidth={1.6} /> Free cancellation before you travel</span>
             </motion.p>
-            <motion.form {...fade(3)} role="search" className="mt-8 flex max-w-md items-center gap-2 rounded-full border border-line bg-white p-1.5 shadow-soft"
-              onSubmit={(e) => { e.preventDefault(); router.push(`/packages${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`); }}>
-              <Search size={18} className="ml-3 shrink-0 text-ink-muted" aria-hidden />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Where do you want to go?" aria-label="Destination"
-                className="min-w-0 flex-1 bg-transparent px-1 py-2 text-[15px] outline-none placeholder:text-ink-muted/70" />
-              <button className="btn-primary py-2.5">Search <ArrowRight size={16} /></button>
-            </motion.form>
-            <motion.div {...fade(4)} className="mt-6 flex flex-wrap gap-2">
-              {data.categories.map((c) => <Link key={c} href={`/packages?category=${encodeURIComponent(c)}`} className="chip py-1.5 text-xs">{c}</Link>)}
-            </motion.div>
-
-            <motion.dl {...fade(5)} className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {stats.map((s) => (
-                <div key={s.label} className="rounded-2xl border border-line bg-paper/80 px-4 py-4 text-center backdrop-blur">
-                  <dd className="text-2xl font-semibold text-moss"><CountUp value={s.v} /></dd>
-                  <dt className="mt-1 text-xs text-ink-muted">{s.label}</dt>
-                </div>
-              ))}
-            </motion.dl>
           </div>
-
-          {/* floating trip cards over the photo */}
-          <div className="relative hidden h-[520px] lg:block" aria-hidden>
-            {floating.map((p, i) => (
-              <motion.div key={p.id}
-                initial={reduce ? false : { opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.15, duration: 0.8 }}
-                className={["absolute right-4 top-6", "absolute right-24 top-[42%]", "absolute right-2 bottom-6"][i]}>
-                <Link href={`/packages/${p.id}`} tabIndex={-1}
-                  className="flex w-72 animate-bob items-center gap-3 rounded-2xl border border-white/60 bg-paper/85 p-2.5 pr-4 shadow-lift backdrop-blur-md transition hover:bg-paper"
-                  style={{ animationDelay: `${-i * 2}s` }}>
-                  <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
-                    <Image src={img(p.imageUrl, 200)} alt="" fill sizes="64px" className="object-cover" />
-                  </span>
-                  <span className="min-w-0">
-                    <strong className="block truncate text-sm">{p.name}</strong>
-                    <span className="block text-xs text-ink-muted">{p.location} · {p.durationDays} days</span>
-                    <span className="text-xs font-semibold text-moss">from {inr(p.price)}</span>
-                  </span>
-                </Link>
-              </motion.div>
-            ))}
-            <Link href="/packages" className="absolute bottom-10 left-[4%] flex items-center gap-3 text-sm font-medium text-paper drop-shadow" tabIndex={-1}>
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-paper text-ink shadow-lift transition hover:scale-110"><ArrowRight size={20} /></span>
-              Explore all trips
-            </Link>
+          <div className="relative h-32 w-full sm:h-64 lg:h-[520px] lg:max-w-none" aria-hidden>
+            <Shot y={a} src={PHOTO.houseboat} className="inset-0 lg:left-[4%] lg:right-auto lg:top-4 lg:h-[340px] lg:w-[290px] xl:left-[13%]" delay={0.2} reduce={!!reduce} sizes="(max-width: 1024px) 90vw, 400px" />
+            <Shot y={b} src={PHOTO.tajDoor} className="right-0 top-24 hidden h-[260px] w-[250px] lg:block" delay={0.3} reduce={!!reduce} sizes="400px" />
+            <Shot y={c} src={PHOTO.gateway} className="bottom-0 left-[24%] hidden h-[210px] w-[290px] lg:block" delay={0.4} reduce={!!reduce} sizes="320px" />
           </div>
         </div>
-      </div>
+      </section>
+      <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 40 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay: 0.4, ease: EASE } })}
+        className="container relative z-10 -mt-9 lg:-mt-[92px]">
+        <SearchPill startPoints={startPoints} />
+      </motion.div>
+      <Benefits />
+    </>
+  );
+}
+
+function Shot({ y, src, className, delay, reduce, sizes }: { y: ReturnType<typeof useTransform<number, number>>; src: string; className: string; delay: number; reduce: boolean; sizes: string }) {
+  return (
+    <motion.div style={{ y }} className={`absolute ${className}`}>
+      <motion.div initial={reduce ? false : { opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, delay, ease: EASE }}
+        className="relative h-full w-full overflow-hidden rounded-3xl border-4 border-white shadow-lift">
+        <Image src={img(src, 800)} alt="" fill sizes={sizes} className="object-cover" />
+      </motion.div>
+    </motion.div>
+  );
+}
+
+const BENEFITS = [
+  { icon: IndianRupee, title: "The full price, first", text: "What's included is listed. No surprises at checkout." },
+  { icon: BadgeCheck, title: "Partners we check", text: "Agencies, hotels and rental shops are reviewed." },
+  { icon: RotateCcw, title: "Plans can change", text: "Cancel online yourself, before you travel." },
+  { icon: MessageSquareQuote, title: "Reviews you can trust", text: "Only people who booked a trip can review it." },
+];
+
+function Benefits() {
+  return (
+    <section aria-label="Why Travvy" className="container pt-14 lg:pt-16">
+      <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-line">
+        {BENEFITS.map((b) => (
+          <li key={b.title} className="flex gap-4 lg:px-7 lg:first:pl-0 lg:last:pr-0">
+            <b.icon size={26} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden />
+            <div><h2 className="!font-sans text-[15px] !font-semibold">{b.title}</h2><p className="mt-1 text-sm text-ink-muted">{b.text}</p></div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

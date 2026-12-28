@@ -31,7 +31,7 @@ const pinIcon = (p: PlaceCard, active: boolean) => {
 };
 const shopIcon = (active: boolean, emoji = "🛵") => L.divIcon({
   className: "travvy-pin",
-  html: `<span style="--pin:#4E6B35" class="${active ? "is-active" : ""}"><i>${emoji}</i></span>`,
+  html: `<span style="--pin:#03233A" class="${active ? "is-active" : ""}"><i>${emoji}</i></span>`,
   iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36],
 });
 const originIcon = L.divIcon({ className: "travvy-origin", html: "<span></span>", iconSize: [22, 22], iconAnchor: [11, 11] });
@@ -101,7 +101,7 @@ export default function ExploreMap({ origin, pins = [], shops = [], activeId, on
           </Marker>
         )}
         {origin && route && (
-          <Polyline positions={[[origin.lat, origin.lng], [route.lat, route.lng]]} pathOptions={{ color: "#4E6B35", weight: 3, dashArray: "6 8" }} />
+          <Polyline positions={[[origin.lat, origin.lng], [route.lat, route.lng]]} pathOptions={{ color: "#03233A", weight: 3, dashArray: "6 8" }} />
         )}
         {pins.map(({ place, distanceKm }) => (
           <Marker key={place.id} position={[place.lat, place.lng]} icon={pinIcon(place, place.id === activeId)}

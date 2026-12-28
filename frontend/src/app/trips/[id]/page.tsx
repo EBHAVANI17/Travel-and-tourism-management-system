@@ -28,8 +28,8 @@ function Confirmation({ id }: { id: string }) {
     <div className="card mx-auto mt-6 max-w-2xl p-8 text-center sm:p-12">
       {isNew && (
         <svg viewBox="0 0 52 52" className="mx-auto mb-4 h-20 w-20" aria-hidden>
-          <circle className="draw" cx="26" cy="26" r="24" fill="none" stroke="#4E6B35" strokeWidth="3" />
-          <path className="draw draw-late" d="M15 27 l7 7 l15 -16" fill="none" stroke="#4E6B35" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle className="draw" cx="26" cy="26" r="24" fill="none" stroke="#03233A" strokeWidth="3" />
+          <path className="draw draw-late" d="M15 27 l7 7 l15 -16" fill="none" stroke="#03233A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
       <h1 className="text-3xl font-semibold">{isNew ? <>You&rsquo;re going to {b.location}!</> : b.packageName}</h1>
@@ -37,16 +37,16 @@ function Confirmation({ id }: { id: string }) {
       <div className="relative mt-6 h-56 overflow-hidden rounded-3xl"><Image src={img(b.imageUrl, 1200)} alt="" fill sizes="700px" className="object-cover" /></div>
       <dl className="mt-6 text-left">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-line py-3"><dt className="text-ink-muted">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}
-        <div className="flex justify-between py-4"><dt className="text-ink-muted">Total{b.payment === "PAID" ? ", paid online" : ""}</dt><dd className="text-2xl font-semibold text-moss">{inr(b.totalAmount)}</dd></div>
+        <div className="flex justify-between py-4"><dt className="text-ink-muted">Total{b.payment === "PAID" ? ", paid online" : ""}</dt><dd className="text-2xl font-semibold text-navy">{inr(b.totalAmount)}</dd></div>
       </dl>
       <PaymentPanel kind="PACKAGE" bookingId={b.id} amount={b.totalAmount} payment={b.payment} open={b.cancellable} onChange={reload} />
       <div className="mt-6" />
-      <div className="rounded-3xl bg-lime-wash p-6 text-left">
+      <div className="rounded-3xl bg-peach-wash p-6 text-left">
         <h2 className="font-semibold">What happens next</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-soft">
           <li>The agency reviews your request and confirms your dates, usually within a few hours.</li>
           <li>The status changes to <strong>CONFIRMED</strong> in My trips.</li>
-          <li>Read the <Link href="/guide" className="font-semibold text-moss">traveller guide</Link> for packing and safety tips.</li>
+          <li>Read the <Link href="/guide" className="font-semibold text-navy">traveller guide</Link> for packing and safety tips.</li>
         </ol>
       </div>
       <div className="no-print mt-8 flex flex-wrap justify-center gap-3">

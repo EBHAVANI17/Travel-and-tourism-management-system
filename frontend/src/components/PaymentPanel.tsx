@@ -53,7 +53,7 @@ export function PaymentPanel({ kind, bookingId, amount, payment, open, note, onC
   }
 
   return (
-    <div className="no-print mt-6 rounded-3xl border border-moss/25 bg-white p-5 text-left">
+    <div className="no-print mt-6 rounded-3xl border border-navy/25 bg-white p-5 text-left">
       <div className="flex flex-wrap items-center gap-4">
         <div className="min-w-0 flex-1 basis-56">
           <p className="font-semibold">Pay now, or pay {PLACE[kind]}</p>
@@ -72,8 +72,8 @@ export function PaymentPanel({ kind, bookingId, amount, payment, open, note, onC
 
 function Box({ tone, icon, title, children }: { tone: "ok" | "info"; icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <div role="status" className={`mt-6 flex gap-3 rounded-3xl p-5 text-left ${tone === "ok" ? "bg-moss-wash" : "bg-cream"}`}>
-      <span className="mt-0.5 text-moss">{icon}</span>
+    <div role="status" className={`mt-6 flex gap-3 rounded-3xl p-5 text-left ${tone === "ok" ? "bg-navy-wash" : "bg-mist"}`}>
+      <span className="mt-0.5 text-navy">{icon}</span>
       <div><p className="font-semibold">{title}</p><p className="mt-1 text-sm text-ink-soft">{children}</p></div>
     </div>
   );
@@ -102,9 +102,9 @@ function DemoCheckout({ order, onClose, onPaid }: { order: PayOrder; onClose: ()
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] grid place-items-center bg-ink/50 p-4 backdrop-blur-sm" onClick={() => !busy && onClose()}>
       <motion.div role="dialog" aria-modal="true" aria-labelledby="demo-pay-title" initial={{ y: 24, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 24, opacity: 0 }}
         onClick={(e) => e.stopPropagation()} className="w-full max-w-sm overflow-hidden rounded-3xl bg-paper shadow-lift">
-        <div className="flex items-start justify-between gap-3 bg-moss px-6 py-5 text-paper">
+        <div className="flex items-start justify-between gap-3 bg-navy px-6 py-5 text-paper">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-lime">Demo checkout · no real money</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-orange">Demo checkout · no real money</p>
             <h2 id="demo-pay-title" className="mt-1 text-2xl font-semibold">{inr(order.amountPaise / 100)}</h2>
             <p className="mt-0.5 text-sm text-paper/80">{order.reference}</p>
           </div>
@@ -115,12 +115,12 @@ function DemoCheckout({ order, onClose, onPaid }: { order: PayOrder; onClose: ()
           <fieldset className="grid grid-cols-2 gap-2">
             <legend className="sr-only">Payment method</legend>
             {([["UPI", "UPI", Smartphone], ["CARD", "Card", CreditCard]] as const).map(([v, l, I]) => (
-              <label key={v} className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold ${method === v ? "border-moss bg-moss-wash text-moss" : "border-line bg-white"}`}>
+              <label key={v} className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold ${method === v ? "border-navy bg-navy-wash text-navy" : "border-line bg-white"}`}>
                 <input type="radio" name="method" className="sr-only" checked={method === v} onChange={() => setMethod(v)} /><I size={16} /> {l}
               </label>
             ))}
           </fieldset>
-          <p className="rounded-2xl bg-cream px-4 py-3 text-xs text-ink-soft">
+          <p className="rounded-2xl bg-mist px-4 py-3 text-xs text-ink-soft">
             {method === "UPI" ? "In production you'd approve this in your UPI app (GPay, PhonePe, Paytm…)." : "In production you'd enter your card details on Razorpay's secure page."}
           </p>
           <Alert>{error}</Alert>

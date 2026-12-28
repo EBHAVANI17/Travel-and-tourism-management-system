@@ -55,7 +55,7 @@ export function RoomEditor({ id, hotelId }: { id?: string; hotelId?: string }) {
         {text("weekendPrice", "Friday & Saturday price (₹, optional)", { type: "number", min: 1, step: "1", placeholder: "Same as weekdays" })}
       </div>
       <label className="flex items-center gap-3 text-sm font-semibold">
-        <input type="checkbox" className="h-5 w-5 accent-moss" checked={form.breakfastIncluded} onChange={set("breakfastIncluded")} /> Breakfast included
+        <input type="checkbox" className="h-5 w-5 accent-navy" checked={form.breakfastIncluded} onChange={set("breakfastIncluded")} /> Breakfast included
       </label>
       <p className="text-xs text-ink-muted">Travellers see the full total for their dates. Rooms are held when a booking is requested, so keep the count up to date if you also sell elsewhere.</p>
       <div className="flex flex-wrap gap-3">

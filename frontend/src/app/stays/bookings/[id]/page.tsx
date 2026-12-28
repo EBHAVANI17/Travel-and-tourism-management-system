@@ -45,20 +45,20 @@ function Confirmation({ id }: { id: string }) {
     <div className="card mx-auto mt-6 max-w-2xl p-8 text-center sm:p-12">
       {isNew && (
         <svg viewBox="0 0 52 52" className="mx-auto mb-4 h-20 w-20" aria-hidden>
-          <circle className="draw" cx="26" cy="26" r="24" fill="none" stroke="#4E6B35" strokeWidth="3" />
-          <path className="draw draw-late" d="M15 27 l7 7 l15 -16" fill="none" stroke="#4E6B35" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle className="draw" cx="26" cy="26" r="24" fill="none" stroke="#03233A" strokeWidth="3" />
+          <path className="draw draw-late" d="M15 27 l7 7 l15 -16" fill="none" stroke="#03233A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
-      <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-lime-wash text-moss"><K.icon size={26} /></span>
+      <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-peach-wash text-navy"><K.icon size={26} /></span>
       <h1 className="mt-4 text-3xl font-semibold">{isNew ? "Your stay is requested!" : b.hotelName}</h1>
       <p className="mt-2 text-ink-muted">Reference <strong className="text-ink">{b.reference}</strong> · <StatusBadge status={b.status} /></p>
       <dl className="mt-6 text-left">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-line py-3"><dt className="text-ink-muted">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}
-        <div className="flex justify-between py-4"><dt className="text-ink-muted">Total{b.payment === "PAID" ? ", paid online" : ", pay at check-in or online"}</dt><dd className="text-2xl font-semibold text-moss">{inr(b.totalAmount)}</dd></div>
+        <div className="flex justify-between py-4"><dt className="text-ink-muted">Total{b.payment === "PAID" ? ", paid online" : ", pay at check-in or online"}</dt><dd className="text-2xl font-semibold text-navy">{inr(b.totalAmount)}</dd></div>
       </dl>
       <PaymentPanel kind="STAY" bookingId={b.id} amount={b.totalAmount} payment={b.payment} open={b.cancellable} onChange={reload} />
       <div className="mt-6" />
-      <div className="rounded-3xl bg-lime-wash p-6 text-left">
+      <div className="rounded-3xl bg-peach-wash p-6 text-left">
         <h2 className="font-semibold">What happens next</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink-soft">
           <li>The property checks your request and confirms it, usually by phone. The status then changes to <strong>CONFIRMED</strong>.</li>

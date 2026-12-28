@@ -63,8 +63,8 @@ export function VehicleEditor({ id, shopId }: { id?: string; shopId?: string }) 
             const V = VEHICLE[t];
             return (
               <button key={t} type="button" role="radio" aria-checked={form.type === t} onClick={() => setType(t)}
-                className={`flex items-center gap-2 rounded-2xl border p-3 text-left text-sm transition ${form.type === t ? "border-moss bg-moss-wash font-semibold" : "border-line bg-white hover:border-moss/50"}`}>
-                <V.icon size={18} className="text-moss" /> {V.label}
+                className={`flex items-center gap-2 rounded-2xl border p-3 text-left text-sm transition ${form.type === t ? "border-navy bg-navy-wash font-semibold" : "border-line bg-white hover:border-navy/50"}`}>
+                <V.icon size={18} className="text-navy" /> {V.label}
               </button>
             );
           })}
@@ -85,7 +85,7 @@ export function VehicleEditor({ id, shopId }: { id?: string; shopId?: string }) 
       {text("includes", "What's included", { maxLength: 255, placeholder: "2 helmets, 120 km/day, fuel not included" })}
       {text("imageUrl", "Photo link (optional)", { type: "url", maxLength: 500, placeholder: "https://..." })}
       <label className="flex items-center gap-3 text-sm">
-        <input type="checkbox" checked={form.licenceRequired} onChange={set("licenceRequired")} className="h-4 w-4 accent-moss" />
+        <input type="checkbox" checked={form.licenceRequired} onChange={set("licenceRequired")} className="h-4 w-4 accent-navy" />
         Renter needs a driving licence (travellers must confirm this before booking)
       </label>
       <div className="flex flex-wrap gap-3">

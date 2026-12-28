@@ -51,7 +51,7 @@ async function login(page, user, pass = 'Demo@1234') {
   await page.waitForURL(/\/rentals\/shops\/\d+\?vehicle=\d+&units=2/);
   check('vehicle preselected', await page.getByRole('radio', { name: /Honda Activa 6G/ }).getAttribute('aria-checked') === 'true');
   await page.getByText('2 days × ₹450').or(page.getByText(/1 day × ₹450|capped/)).first().waitFor().catch(() => {});
-  check('quote shows total for 2', await page.getByText('Rental total').isVisible() && await page.locator('form strong.text-moss').innerText() === '₹900');
+  check('quote shows total for 2', await page.getByText('Rental total').isVisible() && await page.locator('form strong.text-navy').innerText() === '₹900');
   await page.getByRole('link', { name: 'Sign in to book' }).click();
   await page.waitForURL(/\/login/);
   await login(page, 'asha');

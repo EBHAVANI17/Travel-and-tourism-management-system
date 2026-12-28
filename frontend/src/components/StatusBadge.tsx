@@ -3,10 +3,10 @@ import type { BookingStatus } from "@/lib/types";
 
 const styles: Record<string, string> = {
   PENDING: "bg-sun/15 text-[#9A6A12]",
-  CONFIRMED: "bg-moss-wash text-moss",
+  CONFIRMED: "bg-navy-wash text-navy",
   COMPLETED: "bg-[#E6ECF7] text-[#3C5A99]",
   CANCELLED: "bg-danger/10 text-danger",
-  LIVE: "bg-moss-wash text-moss",
+  LIVE: "bg-navy-wash text-navy",
   HIDDEN: "bg-line text-ink-muted",
 };
 

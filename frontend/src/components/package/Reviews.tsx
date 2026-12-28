@@ -60,7 +60,7 @@ export function Reviews({ packageId, initial, count }: { packageId: number; init
         <ul className="mt-5 grid gap-4">
           {reviews.map((r) => (
             <li key={r.id} className="flex gap-4 border-b border-line pb-4 last:border-0">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-moss font-bold text-paper">{r.authorName[0]}</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-navy font-bold text-paper">{r.authorName[0]}</span>
               <div>
                 <p className="flex flex-wrap items-center gap-2"><strong>{r.authorName}</strong><Stars value={r.rating} /></p>
                 <p className="mt-1 text-ink-soft">{r.comment}</p>

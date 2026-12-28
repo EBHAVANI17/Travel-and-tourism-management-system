@@ -42,7 +42,7 @@ export default function RentalPartnerPage() {
 
   return (
     <>
-      <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Rental partner"} title={<>Rental <span className="text-moss">console</span></>}
+      <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Rental partner"} title={<>Rental <em>console</em></>}
         text="Your shops, vehicles and booking requests.">
         <Link href="/rental-partner/shops/new" className="btn-primary"><Plus size={16} /> Add shop</Link>
       </PageHeader>
@@ -58,7 +58,7 @@ export default function RentalPartnerPage() {
               { icon: IndianRupee, label: "Earned (returned rentals)", value: inr(data.stats.earned) },
             ].map((k) => (
               <div key={k.label} className="card p-5">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime"><k.icon size={18} /></span>
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-peach"><k.icon size={18} /></span>
                 <p className="mt-4 text-sm text-ink-muted">{k.label}</p>
                 <p className="text-2xl font-semibold">{k.value}</p>
               </div>
@@ -67,7 +67,7 @@ export default function RentalPartnerPage() {
 
           {data.shops.length === 0 && (
             <div className="card p-10 text-center">
-              <Store className="mx-auto text-moss" size={32} />
+              <Store className="mx-auto text-navy" size={32} />
               <h2 className="mt-3 text-xl font-semibold">Add your first shop</h2>
               <p className="mt-2 text-ink-muted">Put your shop on the map, add your scooters, bikes and cars with prices, and travellers nearby can book them.</p>
               <Link href="/rental-partner/shops/new" className="btn-primary mt-5"><Plus size={16} /> Add shop</Link>
@@ -80,15 +80,15 @@ export default function RentalPartnerPage() {
               {data.bookings.length === 0 ? <p className="card p-8 text-center text-ink-muted">No bookings yet. Travellers near your shops will find you under Rentals.</p> : (
                 <div className="card overflow-x-auto">
                   <table className="w-full min-w-[900px] text-left text-sm">
-                    <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+                    <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted">
                       <tr>{["Ref", "Traveller", "Vehicle", "Pick-up → return", "Total", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                     </thead>
                     <tbody>
                       {data.bookings.map((b) => (
-                        <tr key={b.id} className="border-t border-line align-top hover:bg-cream/50">
+                        <tr key={b.id} className="border-t border-line align-top hover:bg-mist/50">
                           <td className="px-4 py-3 font-medium">{b.reference}</td>
                           <td className="px-4 py-3"><strong>{b.customerName}</strong><br />
-                            <a href={`tel:${b.contactPhone.replace(/\s/g, "")}`} className="text-xs text-moss hover:underline">{b.contactPhone}</a>
+                            <a href={`tel:${b.contactPhone.replace(/\s/g, "")}`} className="text-xs text-navy hover:underline">{b.contactPhone}</a>
                             <span className="text-xs text-ink-muted"> · {b.customerEmail}</span>
                             {b.notes && <><br /><em className="text-xs text-ink-soft">&ldquo;{b.notes}&rdquo;</em></>}</td>
                           <td className="px-4 py-3">{b.model}{b.units > 1 ? ` × ${b.units}` : ""}<br /><span className="text-xs text-ink-muted">{b.shopName}</span></td>
@@ -117,7 +117,7 @@ export default function RentalPartnerPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">{s.name}
-                    {s.verified ? <span className="inline-flex items-center gap-1 rounded-full bg-moss-wash px-2 py-0.5 text-xs font-bold text-moss"><BadgeCheck size={13} /> Verified</span>
+                    {s.verified ? <span className="inline-flex items-center gap-1 rounded-full bg-navy-wash px-2 py-0.5 text-xs font-bold text-navy"><BadgeCheck size={13} /> Verified</span>
                       : <span className="inline-flex items-center gap-1 rounded-full bg-sun/15 px-2 py-0.5 text-xs font-bold text-[#9A6A12]"><ShieldAlert size={13} /> Awaiting verification</span>}
                     {!s.active && <StatusBadge status="HIDDEN" />}
                   </h2>
@@ -130,7 +130,7 @@ export default function RentalPartnerPage() {
                   <Link href={`/rental-partner/shops/${s.id}/vehicles/new`} className="btn-primary px-3 py-1.5 text-sm"><Plus size={14} /> Add vehicle</Link>
                 </div>
               </div>
-              {s.vehicles.length === 0 ? <p className="mt-4 rounded-2xl bg-cream p-4 text-sm text-ink-muted">No vehicles yet. Add one so travellers can book.</p> : (
+              {s.vehicles.length === 0 ? <p className="mt-4 rounded-2xl bg-mist p-4 text-sm text-ink-muted">No vehicles yet. Add one so travellers can book.</p> : (
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full min-w-[720px] text-left text-sm">
                     <thead className="text-xs uppercase tracking-wider text-ink-muted">
@@ -141,7 +141,7 @@ export default function RentalPartnerPage() {
                         const V = VEHICLE[v.type];
                         return (
                           <tr key={v.id} className="border-t border-line">
-                            <td className="px-3 py-2.5"><span className="inline-flex items-center gap-2 font-semibold"><V.icon size={16} className="text-moss" /> {v.model}</span><br /><span className="text-xs text-ink-muted">{V.label} · {v.seats} seats</span></td>
+                            <td className="px-3 py-2.5"><span className="inline-flex items-center gap-2 font-semibold"><V.icon size={16} className="text-navy" /> {v.model}</span><br /><span className="text-xs text-ink-muted">{V.label} · {v.seats} seats</span></td>
                             <td className="px-3 py-2.5">{rates(v)}</td>
                             <td className="px-3 py-2.5">{inr(v.deposit)}</td>
                             <td className="px-3 py-2.5">{v.minHours} h</td>

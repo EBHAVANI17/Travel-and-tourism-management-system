@@ -34,7 +34,7 @@ export function OpsPanel({ ops, reload, onMsg }: { ops: OpsOverview; reload: () 
       <div className="grid gap-3 md:grid-cols-3">
         {setup.map(([icon, label, ok, text]) => (
           <div key={label} className="card flex items-start gap-3 p-5">
-            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ok ? "bg-moss-wash text-moss" : "bg-cream text-[#9A6A12]"}`}>{icon}</span>
+            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ok ? "bg-navy-wash text-navy" : "bg-mist text-[#9A6A12]"}`}>{icon}</span>
             <div><p className="font-semibold">{label}</p><p className="text-sm text-ink-muted">{text}</p></div>
           </div>
         ))}
@@ -59,11 +59,11 @@ export function OpsPanel({ ops, reload, onMsg }: { ops: OpsOverview; reload: () 
           )}
         </div>
         {ops.failedMessages.length === 0
-          ? <p className="flex items-center gap-2 px-5 py-6 text-sm text-ink-muted"><CheckCircle2 size={16} className="text-moss" /> Nothing failed. Every message went out.</p>
+          ? <p className="flex items-center gap-2 px-5 py-6 text-sm text-ink-muted"><CheckCircle2 size={16} className="text-navy" /> Nothing failed. Every message went out.</p>
           : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+                <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted">
                   <tr>{["To", "Message", "Error", "Created", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                 </thead>
                 <tbody>
@@ -88,7 +88,7 @@ export function OpsPanel({ ops, reload, onMsg }: { ops: OpsOverview; reload: () 
           <p className="text-sm text-ink-muted">Refunds are retried every 30 seconds. If you refund one yourself in the Razorpay Dashboard, record it here so the traveller is told.</p>
         </div>
         {ops.refundsWaiting.length === 0
-          ? <p className="flex items-center gap-2 px-5 py-6 text-sm text-ink-muted"><CheckCircle2 size={16} className="text-moss" /> No refunds waiting.</p>
+          ? <p className="flex items-center gap-2 px-5 py-6 text-sm text-ink-muted"><CheckCircle2 size={16} className="text-navy" /> No refunds waiting.</p>
           : ops.refundsWaiting.map((r) => <RefundRow key={r.id} r={r} onDone={(m) => { onMsg(m); reload(); }} />)}
       </div>
     </div>

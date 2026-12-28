@@ -13,7 +13,7 @@ export function LegalPage({ eyebrow, title, intro, sections }: { eyebrow: string
         <nav aria-label="On this page" className="hidden lg:block">
           <div className="sticky top-28 grid gap-1 text-sm">
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink-muted">On this page</p>
-            {sections.map((s, i) => <a key={s.id} href={`#${s.id}`} className="rounded-lg px-2 py-1.5 text-ink-soft hover:bg-paper hover:text-moss">{i + 1}. {s.title}</a>)}
+            {sections.map((s, i) => <a key={s.id} href={`#${s.id}`} className="rounded-lg px-2 py-1.5 text-ink-soft hover:bg-paper hover:text-navy">{i + 1}. {s.title}</a>)}
           </div>
         </nav>
         <article className="legal card max-w-3xl p-6 sm:p-10">
@@ -24,7 +24,7 @@ export function LegalPage({ eyebrow, title, intro, sections }: { eyebrow: string
               {s.body}
             </section>
           ))}
-          <section className="mt-10 rounded-2xl bg-cream p-5 text-sm">
+          <section className="mt-10 rounded-2xl bg-mist p-5 text-sm">
             <p className="font-semibold">Questions?</p>
             <p className="mt-1 text-ink-soft">
               Write to <a href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a> or use our <Link href="/contact">contact page</Link>. {SITE.legalName}, {SITE.address}.

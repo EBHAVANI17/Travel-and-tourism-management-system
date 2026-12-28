@@ -61,6 +61,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 - Privacy policy, terms, cancellation and refund policy, and a contact page with a grievance officer (written for India's DPDP Act 2023; have a lawyer review them)
 - **Your account**: download all your data as JSON, sign out of every other device, or delete your account (bookings stay for partners' records, without your name, phone or email)
+- Save trips and stays with the heart; the list stays on the device and needs no account
 - Installable as an app (PWA) with an offline page; sitemap, share cards and search-friendly pages
 
 ## Architecture
@@ -75,7 +76,7 @@ The web server proxies `/api` to the backend, so the browser sees one site. That
 
 | Layer | Tech |
 |---|---|
-| Web | Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, lucide icons, Manrope |
+| Web | Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, lucide icons, Inter and DM Serif Display |
 | API | Java 21, Spring Boot 3.3 (Web, Security, Data JPA, Validation, Actuator), jjwt |
 | Data | PostgreSQL 16, Flyway (schema and Bengaluru places in `db/migration`, optional demo data in `db/demo`) |
 | Maps | Leaflet with any XYZ tile server; directions via Google Maps links |

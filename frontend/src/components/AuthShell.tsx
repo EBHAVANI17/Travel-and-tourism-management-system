@@ -4,7 +4,7 @@ import { img } from "@/lib/format";
 export function AuthShell({ image, quote, by, children }: { image: string; quote: string; by: string; children: React.ReactNode }) {
   return (
     <section className="px-3 pt-[88px] sm:px-5">
-      <div className="grid min-h-[calc(100vh-110px)] overflow-hidden rounded-[2.5rem] bg-paper lg:grid-cols-2">
+      <div className="grid min-h-[calc(100vh-110px)] overflow-hidden rounded-4xl bg-paper lg:grid-cols-2">
         <div className="relative hidden lg:block" aria-hidden>
           <Image src={img(image, 1400)} alt="" fill priority sizes="50vw" className="animate-zoom object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />

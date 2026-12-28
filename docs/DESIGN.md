@@ -1,78 +1,84 @@
-# Travvy — Design System
+# Travvy design system
 
-The live source of truth is `frontend/tailwind.config.ts` (tokens) and `frontend/src/app/globals.css` (components).
-This page lists the tokens and the page anatomy so the design can be rebuilt as a Figma file (colour and text styles, components, frames).
+The live source of truth is `frontend/tailwind.config.ts` (tokens) and `frontend/src/app/globals.css` (components). This page lists them so the design can be rebuilt as a Figma file.
 
-The look follows the client's reference: an airy off-white canvas, olive greens, a lime highlight, big rounded photo panels, floating glass cards and stat boxes.
+The look combines five references chosen by the client: a sunset hero, serif headings and a search pill; a navy base with package cards; an orange accent with an overlapping photo collage; tall ovals and moving reviews; and calm tinted panels. The feeling to aim for: warm, elegant, effortless.
 
-## 1. Colour styles
+## 1. Colour
 
 | Token | Hex | Use |
 |---|---|---|
-| cream | `#F3F2EC` | Page background |
-| paper | `#FBFAF6` | Panels, cards |
-| line | `#E6E4DA` | Borders, dividers |
-| ink | `#1C2A20` | Headings, body text |
-| ink-soft | `#4A5547` | Secondary text |
-| ink-muted | `#727C6E` | Captions, helper text |
-| moss | `#4E6B35` | Primary buttons, accent words, links |
-| moss-dark | `#3B5428` | Testimonials band, button hover |
-| moss-light | `#9CC36A` | Logo hill, decoration |
-| moss-wash | `#EEF3E4` | Icon tiles, eyebrow pills |
-| lime | `#D7EC7A` | Main call-to-action, contact card, "Coming soon" |
-| lime-wash | `#F2F8D5` | Tips and "what happens next" boxes |
-| sun | `#F0B44C` | Star ratings |
-| danger | `#C2453B` | Errors, cancel |
+| `cream` | `#FBF8F9` | Page background |
+| `paper` | `#FFFFFF` | Cards; text on navy |
+| `mist` | `#F2F6F9` | Quiet fills inside white cards |
+| `line` | `#E7EDF3` | Borders, dividers |
+| `ink` / `navy` | `#03233A` | Headings, main buttons, footer |
+| `navy-dark` | `#031929` | Hover on navy, photo gradients |
+| `ink-soft` | `#4A5663` | Body text |
+| `ink-muted` | `#5F6B78` | Captions, helper text |
+| `navy-wash` | `#EAF6FA` | Pale sky panels, icon tiles |
+| `peach` / `peach-wash` | `#F8D6C8` / `#FDF1EB` | Warm panels, tips |
+| `orange` | `#FC7515` | **Only** the search button, active filters and tabs, the Drag badge, and highlights on navy |
+| `sun` | `#F5A623` | Star ratings |
+| `danger` | `#C2453B` | Errors, cancel |
+
+Text on orange is always navy: white on this orange is too hard to read.
 
 ## 2. Type
 
-Font: **Manrope** (400–700).
+**DM Serif Display** for H1 and H2 (one weight, italics for the emphasised phrase), **Inter** for everything else.
 
-| Style | Size / line | Weight |
+| Style | Desktop | Phone |
 |---|---|---|
-| Display (hero) | 70 / 1.04, 48 on mobile | 600 |
-| H2 section | 48 / 1.1, 36 on mobile | 600 |
-| H3 card | 18–20 / 1.3 | 600 |
-| Body large | 18 / 1.6 | 400 |
-| Body | 15–16 / 1.6 | 400 |
-| Eyebrow | 11, letter-spacing 0.18em, uppercase | 600 |
+| Home H1 | 72 / 1.06 | 40 |
+| Page H1 | 56 / 1.08 | 40 |
+| H2 | 44 / 1.12 | 30 |
+| Card title | 20 semibold | 20 |
+| Body | 16, large 18 | 16, large 18 |
+| Label | 13 | 13 |
 
-## 3. Shape, depth, spacing
+## 3. Shape and space
 
-- Radius: panels 40px, image cards 24px, cards 24px, inputs 16px, buttons and chips fully round
-- Shadows: `soft` (resting cards), `lift` (floating cards, booking card)
-- Section panels are inset 12–20px from the window edge so the cream background frames them
-- 8px spacing grid; container max 1240px
+- Cards 20px radius, large panels 32px, buttons, chips and search fully round, nearby cards full ovals
+- Shadows: `soft` for resting cards, `lift` (0 12px 32px navy 12%) for the search pill and hover
+- Container 1240px, 104px between home page sections (64px on phones), 20px side margins on phones
+- Icons: Lucide outlines, 1.5 to 1.7px. Tap targets are at least 44px.
 
 ## 4. Components
 
-`btn-primary` (moss) · `btn-lime` · `btn-ghost` (outlined) · `btn-danger` · `chip` / `chip-active` · `eyebrow` pill · `input` / `field` · `card` · status badge (pending, confirmed, completed, cancelled, live, hidden) · star rating · package card (photo zoom, style chip, rating pill, lime arrow) · floating mini trip card (glass) · stat box · tall image pillar card · page header panel · alert.
+`btn-primary` (navy), `btn-orange` (search only), `btn-soft` (sky), `btn-ghost`, `btn-danger`, `chip`, `eyebrow`, `input` / `field`, `card`, `PackageCard`, `SaveButton`, `SearchPill`, `PageHeader` (band with an optional photo fading in from the right), `VehicleArt` (our own drawings, one per vehicle type), `StatusBadge`, `Stars`.
 
 ## 5. Motion
 
 | Motion | Where | Spec |
 |---|---|---|
-| Fade-up reveal | every section | 0.7s, ease (0.2, 0.7, 0.2, 1), 28px rise, staggered 80–120ms |
-| Slow zoom | hero and page photos | 1.0 → 1.08 over 24s, alternate |
-| Bob | floating trip cards | 10px up and down, 6s, offset per card |
-| Count-up | stat boxes | counts to the live number when visible |
-| Marquee | destination strip | 40s loop, edge fade mask |
-| Image zoom | card hover | scale 1.1, 0.7s |
-| Draw | booking confirmation tick | stroke draws in 0.8s |
+| Headline lines rise, search pill floats up | Home, on load | done within 900 ms |
+| Parallax | Hero photo and collage | each at its own speed |
+| Fade up | Sections and page headers | 28px, once |
+| Lift, photo zoom, arrow nudge | Card hover | 6px, 105%, 300 to 500 ms |
+| Drag, swipe, buttons, arrow keys | Nearby ovals | native scrolling |
+| Drift | Review rows, opposite directions | stops on hover, on focus and with the Pause button |
 
-All motion is turned off when the device asks for reduced motion.
+With reduced motion on, parallax, drifting and reveals are off and the content is simply there.
 
-## 6. Landing page anatomy (desktop 1440)
+## 6. Home page
 
-1. **Nav**: logo · Packages, Travel guide, How it works, For partners · Sign in · lime "Start planning" pill. Turns frosted on scroll.
-2. **Hero panel**: eyebrow · "Explore India, *Travel* Smarter." · subtitle · search pill with a moss button · style chips · 4 stat boxes (live numbers) · Kerala photo faded in from the right · 3 floating glass trip cards · round "Explore all trips" button.
-3. **Mission panel**: heading with an accent word · two buttons · 3 tall image cards (Plan & Book, Explore Nearby, Get Around) with icon discs and "Coming soon" lime tags.
-4. **Destination marquee**.
-5. **Trending trips panel**: scrollable trip cards with arrow controls · "Real trips. Real people." block · lime "Need help planning?" form.
-6. **How it works**: 4 numbered step cards.
-7. **The Travvy promise**: 6 icon cards.
-8. **Traveller stories**: moss-dark band with review cards.
-9. **For partners**: agencies (Live), hotels and rentals (Coming soon).
-10. **FAQ** accordion · **Footer**.
+1. **Navbar**: transparent, turning white on scroll. Packages, Nearby, Stays, Rentals; saved, sign in, "Plan a trip".
+2. **Hero and search**: sunset beach, two-line headline, three overlapping photos. The search pill has four tabs, and each one carries its place, dates and group size into that page. On phones it is one field that opens a full-screen form.
+3. **Benefits**: four, split by thin lines.
+4. **Featured packages**: style filters and three cards.
+5. **Explore nearby**: sky panel, "Use my location", and ovals with live distances and travel times from Sandal Soap Factory.
+6. **Stays**: one large card and up to four more.
+7. **Rentals**: All, Scooters, Bikes, Cars; four cards.
+8. **Reviews**: two drifting rows once there are six reviews, a plain row before that.
+9. **Partners**, then **FAQ** with the planning form.
+10. **Footer**: navy with a curved top edge.
+
+## 7. Photos and honesty
+
+- The site's own photos are from Unsplash and listed in `frontend/src/lib/photos.ts`.
+- Places without a photo show one of the same *kind* of place, and the page says so.
+- Reviews show the photo of the trip, never a stock portrait. Demo reviews are marked "(sample)" and exist only in the demo profile.
+- Left out of the client's brief because nothing stands behind them yet: currency switcher, newsletter sign-up, social links and guest ratings for stays (star class is shown instead).
 
 Screenshots: `docs/screenshots/`.

@@ -68,7 +68,7 @@ const day = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
   // review
   await page.goto(B + '/packages/2', { waitUntil: 'networkidle' });
   await page.getByText('How was your trip?').waitFor();
-  await page.getByLabel('5 stars').click();
+  await page.getByRole('radio', { name: '5 stars' }).click();
   await page.getByPlaceholder('What did you love?').fill('Wonderful houseboat stay and very kind guide.');
   await page.getByRole('button', { name: 'Post review' }).click();
   await page.getByText('Thank you for sharing').waitFor();

@@ -9,7 +9,8 @@ let ok = true;
 const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); ok = ok && !!c; };
 const iso = (d) => d.toISOString().slice(0, 10);
 const day = (n) => { const d = new Date(Date.now() + 330 * 60000); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
-const OFF = 40 + Math.floor(Math.random() * 200);
+// a random day, so reruns on the same database find free rooms; rentals can be booked at most 6 months ahead
+const OFF = Number(process.env.E2E_DAY_OFFSET) || 40 + Math.floor(Math.random() * 130);
 
 async function login(page, user) {
   await page.goto(B + '/login');
@@ -66,7 +67,8 @@ async function payInDialog(page, amount) {
   await art.getByText('Refunding').waitFor();
   check('trips: refunding after cancel', true);
   await page.goto(B + `/stays/bookings/${stay.id}`, { waitUntil: 'networkidle' });
-  check('booking: refund on its way', await page.getByText('Refund on its way').isVisible());
+  // the refund worker runs every 30 s, so it may already have sent the refund
+  check('booking: refund on its way (or already sent)', await page.getByText(/Refund on its way|Refunded: ₹5,600/).first().isVisible());
   let refunded = false;
   for (let i = 0; i < 12 && !refunded; i++) { await page.waitForTimeout(5000); refunded = (await get(page, `/stays/bookings/${stay.id}`)).payment === 'REFUNDED'; }
   check('refund worker sent the refund', refunded);

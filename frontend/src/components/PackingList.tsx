@@ -22,8 +22,8 @@ export function PackingList() {
           const on = done.includes(i);
           return (
             <button key={i} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(i)}
-              className={clsx("flex items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition", on ? "border-moss/30 bg-moss-wash text-ink-muted line-through" : "border-line bg-paper hover:border-moss/40")}>
-              <span className={clsx("grid h-5 w-5 shrink-0 place-items-center rounded-md border", on ? "border-moss bg-moss text-paper" : "border-line")}>{on && <Check size={13} />}</span>{i}
+              className={clsx("flex items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition", on ? "border-navy/30 bg-navy-wash text-ink-muted line-through" : "border-line bg-paper hover:border-navy/40")}>
+              <span className={clsx("grid h-5 w-5 shrink-0 place-items-center rounded-md border", on ? "border-navy bg-navy text-paper" : "border-line")}>{on && <Check size={13} />}</span>{i}
             </button>
           );
         })}

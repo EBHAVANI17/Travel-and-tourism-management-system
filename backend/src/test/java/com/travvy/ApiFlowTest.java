@@ -77,6 +77,13 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.featured", hasSize(5)))
                 .andExpect(jsonPath("$.stats.packages").value(5))
                 .andExpect(jsonPath("$.testimonials[0].authorName").value("Asha Traveller"));
+
+        // search by travel date and group size: every demo trip runs next week, none in 2001, none takes 500 people
+        String nextWeek = java.time.LocalDate.now().plusDays(7).toString();
+        mvc.perform(get("/api/packages").param("date", nextWeek).param("people", "2")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(5));
+        mvc.perform(get("/api/packages").param("date", "2001-01-01")).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/packages").param("people", "500")).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/packages").param("date", "not-a-date")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/packages").param("category", "Heritage"))
                 .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].name").value("Royal Rajasthan Circuit"));
         mvc.perform(get("/api/packages").param("maxPrice", "10000"))
@@ -140,7 +147,7 @@ class ApiFlowTest {
                 .andExpect(status().isCreated());
         mvc.perform(jsonPost("/api/packages/2/reviews", asha, "{\"rating\":5,\"comment\":\"Second review attempt here.\"}"))
                 .andExpect(status().isConflict());
-        mvc.perform(get("/api/packages/2")).andExpect(jsonPath("$.ratingAvg").value(4.0)).andExpect(jsonPath("$.ratingCount").value(1));
+        mvc.perform(get("/api/packages/2")).andExpect(jsonPath("$.ratingAvg").value(4.33)).andExpect(jsonPath("$.ratingCount").value(3));
 
         // another traveller cannot see or cancel it, and cannot review without booking
         Cookie ravi = login("ravi", "Secret123");

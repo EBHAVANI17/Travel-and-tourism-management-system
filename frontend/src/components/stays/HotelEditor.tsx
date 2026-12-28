@@ -68,7 +68,7 @@ export function HotelEditor({ id }: { id?: string }) {
             const K = KIND[k];
             return (
               <label key={k} className={clsx("flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold transition",
-                form.kind === k ? "border-moss bg-moss-wash text-moss" : "border-line bg-white hover:border-moss/40")}>
+                form.kind === k ? "border-navy bg-navy-wash text-navy" : "border-line bg-white hover:border-navy/40")}>
                 <input type="radio" name="kind" value={k} checked={form.kind === k} onChange={() => setForm({ ...form, kind: k })} className="sr-only" />
                 <K.icon size={16} /> {K.label}
               </label>

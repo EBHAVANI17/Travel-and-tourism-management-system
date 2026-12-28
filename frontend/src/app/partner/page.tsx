@@ -37,7 +37,7 @@ export default function PartnerPage() {
 
   return (
     <>
-      <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Partner"} title={<>Partner <span className="text-moss">console</span></>}>
+      <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Partner"} title={<>Partner <em>console</em></>}>
         <Link href="/partner/packages/new" className="btn-primary"><Plus size={16} /> New package</Link>
       </PageHeader>
       <section className="container mt-8 grid gap-8">
@@ -52,7 +52,7 @@ export default function PartnerPage() {
               { icon: Package, label: "Packages", value: data.packages.length },
             ].map((k) => (
               <div key={k.label} className="card p-5">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime"><k.icon size={18} /></span>
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-peach"><k.icon size={18} /></span>
                 <p className="mt-4 text-sm text-ink-muted">{k.label}</p>
                 <p className="text-2xl font-semibold">{k.value}</p>
               </div>
@@ -64,12 +64,12 @@ export default function PartnerPage() {
             {data.bookings.length === 0 ? <p className="card p-8 text-center text-ink-muted">No bookings yet. Share your package links to get started.</p> : (
               <div className="card overflow-x-auto">
                 <table className="w-full min-w-[860px] text-left text-sm">
-                  <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+                  <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted">
                     <tr>{["Ref", "Traveller", "Package", "Date", "Pax", "Total", "Status", "Update"].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {data.bookings.map((b) => (
-                      <tr key={b.id} className="border-t border-line align-top hover:bg-cream/50">
+                      <tr key={b.id} className="border-t border-line align-top hover:bg-mist/50">
                         <td className="px-4 py-3 font-medium">{b.reference}</td>
                         <td className="px-4 py-3"><strong>{b.customerName}</strong><br /><span className="text-xs text-ink-muted">{b.customerEmail} · {b.contactPhone}</span>
                           {b.specialRequests && <><br /><em className="text-xs text-ink-soft">&ldquo;{b.specialRequests}&rdquo;</em></>}</td>
@@ -95,13 +95,13 @@ export default function PartnerPage() {
             <h2 className="mb-3 text-xl font-semibold">Packages</h2>
             <div className="card overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-cream text-xs uppercase tracking-wider text-ink-muted">
+                <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted">
                   <tr>{["Package", "Category", "Price", "Days", "Rating", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {data.packages.map((p) => (
-                    <tr key={p.id} className="border-t border-line hover:bg-cream/50">
-                      <td className="px-4 py-3"><Link href={`/packages/${p.id}`} className="font-semibold hover:text-moss">{p.name}</Link><br /><span className="text-xs text-ink-muted">{p.location}</span></td>
+                    <tr key={p.id} className="border-t border-line hover:bg-mist/50">
+                      <td className="px-4 py-3"><Link href={`/packages/${p.id}`} className="font-semibold hover:text-navy">{p.name}</Link><br /><span className="text-xs text-ink-muted">{p.location}</span></td>
                       <td className="px-4 py-3">{p.category}</td>
                       <td className="px-4 py-3">{inr(p.price)}</td>
                       <td className="px-4 py-3">{p.durationDays}</td>

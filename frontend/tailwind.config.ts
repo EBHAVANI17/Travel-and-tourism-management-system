@@ -6,20 +6,26 @@ const config: Config = {
     container: { center: true, padding: "1.25rem", screens: { "2xl": "1240px" } },
     extend: {
       colors: {
-        cream: "#F3F2EC",
-        paper: "#FBFAF6",
-        line: "#E6E4DA",
-        ink: { DEFAULT: "#1C2A20", soft: "#4A5547", muted: "#727C6E" },
-        moss: { DEFAULT: "#4E6B35", dark: "#3B5428", light: "#9CC36A", wash: "#EEF3E4" },
-        lime: { DEFAULT: "#D7EC7A", dark: "#C4DC5A", wash: "#F2F8D5" },
-        sun: "#F0B44C",
+        cream: "#FBF8F9", // page
+        paper: "#FFFFFF", // cards, and text on navy
+        mist: "#F2F6F9", // quiet fills inside white cards
+        line: "#E7EDF3",
+        ink: { DEFAULT: "#03233A", soft: "#4A5663", muted: "#5F6B78" },
+        navy: { DEFAULT: "#03233A", dark: "#031929", light: "#78C6F3", wash: "#EAF6FA" },
+        // orange: search button, prices on dark areas and active states only; always navy text on top of it
+        orange: { DEFAULT: "#FC7515", dark: "#E9660A" },
+        peach: { DEFAULT: "#F8D6C8", dark: "#F3C3B0", wash: "#FDF1EB" },
+        sun: "#F5A623",
         danger: "#C2453B",
       },
-      fontFamily: { sans: ["var(--font-sans)", "system-ui", "sans-serif"] },
-      borderRadius: { "4xl": "2rem" },
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
+      },
+      borderRadius: { "3xl": "1.25rem", "4xl": "2rem" },
       boxShadow: {
-        soft: "0 1px 2px rgba(28,42,32,.04), 0 8px 24px rgba(28,42,32,.06)",
-        lift: "0 24px 60px -12px rgba(28,42,32,.25)",
+        soft: "0 1px 2px rgba(3,35,58,.04), 0 6px 20px rgba(3,35,58,.05)",
+        lift: "0 12px 32px rgba(3,35,58,.12)",
       },
       keyframes: {
         bob: { "0%,100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-10px)" } },
@@ -28,7 +34,8 @@ const config: Config = {
       },
       animation: {
         bob: "bob 6s ease-in-out infinite",
-        marquee: "marquee 40s linear infinite",
+        marquee: "marquee 60s linear infinite",
+        "marquee-back": "marquee 70s linear infinite reverse",
         zoom: "zoom 24s ease-in-out infinite alternate",
       },
     },

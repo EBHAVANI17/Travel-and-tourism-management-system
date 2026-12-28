@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   return p ? { title: p.name, description: p.summary } : { title: "Trip not found" };
 }
 
-export default async function PackagePage({ params }: { params: { id: string } }) {
+export default async function PackagePage({ params, searchParams }: { params: { id: string }; searchParams: { date?: string; people?: string } }) {
   const p = await getPkg(params.id);
   if (!p) notFound();
   const facts = [
@@ -33,12 +33,12 @@ export default async function PackagePage({ params }: { params: { id: string } }
   return (
     <>
       <section className="px-3 pt-[88px] sm:px-5">
-        <div className="relative flex min-h-[68vh] items-end overflow-hidden rounded-[2.5rem]">
+        <div className="relative flex min-h-[68vh] items-end overflow-hidden rounded-4xl">
           <Image src={img(p.imageUrl, 2000)} alt="" fill priority sizes="100vw" className="animate-zoom object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-ink/10" />
           <Reveal className="relative w-full px-6 pb-12 pt-32 text-paper sm:px-10 lg:px-14">
             <Link href="/packages" className="inline-flex items-center gap-1.5 text-sm text-paper/80 hover:text-paper"><ArrowLeft size={15} /> All packages</Link>
-            <p className="mt-5"><span className="rounded-full bg-lime px-3 py-1 text-xs font-bold text-ink">{p.category}</span></p>
+            <p className="mt-5"><span className="rounded-full bg-peach px-3 py-1 text-xs font-bold text-ink">{p.category}</span></p>
             <h1 className="mt-4 max-w-3xl text-4xl font-semibold sm:text-6xl">{p.name}</h1>
             <p className="mt-3 max-w-2xl text-lg text-paper/85">{p.summary}</p>
             <ul className="mt-6 flex flex-wrap gap-2">
@@ -51,7 +51,7 @@ export default async function PackagePage({ params }: { params: { id: string } }
       <section className="container mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0">
           {!p.active && <p className="mb-6 rounded-2xl bg-sun/15 px-4 py-3 text-sm">This package is hidden from travellers.</p>}
-          <nav className="sticky top-[68px] z-10 -mx-1 mb-4 flex gap-1 overflow-x-auto border-b border-line bg-cream/90 py-3 backdrop-blur" aria-label="Trip sections">
+          <nav className="sticky top-[68px] z-10 -mx-1 mb-4 flex gap-1 overflow-x-auto border-b border-line bg-mist/90 py-3 backdrop-blur" aria-label="Trip sections">
             {[["overview", "Overview"], ["itinerary", "Itinerary"], ["included", "What's included"], ["tips", "Tips"], ["reviews", "Reviews"]].map(([id, l]) => (
               <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-4 py-2 text-sm text-ink-soft hover:bg-paper hover:text-ink">{l}</a>
             ))}
@@ -65,13 +65,13 @@ export default async function PackagePage({ params }: { params: { id: string } }
 
           {p.itinerary.length > 0 && <Reveal><article id="itinerary" className="border-t border-line py-8">
             <h2 className="text-2xl font-semibold">Day-by-day itinerary</h2>
-            <ol className="relative mt-6 grid gap-5 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:border-l-2 before:border-dashed before:border-moss/30">
+            <ol className="relative mt-6 grid gap-5 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:border-l-2 before:border-dashed before:border-navy/30">
               {p.itinerary.map((line, i) => {
                 const [day, ...rest] = line.split(":");
                 return (
                   <li key={i} className="relative flex gap-4">
-                    <span className="z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-moss text-xs font-bold text-paper">{i + 1}</span>
-                    <div className="card flex-1 px-5 py-3.5">{rest.length ? <><strong className="text-sm text-moss">{day}</strong><p className="text-ink-soft">{rest.join(":").trim()}</p></> : <p>{line}</p>}</div>
+                    <span className="z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-paper">{i + 1}</span>
+                    <div className="card flex-1 px-5 py-3.5">{rest.length ? <><strong className="text-sm text-navy">{day}</strong><p className="text-ink-soft">{rest.join(":").trim()}</p></> : <p>{line}</p>}</div>
                   </li>
                 );
               })}
@@ -81,7 +81,7 @@ export default async function PackagePage({ params }: { params: { id: string } }
           <Reveal><article id="included" className="grid gap-8 border-t border-line py-8 sm:grid-cols-2">
             <div>
               <h2 className="text-2xl font-semibold">What&rsquo;s included</h2>
-              <ul className="mt-4 grid gap-2.5">{p.inclusions.map((x) => <li key={x} className="flex gap-2.5"><Check size={18} className="mt-0.5 shrink-0 rounded-full bg-moss-wash p-0.5 text-moss" />{x}</li>)}</ul>
+              <ul className="mt-4 grid gap-2.5">{p.inclusions.map((x) => <li key={x} className="flex gap-2.5"><Check size={18} className="mt-0.5 shrink-0 rounded-full bg-navy-wash p-0.5 text-navy" />{x}</li>)}</ul>
             </div>
             <div>
               <h2 className="text-2xl font-semibold">Not included</h2>
@@ -89,16 +89,16 @@ export default async function PackagePage({ params }: { params: { id: string } }
             </div>
           </article></Reveal>
 
-          {p.travelTips.length > 0 && <Reveal><article id="tips" className="my-4 rounded-3xl bg-lime-wash p-7">
-            <h2 className="flex items-center gap-2 text-2xl font-semibold"><Lightbulb size={22} className="text-moss" /> Travel tips from locals</h2>
+          {p.travelTips.length > 0 && <Reveal><article id="tips" className="my-4 rounded-3xl bg-peach-wash p-7">
+            <h2 className="flex items-center gap-2 text-2xl font-semibold"><Lightbulb size={22} className="text-navy" /> Travel tips from locals</h2>
             <ul className="mt-4 grid gap-2 text-ink-soft">{p.travelTips.map((t) => <li key={t}>• {t}</li>)}</ul>
-            <Link href="/guide" className="mt-4 inline-block text-sm font-semibold text-moss hover:underline">Read the full traveller guide →</Link>
+            <Link href="/guide" className="mt-4 inline-block text-sm font-semibold text-navy hover:underline">Read the full traveller guide →</Link>
           </article></Reveal>}
 
           <Reviews packageId={p.id} initial={p.reviews} count={p.ratingCount} />
         </div>
 
-        <aside><div className="sticky top-24"><BookingCard p={p} /></div></aside>
+        <aside><div className="sticky top-24"><BookingCard p={p} date={String(searchParams.date ?? "")} people={Number(searchParams.people)} /></div></aside>
       </section>
     </>
   );

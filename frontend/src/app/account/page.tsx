@@ -64,7 +64,7 @@ export default function AccountPage() {
   const traveller = me.role === "TRAVELER";
   return (
     <>
-      <PageHeader eyebrow="Your account" title={<>Hello, <span className="text-moss">{me.fullName.split(" ")[0]}</span></>} text="Your details, your data and your sessions." />
+      <PageHeader eyebrow="Your account" title={<>Hello, <em>{me.fullName.split(" ")[0]}</em></>} text="Your details, your data and your sessions." />
       <section className="container mt-8 grid max-w-3xl gap-5">
         <Alert kind="success">{msg.ok}</Alert>
         <Alert>{msg.err}</Alert>
@@ -79,7 +79,7 @@ export default function AccountPage() {
         </div>
 
         <div className="card flex flex-wrap items-center gap-4 p-6">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-lime-wash text-moss"><Download size={20} /></span>
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-peach-wash text-navy"><Download size={20} /></span>
           <div className="min-w-0 flex-1 basis-60">
             <h2 className="font-semibold">Download your data</h2>
             <p className="text-sm text-ink-muted">Your profile, bookings, payments, reviews and the messages we&rsquo;ve sent you, in one file.</p>
@@ -88,7 +88,7 @@ export default function AccountPage() {
         </div>
 
         <div className="card flex flex-wrap items-center gap-4 p-6">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-lime-wash text-moss"><LogOut size={20} /></span>
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-peach-wash text-navy"><LogOut size={20} /></span>
           <div className="min-w-0 flex-1 basis-60">
             <h2 className="font-semibold">Sign out on all other devices</h2>
             <p className="text-sm text-ink-muted">Use this if you signed in on a shared or lost device.</p>
@@ -108,7 +108,7 @@ export default function AccountPage() {
                 </p>
               ) : (
                 <p className="mt-1 text-sm text-ink-muted">
-                  Business and admin accounts have listings and bookings attached, so our team closes them. <Link href="/contact" className="font-semibold text-moss">Write to us</Link> and we&rsquo;ll take care of it.
+                  Business and admin accounts have listings and bookings attached, so our team closes them. <Link href="/contact" className="font-semibold text-navy">Write to us</Link> and we&rsquo;ll take care of it.
                 </p>
               )}
             </div>
@@ -125,7 +125,7 @@ export default function AccountPage() {
             ))}
         </div>
 
-        <p className="flex items-center gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="text-moss" /> How we use your data: <Link href="/privacy" className="font-semibold text-moss">Privacy policy</Link></p>
+        <p className="flex items-center gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="text-navy" /> How we use your data: <Link href="/privacy" className="font-semibold text-navy">Privacy policy</Link></p>
       </section>
     </>
   );

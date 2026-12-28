@@ -1,31 +1,45 @@
 import Link from "next/link";
+import { SITE } from "@/lib/site";
 import { Logo } from "./Logo";
 
+const PRIVATE = ["/trips", "/account", "/partner"];
+const cols = [
+  { title: "Explore", links: [["All packages", "/packages"], ["Explore nearby", "/explore"], ["Hotels & homestays", "/stays"], ["Scooters, bikes & cars", "/rentals"], ["Traveller guide", "/guide"], ["Saved", "/saved"]] },
+  { title: "Partners", links: [["List your agency", "/register?type=agency"], ["List your hotel or homestay", "/register?type=hotel"], ["List your rental shop", "/register?type=rental"], ["Partner console", "/partner"]] },
+  { title: "Support", links: [["My trips", "/trips"], ["Your account", "/account"], ["FAQs", "/#faq"], ["Cancellations & refunds", "/refunds"]] },
+];
+
 export function Footer() {
-  const cols = [
-    { title: "Travel", links: [["All packages", "/packages"], ["Explore nearby", "/explore"], ["Hotels & homestays", "/stays"], ["Rent a scooter or car", "/rentals"], ["Beach escapes", "/packages?category=Beach"], ["Heritage tours", "/packages?category=Heritage"], ["Traveller guide", "/guide"]] },
-    { title: "Partners", links: [["List your agency", "/register?type=agency"], ["List your rental shop", "/register?type=rental"], ["List your hotel or homestay", "/register?type=hotel"], ["Partner console", "/partner"], ["Talk to us", "/contact"]] },
-    { title: "Support", links: [["My trips", "/trips"], ["Your account", "/account"], ["FAQs", "/#faq"], ["Contact us", "/contact"], ["Cancellations & refunds", "/refunds"], ["Privacy", "/privacy"], ["Terms", "/terms"]] },
-  ];
+  const link = "inline-flex min-h-8 items-center text-paper/75 underline-offset-4 hover:text-paper hover:underline";
   return (
-    <footer className="mt-24 border-t border-line bg-paper">
-      <div className="container grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
-          <Logo />
-          <p className="mt-4 max-w-xs text-sm text-ink-muted">Verified trips, honest prices and real people on call, from the first idea to the ride home.</p>
-        </div>
-        {cols.map((c) => (
-          <div key={c.title}>
-            <h4 className="mb-3 text-sm font-semibold">{c.title}</h4>
-            <ul className="grid gap-2 text-sm text-ink-muted">
-              {c.links.map(([label, href]) => <li key={href}><Link href={href} prefetch={href.startsWith("/trips") || href.startsWith("/account") || href.startsWith("/partner") || href.startsWith("/rental-partner") || href.startsWith("/hotel-partner") ? false : undefined} className="hover:text-moss">{label}</Link></li>)}
+    <footer className="mt-24 overflow-hidden text-paper lg:mt-32">
+      <div className="h-10 rounded-t-[50%] bg-navy sm:h-16 lg:h-20" aria-hidden />
+      <div className="-mt-px bg-navy">
+        <div className="container grid grid-cols-2 gap-x-6 gap-y-10 pb-12 pt-6 text-sm lg:grid-cols-[1.5fr_1fr_1.1fr_1fr_1fr]">
+          <div className="col-span-2 lg:col-span-1">
+            <Logo light />
+            <p className="mt-4 max-w-xs text-paper/75">Trips, stays and rides from local partners across India, with the full price up front.</p>
+          </div>
+          {cols.map((c) => (
+            <div key={c.title}>
+              <h3 className="mb-2 font-semibold">{c.title}</h3>
+              <ul>{c.links.map(([label, href]) => <li key={href}><Link href={href} prefetch={PRIVATE.some((p) => href.startsWith(p)) ? false : undefined} className={link}>{label}</Link></li>)}</ul>
+            </div>
+          ))}
+          <div className="col-span-2 sm:col-span-1">
+            <h3 className="mb-2 font-semibold">Contact</h3>
+            <ul>
+              <li><Link href="/contact" className={link}>Contact us</Link></li>
+              {SITE.supportEmail && <li><a href={`mailto:${SITE.supportEmail}`} className={`${link} break-all`}>{SITE.supportEmail}</a></li>}
+              {SITE.supportPhone && <li><a href={`tel:${SITE.supportPhone.replace(/\s/g, "")}`} className={link}>{SITE.supportPhone}</a></li>}
             </ul>
           </div>
-        ))}
-      </div>
-      <div className="container flex flex-wrap justify-between gap-3 border-t border-line py-6 text-xs text-ink-muted">
-        <span>© {new Date().getFullYear()} Travvy. All rights reserved.</span>
-        <span>Made for travellers across India</span>
+        </div>
+        <div className="container flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-paper/15 py-6 text-[13px] text-paper/75">
+          <span>© {new Date().getFullYear()} Travvy</span>
+          <span>Pay by UPI, card, netbanking or at the counter</span>
+          <span className="flex gap-5"><Link href="/privacy" className={link}>Privacy</Link><Link href="/terms" className={link}>Terms</Link></span>
+        </div>
       </div>
     </footer>
   );

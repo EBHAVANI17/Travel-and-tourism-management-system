@@ -21,7 +21,7 @@ export function DatesPicker({ value, onChange }: { value: StayDates; onChange: (
           onChange={(e) => e.target.value && onChange({ ...value, checkOut: e.target.value })} />
       </label>
       <p className="flex basis-full items-center gap-1.5 text-sm text-ink-muted sm:basis-auto sm:pb-3" aria-live="polite">
-        <Moon size={15} className="text-moss" />
+        <Moon size={15} className="text-navy" />
         {n > 0 ? `${n} night${n === 1 ? "" : "s"}` : <span className="text-danger">Check-out must be after check-in</span>}
       </p>
     </div>
