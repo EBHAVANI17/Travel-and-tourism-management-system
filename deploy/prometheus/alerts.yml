@@ -1,0 +1,61 @@
+groups:
+  - name: travvy
+    rules:
+      - alert: ApiDown
+        expr: up{job="travvy-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "The Travvy API is not answering"
+          description: "Prometheus can't reach backend:9091 for 2 minutes. Check `docker compose ps` and the backend logs."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="travvy-api", status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_server_requests_seconds_count{job="travvy-api"}[5m])), 0.001) > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "More than 2% of API requests are failing"
+          description: "Look for 'Unhandled error' in the backend logs; each has the request id the traveller saw as an error code."
+
+      - alert: SlowApi
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="travvy-api", uri!~"/actuator.*"}[10m]))) > 0.5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "95% of API requests take longer than 500 ms"
+          description: "Target is under 500 ms. Check database load and the slowest URIs in http_server_requests_seconds."
+
+      - alert: MessagesFailing
+        expr: travvy_outbox_failed > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} emails/SMS could not be sent"
+          description: "Admin > Operations lists them with the error. Fix the SMTP/Twilio settings, then press Retry all."
+
+      - alert: MessageQueueStuck
+        expr: travvy_outbox_oldest_pending_seconds > 900
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Messages have been waiting more than 15 minutes"
+          description: "The mail or SMS provider may be down, or WORKERS_ENABLED is false on every server."
+
+      - alert: RefundsWaiting
+        expr: travvy_refunds_oldest_pending_seconds > 3600
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "A refund has been waiting more than an hour"
+          description: "Admin > Operations shows the gateway's error. Refund in the Razorpay Dashboard if needed and record it there."
+
+      - alert: ManyRateLimited
+        expr: sum(rate(travvy_rate_limited_total[5m])) > 1
+        for: 10m
+        labels: { severity: info }
+        annotations:
+          summary: "Clients are being rate limited"
+          description: "Could be an attack or a misbehaving client. Check bucket labels and the proxy logs."

@@ -23,7 +23,7 @@ public class SecurityConfig {
     PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, JwtService jwt, TravvyProperties props) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, JwtService jwt, SessionGuard guard, TravvyProperties props) throws Exception {
         http
             .csrf(c -> c.disable()) // replaced by OriginCheckFilter + SameSite cookies (stateless JWT)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -39,7 +39,8 @@ public class SecurityConfig {
                 .accessDeniedHandler((req, res, ex) -> json(res, HttpStatus.FORBIDDEN, "You don't have access to this.")))
             .authorizeHttpRequests(a -> a
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers("/actuator/health/**").permitAll()
+                // actuator lives on the internal management port (never published)
+                .requestMatchers("/actuator/health/**", "/actuator/health", "/actuator/prometheus", "/actuator/info").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/**", "/api/inquiries").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/packages/**", "/api/meta/**", "/api/explore/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/rentals/nearby", "/api/rentals/shops/**", "/api/rentals/vehicles/**").permitAll()
@@ -53,7 +54,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             .addFilterBefore(new OriginCheckFilter(props.allowedOrigins()), UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(new JwtCookieFilter(jwt), UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(new JwtCookieFilter(jwt, guard), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

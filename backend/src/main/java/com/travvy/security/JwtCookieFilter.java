@@ -16,8 +16,12 @@ import java.util.List;
 /** Reads the session cookie and, if valid, signs the request in. */
 public class JwtCookieFilter extends OncePerRequestFilter {
     private final JwtService jwt;
+    private final SessionGuard guard;
 
-    public JwtCookieFilter(JwtService jwt) { this.jwt = jwt; }
+    public JwtCookieFilter(JwtService jwt, SessionGuard guard) {
+        this.jwt = jwt;
+        this.guard = guard;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
@@ -26,7 +30,7 @@ public class JwtCookieFilter extends OncePerRequestFilter {
         if (cookies != null) {
             for (Cookie c : cookies) {
                 if (JwtService.COOKIE.equals(c.getName())) {
-                    jwt.parse(c.getValue()).ifPresent(u -> SecurityContextHolder.getContext().setAuthentication(
+                    jwt.parse(c.getValue()).filter(u -> guard.valid(u.id(), u.issuedAt())).ifPresent(u -> SecurityContextHolder.getContext().setAuthentication(
                             new UsernamePasswordAuthenticationToken(u, null,
                                     List.of(new SimpleGrantedAuthority("ROLE_" + u.role().name())))));
                 }

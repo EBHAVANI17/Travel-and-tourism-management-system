@@ -14,3 +14,9 @@ travvy:
     razorpay-webhook-secret: test-webhook-secret
   workers:
     enabled: false
+  rate-limit:
+    enabled: false
+# same port as the app, so MockMvc reaches /actuator/health
+management:
+  server:
+    port: ${server.port:8081}

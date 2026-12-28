@@ -1,0 +1,74 @@
+# Production: HTTPS through Caddy, nothing else exposed, daily backups, rotated logs.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Monitoring (Prometheus on 127.0.0.1:9090, reach it over an SSH tunnel):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile monitoring up -d
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    logging: *logging
+    deploy:
+      resources: { limits: { memory: 1g } }
+
+  backend:
+    logging: *logging
+    environment:
+      COOKIE_SECURE: "true"
+    deploy:
+      resources: { limits: { memory: 1g } }
+
+  frontend:
+    logging: *logging
+    # only Caddy talks to the web server, so the client IP the API sees can be trusted
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [frontend, backend]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env (for Let's Encrypt notices)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGDATABASE: travvy
+      PGUSER: ${DB_USER:-travvy}
+      PGPASSWORD: ${DB_PASSWORD}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./deploy/restore.sh:/usr/local/bin/restore.sh:ro
+      - ${BACKUP_PATH:-./backups}:/backups
+    # one backup at start, then every 24 hours; copy ./backups off the server too (see docs/DEPLOYMENT.md)
+    entrypoint: ["/bin/sh", "-c", "while true; do /usr/local/bin/backup.sh || echo 'BACKUP FAILED'; sleep 86400; done"]
+    logging: *logging
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: [monitoring]
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./deploy/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:
+  prometheus-data:

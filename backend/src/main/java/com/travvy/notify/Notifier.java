@@ -3,6 +3,7 @@ package com.travvy.notify;
 import com.travvy.booking.BookingKind;
 import com.travvy.booking.BookingSummary;
 import com.travvy.domain.BookingStatus;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -15,15 +16,18 @@ import java.math.BigDecimal;
 public class Notifier {
     private final NotificationRepository repo;
     private final NotifyProperties props;
+    private final MeterRegistry metrics;
 
-    public Notifier(NotificationRepository repo, NotifyProperties props) {
+    public Notifier(NotificationRepository repo, NotifyProperties props, MeterRegistry metrics) {
         this.repo = repo;
         this.props = props;
+        this.metrics = metrics;
     }
 
     // ------------------------------------------------------------------ events
 
     public void requested(BookingSummary b) {
+        metrics.counter("travvy.bookings.requested", "kind", b.kind().name()).increment();
         email(b.travellerEmail(), "We've sent your " + b.title() + " request (" + b.reference() + ")",
                 hi(b.travellerName()) + "your request is with " + b.partnerName() + ". They'll confirm it soon, usually within a few hours.\n\n"
                         + details(b) + "\nYou can pay online now, or pay " + b.partnerName() + " directly" + extra(b) + ". "
@@ -70,6 +74,8 @@ public class Notifier {
     }
 
     public void paid(BookingSummary b, long paise, String paymentId) {
+        metrics.counter("travvy.payments.paid", "kind", b.kind().name()).increment();
+        metrics.counter("travvy.payments.paid_paise", "kind", b.kind().name()).increment(paise);
         String amount = rupees(paise);
         email(b.travellerEmail(), "Payment received: ₹" + amount + " for " + b.reference(),
                 hi(b.travellerName()) + "we've received your payment.\n\nAmount: ₹" + amount + "\nPayment ID: " + paymentId + "\n" + details(b)
@@ -82,6 +88,7 @@ public class Notifier {
 
     /** A refund was sent to the payment provider. */
     public void refunded(BookingSummary b, long paise, String refundId) {
+        metrics.counter("travvy.payments.refunded", "kind", b.kind().name()).increment();
         email(b.travellerEmail(), "Refund on its way: ₹" + rupees(paise) + " for " + b.reference(),
                 hi(b.travellerName()) + "we've refunded ₹" + rupees(paise) + " for " + b.reference() + " to the account you paid with.\n"
                         + "Refund ID: " + refundId + "\nBanks usually take 5-7 working days to show it.\n\n" + SIGN);
@@ -92,7 +99,8 @@ public class Notifier {
     private static final String SIGN = "\nTeam Travvy";
 
     private void email(String to, String subject, String body) {
-        if (to != null && !to.isBlank()) repo.save(new Notification(Notification.Channel.EMAIL, to.trim(), subject, body));
+        // deleted accounts get a placeholder address under the reserved .invalid domain: never mail it
+        if (to != null && !to.isBlank() && !to.trim().endsWith(".invalid")) repo.save(new Notification(Notification.Channel.EMAIL, to.trim(), subject, body));
     }
 
     private void sms(String phone, String body) {

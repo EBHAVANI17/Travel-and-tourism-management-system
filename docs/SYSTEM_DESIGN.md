@@ -268,6 +268,6 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 3. Mobility ✅ | Rental partners, shops and vehicles, live availability and pricing, vehicle booking, admin verification (fare tables and "how to get there" shipped in phase 2) |
 | 4. Hotels ✅ | Hotel partners, properties and rooms, nearby stays with prices for the dates, per-night availability, stay booking, admin verification |
 | 5. Payments and notifications ✅ | Razorpay checkout, webhook and automatic refunds; email and SMS through an outbox with retries (WhatsApp later) |
-| 6. Launch | Load testing, monitoring, legal pages, production deploy, PWA install |
+| 6. Launch ✅ | Production deploy (Caddy HTTPS, Docker Compose), daily backups and restore drill, Prometheus metrics and alerts, rate limits, request ids, k6 load tests, legal pages, account export and deletion, PWA install. See [DEPLOYMENT.md](DEPLOYMENT.md) |
 
 Each phase ends with working, tested software that can be demoed to clients.

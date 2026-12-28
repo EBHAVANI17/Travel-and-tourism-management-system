@@ -4,7 +4,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: Phases 1–5 of 6 are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, and online payments with email and SMS updates. Launch hardening is next. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
+> **Status: all 6 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls). See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Features
 
@@ -55,6 +55,13 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 - Manage every package and booking, and choose which trips are featured on the home page
 - Explore console: add, edit, hide and show places, and edit the fare rules behind every travel estimate (no code change needed)
 - Verify rental shops, hotels and homestays
+- Operations: email/SMS/payment setup at a glance, failed messages with Retry, refunds waiting, and "Refunded by hand"
+
+### Privacy and trust
+
+- Privacy policy, terms, cancellation and refund policy, and a contact page with a grievance officer (written for India's DPDP Act 2023; have a lawyer review them)
+- **Your account**: download all your data as JSON, sign out of every other device, or delete your account (bookings stay for partners' records, without your name, phone or email)
+- Installable as an app (PWA) with an offline page; sitemap, share cards and search-friendly pages
 
 ## Architecture
 
@@ -99,7 +106,8 @@ docs/      SYSTEM_DESIGN.md (goal, roadmap, geolocation design), DESIGN.md (desi
 - BCrypt (cost 12) passwords; signed JWT in an **httpOnly, SameSite=Lax** cookie (`Secure` in production)
 - CSRF defence: state-changing requests must be JSON from an allowed origin
 - Role checks on every partner and admin route; ownership checks on bookings and packages (other people's records return 404)
-- Login throttling; input validation on every request; image links limited to trusted hosts
+- Login throttling plus per-IP rate limits (sign-in, contact form, changes, reads); input validation on every request; image links limited to trusted hosts
+- Sessions end on "sign out everywhere" and on account deletion; every request carries an id that appears in error messages and logs
 - Strict security headers (CSP, frame denial, nosniff, referrer policy, permissions policy)
 - No secrets in code: everything is set through environment variables
 
@@ -124,7 +132,7 @@ Open http://localhost:3000. With `SPRING_PROFILES_ACTIVE=demo`, sample trips and
 
 The demo agencies, rental shops and hotels (and their phone numbers) are fictional sample data, not real businesses.
 
-For production, leave `SPRING_PROFILES_ACTIVE` empty, set `ADMIN_EMAIL`/`ADMIN_PASSWORD` to create the first admin, serve over HTTPS, and set `COOKIE_SECURE=true` and `PUBLIC_URL`.
+For production use `docker-compose.prod.yml` (HTTPS with Caddy, daily backups, optional Prometheus): follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), which has the full launch checklist.
 
 ### Local development
 
@@ -152,6 +160,8 @@ npm run dev
 createdb -O travvy travvy_test          # tests use travvy/travvy-dev by default (TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD)
 cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin, rentals, stays, payments, refunds and messages) + travel-advisor, rental-pricing, stay-pricing and signature unit tests
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
+cd e2e && ./run-all.sh                  # browser tests against the running demo stack, see e2e/README.md
+k6 run loadtest/browse.js               # load test (staging only), results in docs/DEPLOYMENT.md
 ```
 
 ## Configuration
@@ -174,6 +184,11 @@ cd frontend && npm run lint && npx tsc --noEmit && npm run build
 | `MAIL_FROM` | the SMTP username | Sender address, e.g. `Travvy <bookings@example.com>` |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | none | SMS through Twilio. Without them, SMS are written to the log. Indian numbers need DLT-registered sender and templates |
 | `WORKERS_ENABLED` | `true` | Background senders for email, SMS and refunds. Safe to run on several servers at once |
+| `RATE_LIMIT_ENABLED` | `true` | Per-IP request limits. Needs a proxy that sets the real client address (Caddy in production) |
+| `MANAGEMENT_PORT` | `9091` | Health checks and Prometheus metrics (`/actuator/health`, `/actuator/prometheus`); keep it private |
+| `DOMAIN` / `ACME_EMAIL` | none | Production: site domain and Let's Encrypt contact (`docker-compose.prod.yml`) |
+| `BACKUP_PATH` / `BACKUP_KEEP_DAYS` | `./backups` / `14` | Production: where daily database backups go and how long to keep them |
+| `LEGAL_NAME`, `LEGAL_ADDRESS`, `SUPPORT_EMAIL`, `SUPPORT_PHONE`, `GRIEVANCE_OFFICER`, `GRIEVANCE_EMAIL` (compose; `NEXT_PUBLIC_*` in the web build) | placeholders | Company details on the legal and contact pages; built into the web app |
 
 ### Payments in production
 
@@ -215,7 +230,8 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 3. ✅ Getting around: rental shops, live availability and pricing, vehicle booking, partner console and verification
 4. ✅ Hotels and homestays: properties and rooms, nearby search with prices for your dates, per-night availability, booking, hotel console and verification
 5. ✅ Online payments (Razorpay) with automatic refunds, and email/SMS updates for travellers and partners
-6. OpenStreetMap import for more cities
-7. Launch hardening: monitoring, backups, load tests
+6. ✅ Launch hardening: HTTPS deploy, backups and restore drill, metrics and alerts, rate limits, load tests, legal pages, account privacy, PWA
+
+Next: OpenStreetMap import for more cities, a traveller mobile app, and partner payouts.
 
 Photos: [Unsplash](https://unsplash.com) (free licence).

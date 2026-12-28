@@ -51,6 +51,7 @@ export function Navbar() {
               {(user.role === "RENTAL" || user.role === "ADMIN") && <Link prefetch={false} href="/rental-partner" className="px-2 py-2">Rental console</Link>}
               {(user.role === "HOTEL" || user.role === "ADMIN") && <Link prefetch={false} href="/hotel-partner" className="px-2 py-2">Hotel console</Link>}
               <Link prefetch={false} href="/trips" className="px-2 py-2">My trips</Link>
+              <Link prefetch={false} href="/account" className="px-2 py-2">Account</Link>
               <button onClick={signOut} className="btn-ghost">Sign out</button>
             </> : <>
               <Link href="/login" className="btn-ghost">Sign in</Link>
@@ -65,10 +66,11 @@ export function Navbar() {
             {user.role === "RENTAL" && <Link prefetch={false} href="/rental-partner" className="text-[15px] text-ink-soft hover:text-moss">Rental console</Link>}
             {user.role === "HOTEL" && <Link prefetch={false} href="/hotel-partner" className="text-[15px] text-ink-soft hover:text-moss">Hotel console</Link>}
             <Link prefetch={false} href="/trips" className="text-[15px] text-ink-soft hover:text-moss">My trips</Link>
-            <button onClick={signOut} className="btn-ghost py-2 pl-2 pr-4">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-moss text-xs font-bold text-paper">{user.fullName[0]?.toUpperCase()}</span>
-              Sign out
-            </button>
+            <div className="flex items-center rounded-full border border-line bg-paper py-1 pl-1 pr-1">
+              <Link prefetch={false} href="/account" aria-label="Your account" title="Your account"
+                className="grid h-8 w-8 place-items-center rounded-full bg-moss text-xs font-bold text-paper transition hover:bg-ink">{user.fullName[0]?.toUpperCase()}</Link>
+              <button onClick={signOut} className="rounded-full px-3 py-1.5 text-[15px] text-ink-soft transition hover:text-moss">Sign out</button>
+            </div>
           </> : <>
             <Link href="/login" className="text-[15px] text-ink-soft hover:text-moss">Sign in</Link>
             <Link href="/register" className="btn-lime">Start planning</Link>

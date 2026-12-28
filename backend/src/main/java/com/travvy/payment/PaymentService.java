@@ -200,6 +200,20 @@ public class PaymentService {
         return done;
     }
 
+    /** An admin refunded this payment by hand in the gateway's dashboard: record it and tell the traveller. */
+    @Transactional
+    public void markRefundedManually(long paymentId, String refundId) {
+        Payment p = payments.findById(paymentId).orElseThrow(ApiException::notFound);
+        if (p.getStatus() != Payment.Status.REFUND_PENDING) throw new ApiException(HttpStatus.CONFLICT, "This payment isn't waiting for a refund.");
+        String id = refundId == null || refundId.isBlank() ? "manual" : refundId.trim();
+        if (id.length() > 60) throw ApiException.bad("Refund ID is too long.");
+        p.refunded(id);
+        p.note("Refunded by hand in the gateway dashboard");
+        directory.find(p.getBookingKind(), p.getBookingId()).ifPresent(b -> notifier.refunded(b, p.getAmountPaise(), id));
+    }
+
+    public String providerName() { return gateway == null ? "OFF" : gateway.name(); }
+
     /** Payment state per booking id, for booking lists: PAID, REFUNDING or REFUNDED (absent = not paid online). */
     @Transactional(readOnly = true)
     public Map<Long, String> states(BookingKind kind, Collection<Long> ids) {

@@ -7,3 +7,9 @@ node_modules/
 .vscode/
 *.iml
 .DS_Store
+
+# database backups made by docker-compose.prod.yml
+backups/
+
+# browser test screenshots
+e2e-output/

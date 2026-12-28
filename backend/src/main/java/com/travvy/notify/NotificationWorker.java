@@ -1,5 +1,6 @@
 package com.travvy.notify;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -11,10 +12,12 @@ public class NotificationWorker {
     private static final Logger log = LoggerFactory.getLogger(NotificationWorker.class);
     private final NotificationRepository repo;
     private final Senders senders;
+    private final MeterRegistry metrics;
 
-    public NotificationWorker(NotificationRepository repo, Senders senders) {
+    public NotificationWorker(NotificationRepository repo, Senders senders, MeterRegistry metrics) {
         this.repo = repo;
         this.senders = senders;
+        this.metrics = metrics;
     }
 
     /** @return how many messages were handled */
@@ -25,8 +28,10 @@ public class NotificationWorker {
             try {
                 senders.send(n);
                 n.sent();
+                metrics.counter("travvy.messages.sent", "channel", n.getChannel().name()).increment();
             } catch (Exception e) {
                 n.failed(e.getClass().getSimpleName() + ": " + e.getMessage());
+                metrics.counter("travvy.messages.errors", "channel", n.getChannel().name()).increment();
                 log.warn("Notification {} ({}) failed, attempt {}: {}", n.getId(), n.getChannel(), n.getAttempts(), n.getLastError());
             }
         }

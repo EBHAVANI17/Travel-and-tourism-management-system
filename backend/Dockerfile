@@ -12,7 +12,8 @@ RUN addgroup -S travvy && adduser -S travvy -G travvy
 WORKDIR /app
 COPY --from=build /src/target/travvy-api.jar app.jar
 USER travvy
-EXPOSE 8081
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
-HEALTHCHECK --interval=15s --timeout=3s --start-period=40s CMD wget -qO- http://localhost:8081/actuator/health/readiness || exit 1
+# 8081: API (reached only through the web server); 9091: health and metrics (internal)
+EXPOSE 8081 9091
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+HEALTHCHECK --interval=15s --timeout=3s --start-period=40s CMD wget -qO- http://localhost:9091/actuator/health/readiness || exit 1
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

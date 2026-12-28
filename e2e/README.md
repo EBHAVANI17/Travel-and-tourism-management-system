@@ -1,0 +1,26 @@
+# Browser tests
+
+Plain Node scripts that drive Chromium through Playwright, against the demo stack. They print `PASS`/`FAIL` per check and end with `ALL OK`.
+
+| Suite | Covers |
+|---|---|
+| `e2e.js` | Landing, package search, booking, My trips, reviews, agency console, admin |
+| `explore.js` | Explore nearby: location, places, travel options and fares, place pages, admin fare rules, mobile |
+| `rentals.js` | Vehicle rentals end to end, rental-shop console, verification, mobile |
+| `stays.js` | Hotels and homestays end to end, hotel console, verification, mobile |
+| `payments.js` | Online payment with the demo gateway, refunds, payment status, messages, mobile checkout |
+| `launch.js` | Legal and contact pages, PWA and offline page, account export / delete / sign out everywhere, admin operations |
+
+Run them in order on a **fresh** demo database (some count bookings):
+
+```bash
+# API: demo profile, rate limits off (every test shares one IP), log to a file for the message checks
+cd backend && SPRING_PROFILES_ACTIVE=demo COOKIE_SECURE=false RATE_LIMIT_ENABLED=false \
+  JWT_SECRET=dev-secret-dev-secret-dev-secret-123456 java -jar target/travvy-api.jar > /tmp/api.log &
+# web: production build
+cd frontend && npm run build && npm start &
+# tests
+cd e2e && npm install && npx playwright install chromium && API_LOG=/tmp/api.log ./run-all.sh
+```
+
+CI runs the same steps (see `.github/workflows/ci.yml`). Screenshots go to `e2e-output/`.

@@ -145,3 +145,11 @@ export type BookingKind = "PACKAGE" | "RENTAL" | "STAY";
 export interface PayConfig { enabled: boolean; provider?: "RAZORPAY" | "DEMO" | null; keyId?: string | null; }
 export interface PayOrder { orderId: string; amountPaise: number; currency: string; provider: "RAZORPAY" | "DEMO"; keyId: string; reference: string; description: string; name: string; email: string; contact?: string | null; }
 export interface PaymentResult { reference: string; status: PaymentState; amountPaise: number; paymentId?: string | null; paidAt?: string | null; }
+
+// ---------- admin operations ----------
+export interface OpsOverview {
+  emailMode: "smtp" | "log"; smsMode: "twilio" | "log"; paymentProvider: "RAZORPAY" | "DEMO" | "OFF";
+  counts: { messagesPending: number; messagesFailed: number; messagesSent24h: number; paid24h: number; paidPaise24h: number; refundsPending: number };
+  failedMessages: { id: number; channel: "EMAIL" | "SMS"; recipient: string; subject?: string | null; attempts: number; lastError?: string | null; createdAt: string }[];
+  refundsWaiting: { id: number; bookingKind: string; bookingId: number; amountPaise: number; provider: string; paymentId?: string | null; note?: string | null; since: string }[];
+}

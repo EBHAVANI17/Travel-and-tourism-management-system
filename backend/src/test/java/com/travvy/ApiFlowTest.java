@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -695,4 +696,101 @@ class ApiFlowTest {
 
     private static void assertEquals(long expected, long actual) { Assertions.assertEquals(expected, actual); }
     private static void assertEquals(String expected, String actual) { Assertions.assertEquals(expected, actual); }
+
+    @Autowired JdbcTemplate jdbc;
+
+    @Test @Order(14)
+    void accountExportDeleteAndSessions() throws Exception {
+        MvcResult reg = mvc.perform(jsonPost("/api/auth/register", null,
+                        "{\"fullName\":\"Mira Das\",\"username\":\"mira\",\"email\":\"mira@example.com\",\"phone\":\"9811122233\",\"password\":\"Secret123\"}"))
+                .andExpect(status().isOk()).andReturn();
+        Cookie mira = reg.getResponse().getCookie("travvy_session");
+        long bookingId = json.readTree(mvc.perform(jsonPost("/api/bookings", mira,
+                "{\"packageId\":1,\"travelDate\":\"" + FUTURE + "\",\"travelers\":2,\"phone\":\"9811122233\",\"specialRequests\":\"Vegetarian meals\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(jsonPost("/api/inquiries", null, "{\"name\":\"Mira\",\"email\":\"Mira@example.com\",\"message\":\"Question about Kerala trips\"}"))
+                .andExpect(status().is2xxSuccessful());
+
+        // export: everything about her, as a download
+        mvc.perform(get("/api/account/export").cookie(mira)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("attachment")))
+                .andExpect(jsonPath("$.profile.email").value("mira@example.com"))
+                .andExpect(jsonPath("$.packageBookings", hasSize(1)))
+                .andExpect(jsonPath("$.packageBookings[0].special_requests").value("Vegetarian meals"))
+                .andExpect(jsonPath("$.messages[0].subject", containsString("request")))
+                .andExpect(jsonPath("$.contactMessages", hasSize(1)));
+        mvc.perform(get("/api/account/export")).andExpect(status().isUnauthorized());
+
+        // rules: password, upcoming bookings, business accounts
+        mvc.perform(jsonPost("/api/account/delete", mira, "{\"password\":\"Secret123\"}")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error", containsString("upcoming bookings")));
+        mvc.perform(jsonPost("/api/bookings/" + bookingId + "/cancel", mira, "")).andExpect(status().isOk());
+        mvc.perform(jsonPost("/api/account/delete", mira, "{\"password\":\"wrong-one\"}")).andExpect(status().isForbidden());
+        mvc.perform(jsonPost("/api/account/delete", login("wheels"), "{\"password\":\"Demo@1234\"}")).andExpect(status().isConflict());
+
+        // delete: signed out, can't sign in, personal data gone, booking record kept
+        mvc.perform(jsonPost("/api/account/delete", mira, "{\"password\":\"Secret123\"}")).andExpect(status().isNoContent())
+                .andExpect(header().string("Set-Cookie", containsString("Max-Age=0")));
+        mvc.perform(get("/api/auth/me").cookie(mira)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/bookings").cookie(mira)).andExpect(status().isUnauthorized());
+        mvc.perform(jsonPost("/api/auth/login", null, "{\"login\":\"mira\",\"password\":\"Secret123\"}")).andExpect(status().isUnauthorized());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE lower(email) = 'mira@example.com' OR phone = '9811122233'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE lower(recipient) = 'mira@example.com'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM inquiries WHERE lower(email) = 'mira@example.com'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM bookings WHERE id = ? AND contact_phone = '-' AND special_requests IS NULL", Integer.class, bookingId));
+        // the same email can sign up again
+        mvc.perform(jsonPost("/api/auth/register", null,
+                "{\"fullName\":\"Mira Das\",\"username\":\"mira\",\"email\":\"mira@example.com\",\"password\":\"Secret123\"}")).andExpect(status().isOk());
+
+        // sign out everywhere: older sessions end, this device gets a fresh one
+        Cookie laptop = login("asha");
+        Thread.sleep(1100);
+        Cookie phone = login("asha");
+        Cookie fresh = mvc.perform(jsonPost("/api/account/sign-out-everywhere", phone, "")).andExpect(status().isNoContent())
+                .andReturn().getResponse().getCookie("travvy_session");
+        mvc.perform(get("/api/auth/me").cookie(laptop)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").cookie(fresh)).andExpect(status().isOk()).andExpect(jsonPath("$.username").value("asha"));
+    }
+
+    @Test @Order(15)
+    void adminOperations() throws Exception {
+        Cookie admin = login("admin");
+        mvc.perform(get("/api/admin/ops").cookie(login("asha"))).andExpect(status().isForbidden());
+        jdbc.update("INSERT INTO notifications (channel, recipient, subject, body, status, attempts, last_error) VALUES ('EMAIL', 'x@example.com', 'Stuck', 'Body', 'FAILED', 5, 'SMTP down')");
+        long stayId = jdbc.queryForObject("SELECT MIN(id) FROM stay_bookings", Long.class);
+        long userId = jdbc.queryForObject("SELECT user_id FROM stay_bookings WHERE id = ?", Long.class, stayId);
+        jdbc.update("""
+                INSERT INTO payments (user_id, booking_kind, booking_id, amount_paise, currency, provider, order_id, payment_id, status, paid_at)
+                VALUES (?, 'STAY', ?, 120000, 'INR', 'RAZORPAY', 'order_ops_1', 'pay_ops_1', 'REFUND_PENDING', now())""", userId, stayId);
+        long payId = jdbc.queryForObject("SELECT id FROM payments WHERE order_id = 'order_ops_1'", Long.class);
+
+        mvc.perform(get("/api/admin/ops").cookie(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailMode").value("log"))
+                .andExpect(jsonPath("$.paymentProvider").value("DEMO"))
+                .andExpect(jsonPath("$.counts.messagesFailed").value(1))
+                .andExpect(jsonPath("$.counts.refundsPending").value(1))
+                .andExpect(jsonPath("$.failedMessages[0].lastError").value("SMTP down"))
+                .andExpect(jsonPath("$.refundsWaiting[0].paymentId").value("pay_ops_1"));
+
+        mvc.perform(jsonPost("/api/admin/ops/messages/all/retry", admin, "")).andExpect(jsonPath("$.queued").value(1));
+        mvc.perform(jsonPost("/api/admin/ops/messages/999999/retry", admin, "")).andExpect(status().isNotFound());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE subject = 'Stuck' AND status = 'PENDING' AND attempts = 0", Integer.class));
+
+        mvc.perform(jsonPost("/api/admin/ops/payments/" + payId + "/refunded", admin, "{\"refundId\":\"rfnd_manual_9\"}")).andExpect(status().isOk());
+        mvc.perform(jsonPost("/api/admin/ops/payments/" + payId + "/refunded", admin, "{}")).andExpect(status().isConflict());
+        assertEquals("REFUNDED", jdbc.queryForObject("SELECT status FROM payments WHERE id = ?", String.class, payId));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE subject LIKE 'Refund on its way: ₹1,200 for TRV-H%'", Integer.class));
+    }
+
+    @Autowired com.travvy.ops.RetentionJob retention;
+
+    @Test @Order(16)
+    void oldMessagesAreDeleted() throws Exception {
+        jdbc.update("INSERT INTO notifications (channel, recipient, subject, body, status, created_at) VALUES ('EMAIL', 'old@example.com', 'Old', 'b', 'SENT', now() - interval '200 days')");
+        jdbc.update("INSERT INTO notifications (channel, recipient, subject, body, status, created_at) VALUES ('EMAIL', 'old@example.com', 'Waiting', 'b', 'PENDING', now() - interval '200 days')");
+        jdbc.update("INSERT INTO inquiries (full_name, email, message, created_at) VALUES ('Old', 'old@example.com', 'An old question here', now() - interval '3 years')");
+        assertEquals(2, retention.runOnce());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE recipient = 'old@example.com'", Integer.class));
+        assertEquals(0, retention.runOnce());
+    }
 }

@@ -1,0 +1,7 @@
+{
+  "name": "travvy-e2e",
+  "private": true,
+  "description": "Browser tests for Travvy (Playwright, plain Node scripts)",
+  "scripts": { "test": "./run-all.sh" },
+  "dependencies": { "playwright": "1.63.0" }
+}

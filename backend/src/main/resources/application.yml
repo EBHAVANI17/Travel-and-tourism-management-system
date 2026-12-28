@@ -1,5 +1,7 @@
 server:
   port: ${PORT:8081}
+  # finish requests in flight before stopping (deploys and restarts)
+  shutdown: graceful
   forward-headers-strategy: framework
   error:
     include-message: never
@@ -8,6 +10,8 @@ server:
 spring:
   application:
     name: travvy-api
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/travvy}
     username: ${DB_USER:travvy}
@@ -55,16 +59,34 @@ travvy:
     twilio-from: ${TWILIO_FROM:}
   workers:
     enabled: ${WORKERS_ENABLED:true}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+
+logging:
+  pattern:
+    # every line carries the request id that is also sent back in X-Request-Id
+    level: "%5p [${spring.application.name:},%X{requestId:-}]"
 
 management:
+  # health checks and metrics on an internal port: never publish it, scrape it from inside the network
+  server:
+    port: ${MANAGEMENT_PORT:9091}
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      application: travvy-api
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,300ms,500ms,1s,2s
 ---
 spring:
   config:

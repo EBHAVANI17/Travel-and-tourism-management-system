@@ -48,6 +48,7 @@ public class ErrorHandler {
     @ExceptionHandler(Exception.class)
     ResponseEntity<Map<String, String>> other(Exception e) {
         LOG.error("Unhandled error", e);
-        return body(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again.");
+        String id = com.travvy.ops.RequestIdFilter.current();
+        return body(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again." + (id == null ? "" : " (Error code " + id + ")"));
     }
 }
