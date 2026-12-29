@@ -7,6 +7,7 @@ import com.travvy.explore.ExploreDto.*;
 import com.travvy.repo.FareRuleRepository;
 import com.travvy.repo.PlaceRepository;
 import com.travvy.web.ApiException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +21,10 @@ public class ExploreService {
 
     private final PlaceRepository places;
     private final FareRuleRepository fares;
+    private final WorldCities cities;
 
-    public ExploreService(PlaceRepository places, FareRuleRepository fares) {
+    public ExploreService(PlaceRepository places, FareRuleRepository fares, WorldCities cities) {
+        this.cities = cities;
         this.places = places;
         this.fares = fares;
     }
@@ -34,7 +37,8 @@ public class ExploreService {
         return new Meta(places.activeCities(), List.of(PlaceCategory.values()), starts);
     }
 
-    public NearbyResult nearby(Query query) {
+    /** @param live how the lookup of live places went, passed on to the page */
+    public NearbyResult nearby(Query query, LivePlaces.State live) {
         double lat = coordinate(query.lat(), 90, "lat"), lng = coordinate(query.lng(), 180, "lng");
         double radius = query.radiusKm() == null ? DEFAULT_RADIUS_KM : query.radiusKm();
         if (!(radius >= 0.2 && radius <= MAX_RADIUS_KM)) throw ApiException.bad("Radius must be between 0.2 and 25 km.");
@@ -54,7 +58,30 @@ public class ExploreService {
                 .limit(limit)
                 .map(e -> ctx.nearby(e.getKey(), e.getValue(), people))
                 .toList();
-        return new NearbyResult(Geo.round(lat, 5), Geo.round(lng, 5), radius, people, results);
+        WorldCities.City near = cities.nearest(lat, lng);
+        return new NearbyResult(Geo.round(lat, 5), Geo.round(lng, 5), radius, people, near == null ? null : near.label(), live, results);
+    }
+
+    /** Starting points anywhere: our own landmarks by name, then every city in the world. */
+    public List<Spot> search(String q) {
+        String text = q == null ? "" : q.trim();
+        if (text.length() < 2) return List.of();
+        if (text.length() > 80) throw ApiException.bad("Search text is too long.");
+        List<Spot> out = new ArrayList<>(cities.search(text, 6).stream()
+                .map(c -> new Spot(c.name(), c.country(), c.countryCode(), "CITY", c.lat(), c.lng())).toList());
+        places.findNamed("%" + text.toLowerCase(Locale.ROOT).replace("%", "").replace("_", "") + "%", PageRequest.of(0, 5)).stream()
+                .map(p -> new Spot(p.getName(), p.getCity(), p.getCountry(), p.getCategory().name(), p.getLat(), p.getLng())).forEach(out::add);
+        return out;
+    }
+
+    /** How to get from one point to another, anywhere in the world. */
+    public TravelAdvisor.Plan route(Double fromLat, Double fromLng, Double toLat, Double toLng, Integer peopleParam) {
+        double la = coordinate(fromLat, 90, "lat"), ln = coordinate(fromLng, 180, "lng");
+        Place to = new Place();
+        to.setCity("");
+        to.setLat(coordinate(toLat, 90, "lat"));
+        to.setLng(coordinate(toLng, 180, "lng"));
+        return new Context(la, ln, METRO_MARGIN_KM, to).plan(la, ln, to, people(peopleParam));
     }
 
     public PlaceDetail detail(long id, Double lat, Double lng, Integer peopleParam) {
@@ -106,14 +133,22 @@ public class ExploreService {
         NearbyPlace nearby(Place p, double km, int people) {
             TravelAdvisor.Plan plan = plan(originLat, originLng, p, people);
             TravelAdvisor.Option best = plan.options().stream().filter(o -> o.mode() == plan.recommended()).findFirst().orElse(null);
-            return new NearbyPlace(PlaceCard.of(p), plan.straightKm(), plan.roadKm(), best);
+            return new NearbyPlace(PlaceCard.of(p), plan.straightKm(), plan.roadKm(), best, plan.currency());
         }
 
         TravelAdvisor.Plan plan(double fromLat, double fromLng, Place to, int people) {
-            List<FareRule> rules = rulesByCity.computeIfAbsent(to.getCity().toLowerCase(Locale.ROOT),
-                    c -> fares.findByCityIgnoreCaseAndActiveTrue(to.getCity()));
+            List<FareRule> own = rulesByCity.computeIfAbsent(to.getCity().toLowerCase(Locale.ROOT),
+                    c -> c.isEmpty() ? List.of() : fares.findByCityIgnoreCaseAndActiveTrue(to.getCity()));
+            // cities with their own fare rules are priced in rupees; elsewhere, typical local prices for the country
+            String country = !own.isEmpty() ? "IN" : to.getCountry() != null ? to.getCountry() : countryNear(to);
+            List<FareRule> rules = !own.isEmpty() ? own : WorldFares.rules(country);
             return TravelAdvisor.plan(Geo.km(fromLat, fromLng, to.getLat(), to.getLng()), people, rules,
-                    nearest(fromLat, fromLng), nearest(to.getLat(), to.getLng()));
+                    nearest(fromLat, fromLng), nearest(to.getLat(), to.getLng()), WorldFares.currency(country));
+        }
+
+        private String countryNear(Place p) {
+            WorldCities.City c = cities.nearest(p.getLat(), p.getLng());
+            return c == null ? "" : c.countryCode();
         }
 
         TravelAdvisor.NearStation nearest(double lat, double lng) {
@@ -127,7 +162,7 @@ public class ExploreService {
     }
 
     static boolean isMetroStation(Place p) {
-        return p.getCategory() == PlaceCategory.TRANSIT && p.getName().toLowerCase(Locale.ROOT).contains("metro");
+        return p.getCategory() == PlaceCategory.TRANSIT && (p.getName().toLowerCase(Locale.ROOT).contains("metro") || LivePlaces.METRO.equals(p.getSummary()));
     }
 
     private static boolean matches(Place p, String q) {

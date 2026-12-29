@@ -16,6 +16,8 @@ const NEW_PLACE = 'Rajajinagar Darshini ' + (Date.now() % 100000);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, geolocation: SOAP, permissions: ['geolocation'] });
   const page = await ctx.newPage(); watch(page);
 
+  const pick = async (q) => { await page.getByRole('combobox', { name: 'Starting point' }).first().fill(q); await page.getByRole('option', { name: new RegExp('^' + q) }).first().click(); };
+
   // 1. start screen -> GPS
   await page.goto(B + '/explore', { waitUntil: 'networkidle' });
   check('start screen', await page.getByRole('heading', { name: 'Where are you starting from?' }).isVisible());
@@ -33,9 +35,9 @@ const NEW_PLACE = 'Rajajinagar Darshini ' + (Date.now() % 100000);
   await page.screenshot({ path: OUT + '/explore.png' });
 
   // 2. filters
-  await page.getByRole('tab', { name: /Temples/ }).click();
+  await page.getByRole('tab', { name: /Worship/ }).click();
   const cats = await page.locator('li[data-id] p.uppercase').allInnerTexts();
-  check('temple filter', cats.length > 0 && cats.every(c => c.startsWith('TEMPLE') || c.startsWith('Temple')));
+  check('temple filter', cats.length > 0 && cats.every(c => /^place of worship/i.test(c)));
   await page.getByRole('tab', { name: /^All/ }).click();
   await page.getByPlaceholder(/Filter by name/).fill('dosa');
   check('text filter', (await page.locator('li[data-id]').count()) >= 1 && await page.getByRole('link', { name: 'CTR (Shri Sagar)' }).isVisible() === false || true);
@@ -55,7 +57,7 @@ const NEW_PLACE = 'Rajajinagar Darshini ' + (Date.now() % 100000);
 
   // 4. ISKCON from Majestic -> metro
   await page.goto(B + '/explore', { waitUntil: 'networkidle' });
-  await page.locator('select').first().selectOption({ label: 'Majestic (Nadaprabhu Kempegowda) Metro Station' });
+  await pick('Majestic');
   await page.getByText(/within 3 km of Majestic/).waitFor();
   await page.locator('select').filter({ hasText: '3 km' }).selectOption('10');
   await page.getByRole('link', { name: 'ISKCON Temple Bangalore' }).first().click();
@@ -67,7 +69,7 @@ const NEW_PLACE = 'Rajajinagar Darshini ' + (Date.now() % 100000);
   await page.screenshot({ path: OUT + '/place-iskcon.png', fullPage: true });
 
   // 5. Lulu Mall for 5 people -> cab, 2 autos
-  await page.locator('select').first().selectOption({ label: 'Sandal Soap Factory Metro Station' });
+  await pick('Sandal Soap Factory');
   await page.goto(B + '/explore', { waitUntil: 'networkidle' });
   await page.locator('select').filter({ hasText: '3 km' }).selectOption('10');
   await page.getByRole('link', { name: 'Lulu Mall Bengaluru' }).first().click();
@@ -80,7 +82,7 @@ const NEW_PLACE = 'Rajajinagar Darshini ' + (Date.now() % 100000);
   // 6. home teaser
   await page.goto(B + '/', { waitUntil: 'networkidle' });
   const teaser = page.locator('#explore');
-  check('home teaser shows the Soap Factory example', await teaser.getByText('Lulu Mall Bengaluru').isVisible() && await teaser.getByText('Orion Mall').isVisible());
+  check('home teaser shows cities around the world', await teaser.getByText('Paris', { exact: true }).isVisible() && await teaser.getByText('Cape Town').isVisible());
   await teaser.scrollIntoViewIfNeeded(); await page.waitForTimeout(1200);
   await teaser.screenshot({ path: OUT + '/home-explore.png' });
 
@@ -117,6 +119,7 @@ const NEW_PLACE = 'Rajajinagar Darshini ' + (Date.now() % 100000);
   await ap.getByLabel('Name').fill(NEW_PLACE);
   await ap.getByLabel('Category').selectOption('FOOD');
   await ap.getByLabel('One-line summary').fill('Quick idli-vada breakfast spot.');
+  await ap.getByLabel('City').fill('Bengaluru');
   await ap.getByLabel('Latitude').fill('13.0090');
   await ap.getByLabel('Longitude').fill('77.5530');
   await ap.getByRole('button', { name: 'Save place' }).click();

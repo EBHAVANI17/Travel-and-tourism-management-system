@@ -1,20 +1,19 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Navigation } from "lucide-react";
-import { saveOrigin } from "@/lib/explore";
+import { saveOrigin, type Origin } from "@/lib/explore";
 import { useMyLocation } from "../explore/OriginPicker";
+import { PlaceSearch } from "../explore/PlaceSearch";
 
 export function UseMyLocation() {
   const router = useRouter();
-  const { locate, busy, error } = useMyLocation((o) => { saveOrigin(o); router.push("/explore"); });
+  const go = (o: Origin) => { saveOrigin(o); router.push("/explore"); };
+  const { locate, busy, error } = useMyLocation(go);
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button type="button" onClick={locate} disabled={busy} className="btn-primary min-h-12 px-6"><Navigation size={16} /> {busy ? "Finding you..." : "Use my location"}</button>
-        <Link href="/explore" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Pick a landmark</Link>
-      </div>
-      {error && <p role="alert" className="mt-3 rounded-2xl bg-paper px-4 py-2.5 text-sm text-danger">{error}</p>}
-    </>
+    <div className="grid max-w-sm gap-3">
+      <button type="button" onClick={locate} disabled={busy} className="btn-primary min-h-12 px-6"><Navigation size={16} /> {busy ? "Finding you..." : "Use my location"}</button>
+      <PlaceSearch label="Explore a city" value="" onPick={go} placeholder="Or type any city" inputClassName="input min-h-12 pl-10" />
+      {error && <p role="alert" className="rounded-2xl bg-paper px-4 py-2.5 text-sm text-danger">{error}</p>}
+    </div>
   );
 }

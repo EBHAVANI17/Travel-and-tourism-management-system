@@ -3,8 +3,9 @@
 # Build from the repository root: docker build -f deploy/render/Dockerfile .
 FROM maven:3.9-eclipse-temurin-21 AS api
 WORKDIR /src
+COPY deploy/render/maven-settings.xml /root/.m2/settings.xml
 COPY backend/pom.xml .
-RUN mvn -B -q dependency:go-offline
+RUN for i in 1 2 3; do mvn -B -q dependency:go-offline && exit 0; sleep 20; done; exit 1
 COPY backend/src ./src
 RUN mvn -B -q package -DskipTests && java -Djarmode=tools -jar target/travvy-api.jar extract --destination /out
 

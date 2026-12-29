@@ -1,6 +1,7 @@
 package com.travvy.explore;
 
 import com.travvy.explore.ExploreDto.*;
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -12,7 +13,9 @@ import org.springframework.web.bind.annotation.*;
 public class ExploreController {
     private final ExploreService explore;
 
-    public ExploreController(ExploreService explore) { this.explore = explore; }
+    private final LivePlaces live;
+
+    public ExploreController(ExploreService explore, LivePlaces live) { this.explore = explore; this.live = live; }
 
     @GetMapping("/meta")
     public Meta meta() { return explore.meta(); }
@@ -22,7 +25,18 @@ public class ExploreController {
                                @RequestParam(required = false) Double radiusKm, @RequestParam(required = false) String category,
                                @RequestParam(required = false) String q, @RequestParam(required = false) Integer people,
                                @RequestParam(required = false) Integer limit) {
-        return explore.nearby(new ExploreService.Query(lat, lng, radiusKm, category, q, people, limit));
+        var query = new ExploreService.Query(lat, lng, radiusKm, category, q, people, limit);
+        return explore.nearby(query, live.prepare(lat, lng));
+    }
+
+    @GetMapping("/search")
+    public List<Spot> search(@RequestParam(required = false) String q) { return explore.search(q); }
+
+    @GetMapping("/route")
+    public TravelAdvisor.Plan route(@RequestParam(required = false) Double fromLat, @RequestParam(required = false) Double fromLng,
+                                    @RequestParam(required = false) Double toLat, @RequestParam(required = false) Double toLng,
+                                    @RequestParam(required = false) Integer people) {
+        return explore.route(fromLat, fromLng, toLat, toLng, people);
     }
 
     @GetMapping("/places/{id}")

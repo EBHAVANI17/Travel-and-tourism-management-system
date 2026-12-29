@@ -3,10 +3,11 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { ArrowLeft, ArrowUpRight, BadgeCheck, Clock, Info, Lightbulb, MapPin, Navigation, Ticket, Timer } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Clock, Info, Lightbulb, MapPin, Navigation, Ticket, Timer } from "lucide-react";
 import { api } from "@/lib/api";
-import type { ExploreMeta, PlaceDetail, TravelOption } from "@/lib/types";
-import { CATEGORY, MODE, directionsUrl, fare, km, loadOrigin, mins, saveOrigin, type Origin } from "@/lib/explore";
+import type { PlaceDetail } from "@/lib/types";
+import { CATEGORY, directionsUrl, km, loadOrigin, mins, saveOrigin, type Origin } from "@/lib/explore";
+import { OptionCard } from "../travel/OptionCard";
 import { OriginPicker, PeopleStepper } from "./OriginPicker";
 import { RentalsNearby } from "../rentals/RentalsNearby";
 import { StaysNearby } from "../stays/StaysNearby";
@@ -14,7 +15,7 @@ import { Alert } from "../Alert";
 
 const ExploreMap = dynamic(() => import("./ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
-export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: ExploreMeta }) {
+export function PlaceView({ initial }: { initial: PlaceDetail }) {
   const [origin, setOriginState] = useState<Origin | null>(null);
   const [people, setPeople] = useState(2);
   const [detail, setDetail] = useState<PlaceDetail>(initial);
@@ -72,7 +73,7 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
               <h2 className="text-2xl font-semibold">How to get there</h2>
               {origin && <PeopleStepper value={people} onChange={setPeople} />}
             </div>
-            <div className="mt-4"><OriginPicker startPoints={meta.startPoints} origin={origin} onChange={setOrigin} compact /></div>
+            <div className="mt-4"><OriginPicker origin={origin} onChange={setOrigin} compact /></div>
             <Alert>{error}</Alert>
             {!origin && <p className="mt-4 rounded-2xl bg-peach-wash px-4 py-3 text-sm text-ink-soft">Choose where you&rsquo;re starting from to see distance, travel time and fares for every way of getting here.</p>}
             {travel && (
@@ -81,9 +82,9 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
                 {travel.options.length === 0 && <p className="mt-4 text-sm text-ink-muted">No travel options are set up for this distance yet.</p>}
                 <ul className="mt-4 grid gap-3">
                   {[...travel.options].sort((a, b) => Number(b.mode === travel.recommended) - Number(a.mode === travel.recommended))
-                    .map((o) => <OptionCard key={o.mode} o={o} best={o.mode === travel.recommended} why={travel.why} href={directionsUrl(origin, p, o.mode)} />)}
+                    .map((o) => <OptionCard key={o.mode} o={o} best={o.mode === travel.recommended} why={travel.why} currency={travel.currency} href={directionsUrl(origin, p, o.mode)} />)}
                 </ul>
-                <p className="mt-4 flex items-start gap-2 text-xs text-ink-muted"><Info size={14} className="mt-0.5 shrink-0" />Times and fares are estimates from local rates and change with traffic, time of day and demand.</p>
+                <p className="mt-4 flex items-start gap-2 text-xs text-ink-muted"><Info size={14} className="mt-0.5 shrink-0" />Times and fares are estimates from typical local rates and change with traffic, time of day and demand.</p>
               </div>
             )}
           </div>
@@ -125,49 +126,10 @@ export function PlaceView({ initial, meta }: { initial: PlaceDetail; meta: Explo
             <a href={directionsUrl(origin, p, travel?.recommended)} target="_blank" rel="noopener noreferrer" className="btn-primary mt-4 w-full py-3.5">
               <Navigation size={17} /> Open directions in Google Maps <ArrowUpRight size={15} />
             </a>
-            <p className="mt-2 text-center text-xs text-ink-muted">{p.lat.toFixed(4)}, {p.lng.toFixed(4)} · location is approximate</p>
+            <p className="mt-2 text-center text-xs text-ink-muted">{p.lat.toFixed(4)}, {p.lng.toFixed(4)} · location is approximate{p.source === "OSM" && <><br />Details © OpenStreetMap contributors. Check opening times before you go.</>}</p>
           </div>
         </aside>
       </section>
     </>
-  );
-}
-
-function OptionCard({ o, best, why, href }: { o: TravelOption; best: boolean; why?: string; href: string }) {
-  const M = MODE[o.mode];
-  return (
-    <li className={clsx("rounded-3xl border p-4 transition", best ? "border-navy bg-navy-wash/60" : "border-line bg-white")}>
-      <div className="flex flex-wrap items-center gap-4">
-        <span className={clsx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl", best ? "bg-navy text-paper" : "bg-mist text-ink")}><M.icon size={22} /></span>
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 font-semibold">{o.label}
-            {best && <span className="inline-flex items-center gap-1 rounded-full bg-peach px-2 py-0.5 text-[11px] font-bold"><BadgeCheck size={12} /> Best way</span>}
-          </p>
-          <p className="text-sm text-ink-muted">
-            {o.perDay ? `Ride ~${mins(o.minutes)}` : `~${mins(o.minutes)}`}
-            {o.vehicles > 1 && !o.perDay ? ` · ${o.vehicles} vehicles for your group` : ""}
-            {o.fromStation && o.toStation ? ` · ${o.fromStation.replace(" Metro Station", "")} → ${o.toStation.replace(" Metro Station", "")}` : ""}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-lg font-semibold">{fare(o)}</p>
-          {o.mode !== "WALK" && !o.perDay && <p className="text-[11px] text-ink-muted">{o.mode === "METRO" ? "total, all tickets" : "estimate"}</p>}
-        </div>
-      </div>
-      {(best && why) || o.notes ? (
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-line/70 pt-3">
-          <p className="min-w-0 flex-1 basis-60 text-sm text-ink-soft">{best && why ? <strong className="text-ink">{why} </strong> : null}{o.notes}</p>
-          {o.mode === "SCOOTER" ? (
-            <Link href="/rentals?type=SCOOTER" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-navy hover:text-navy">
-              <M.icon size={13} /> Find a scooter
-            </Link>
-          ) : (
-            <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-navy hover:text-navy">
-              <Navigation size={13} /> {M.verb} <ArrowUpRight size={12} />
-            </a>
-          )}
-        </div>
-      ) : null}
-    </li>
   );
 }

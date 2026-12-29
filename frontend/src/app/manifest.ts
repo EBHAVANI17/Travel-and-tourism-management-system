@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Travvy: plan, book and explore India",
+    name: "Travvy: plan, book and explore the world",
     short_name: "Travvy",
     description: "Verified trips, stays and rentals, with local guidance around you.",
     start_url: "/?source=pwa",

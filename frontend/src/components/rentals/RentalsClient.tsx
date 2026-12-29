@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { BadgeCheck, ChevronRight, IdCard, List, Map as MapIcon, Navigation, ShieldCheck, Store, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
-import type { ExploreMeta, NearbyShops, ShopCard, VehicleCard, VehicleType } from "@/lib/types";
+import type { NearbyShops, ShopCard, VehicleCard, VehicleType } from "@/lib/types";
 import { km, loadOrigin, saveOrigin, type Origin } from "@/lib/explore";
 import { VEHICLE, VEHICLE_TYPES, loadPeriod, rates, savePeriod, toIso, hoursBetween } from "@/lib/rentals";
 import { OriginPicker, PeopleStepper, useMyLocation } from "../explore/OriginPicker";
@@ -17,7 +17,7 @@ import { Alert } from "../Alert";
 const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 const RADII = [2, 5, 10, 15, 25];
 
-export function RentalsClient({ meta }: { meta: ExploreMeta }) {
+export function RentalsClient() {
   const params = useSearchParams();
   const initialType = params.get("type")?.toUpperCase() as VehicleType | undefined;
   const [origin, setOriginState] = useState<Origin | null>(null);
@@ -71,7 +71,7 @@ export function RentalsClient({ meta }: { meta: ExploreMeta }) {
         </div>
         <div>
           <p className="mb-3 text-sm font-semibold text-ink-soft">Or pick a landmark</p>
-          <OriginPicker startPoints={meta.startPoints} origin={null} onChange={setOrigin} compact />
+          <OriginPicker origin={null} onChange={setOrigin} compact />
         </div>
       </div>
     </section>
@@ -80,7 +80,7 @@ export function RentalsClient({ meta }: { meta: ExploreMeta }) {
   return (
     <section className="container relative mt-6 md:-mt-12">
       <div className="card grid grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-5">
-        <OriginPicker startPoints={meta.startPoints} origin={origin} onChange={setOrigin} />
+        <OriginPicker origin={origin} onChange={setOrigin} />
         {period && <PeriodPicker value={period} onChange={setPeriod} />}
         <div className="flex flex-wrap items-center gap-3">
           <div className="-mx-1 flex min-w-0 flex-1 basis-full gap-2 overflow-x-auto px-1 pb-1 lg:basis-0" role="tablist" aria-label="Vehicle type">

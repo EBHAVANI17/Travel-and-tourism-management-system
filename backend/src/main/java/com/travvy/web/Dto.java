@@ -50,13 +50,13 @@ public final class Dto {
                                 List<String> itinerary, List<String> inclusions, List<String> exclusions, List<String> travelTips,
                                 String bestSeason, BigDecimal price, int durationDays, int maxGroup,
                                 LocalDate availableFrom, LocalDate availableTo, String imageUrl, boolean active,
-                                BigDecimal ratingAvg, int ratingCount, String agencyName,
+                                Double lat, Double lng, BigDecimal ratingAvg, int ratingCount, String agencyName,
                                 List<ReviewView> reviews, Boolean canReview) {
         public static PackageDetail of(TourPackage p, List<ReviewView> reviews, Boolean canReview) {
             return new PackageDetail(p.getId(), p.getName(), p.getLocation(), p.getCategory(), p.getSummary(), p.getDescription(),
                     lines(p.getItinerary()), lines(p.getInclusions()), lines(p.getExclusions()), lines(p.getTravelTips()),
                     p.getBestSeason(), p.getPrice(), p.getDurationDays(), p.getMaxGroup(), p.getAvailableFrom(), p.getAvailableTo(),
-                    p.getImageUrl(), p.isActive(), p.getRatingAvg(), p.getRatingCount(), p.getAgency().displayName(), reviews, canReview);
+                    p.getImageUrl(), p.isActive(), p.getLat(), p.getLng(), p.getRatingAvg(), p.getRatingCount(), p.getAgency().displayName(), reviews, canReview);
         }
     }
 

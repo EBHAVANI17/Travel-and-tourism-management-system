@@ -74,13 +74,13 @@ class ApiFlowTest {
     @Test @Order(1)
     void publicCatalogue() throws Exception {
         mvc.perform(get("/api/meta/home")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.featured", hasSize(5)))
-                .andExpect(jsonPath("$.stats.packages").value(5))
+                .andExpect(jsonPath("$.featured", hasSize(6)))
+                .andExpect(jsonPath("$.stats.packages").value(12))
                 .andExpect(jsonPath("$.testimonials[0].authorName").value("Asha Traveller"));
 
         // search by travel date and group size: every demo trip runs next week, none in 2001, none takes 500 people
         String nextWeek = java.time.LocalDate.now().plusDays(7).toString();
-        mvc.perform(get("/api/packages").param("date", nextWeek).param("people", "2")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(5));
+        mvc.perform(get("/api/packages").param("date", nextWeek).param("people", "2")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(12));
         mvc.perform(get("/api/packages").param("date", "2001-01-01")).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/packages").param("people", "500")).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/packages").param("date", "not-a-date")).andExpect(status().isBadRequest());
@@ -166,7 +166,7 @@ class ApiFlowTest {
     void partnerConsole() throws Exception {
         Cookie agency = login("coastal");
         mvc.perform(get("/api/partner/dashboard").cookie(agency)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.packages", hasSize(5)))
+                .andExpect(jsonPath("$.packages", hasSize(12)))
                 .andExpect(jsonPath("$.bookings[0].customerName").value("Asha Traveller"));
 
         String form = """
@@ -275,6 +275,17 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.place.name").value("ISKCON Temple Bangalore"));
 
         // far from any place
+        // the rest of the world: local prices, journeys between cities, search, and trips that know where they go
+        mvc.perform(get("/api/explore/nearby?lat=48.86&lng=2.30&radiusKm=5")).andExpect(jsonPath("$.near").value(endsWith("France")))
+                .andExpect(jsonPath("$.live").value("OFF")).andExpect(jsonPath("$.results[*].currency", everyItem(is("EUR"))))
+                .andExpect(jsonPath("$.results[*].place.name", hasItem("Louvre Museum")));
+        mvc.perform(get("/api/explore/route?fromLat=12.97&fromLng=77.59&toLat=48.86&toLng=2.30")).andExpect(jsonPath("$.recommended").value("FLIGHT"));
+        mvc.perform(get("/api/explore/route?fromLat=12.97&fromLng=77.59")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/explore/search?q=orion mall")).andExpect(jsonPath("$[0].area").value("Bengaluru"));
+        mvc.perform(get("/api/explore/search?q=nairobi")).andExpect(jsonPath("$[0].area").value("Kenya"));
+        mvc.perform(get("/api/packages?q=kyoto")).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(get("/api/stays/featured")).andExpect(jsonPath("$", hasSize(6))).andExpect(jsonPath("$[0].city").value("New York City"));
+
         mvc.perform(get("/api/explore/nearby?lat=28.61&lng=77.21")).andExpect(jsonPath("$.results", hasSize(0)));
         // bad input
         mvc.perform(get("/api/explore/nearby?lat=200&lng=77.5")).andExpect(status().isBadRequest());

@@ -8,6 +8,7 @@ import type { PackageDetail } from "@/lib/types";
 import { date, img, nights, rating } from "@/lib/format";
 import { Reveal } from "@/components/Motion";
 import { BookingCard } from "@/components/package/BookingCard";
+import { GettingThere } from "@/components/travel/GettingThere";
 import { Reviews } from "@/components/package/Reviews";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export default async function PackagePage({ params, searchParams }: { params: { 
         <div className="min-w-0">
           {!p.active && <p className="mb-6 rounded-2xl bg-sun/15 px-4 py-3 text-sm">This package is hidden from travellers.</p>}
           <nav className="sticky top-[68px] z-10 -mx-1 mb-4 flex gap-1 overflow-x-auto border-b border-line bg-mist/90 py-3 backdrop-blur" aria-label="Trip sections">
-            {[["overview", "Overview"], ["itinerary", "Itinerary"], ["included", "What's included"], ["tips", "Tips"], ["reviews", "Reviews"]].map(([id, l]) => (
+            {[["overview", "Overview"], ["itinerary", "Itinerary"], ["included", "What's included"], ["getting-there", "Getting there"], ["tips", "Tips"], ["reviews", "Reviews"]].map(([id, l]) => (
               <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-4 py-2 text-sm text-ink-soft hover:bg-paper hover:text-ink">{l}</a>
             ))}
           </nav>
@@ -88,6 +89,8 @@ export default async function PackagePage({ params, searchParams }: { params: { 
               <ul className="mt-4 grid gap-2.5">{p.exclusions.map((x) => <li key={x} className="flex gap-2.5"><X size={18} className="mt-0.5 shrink-0 rounded-full bg-danger/10 p-0.5 text-danger" />{x}</li>)}</ul>
             </div>
           </article></Reveal>
+
+          {p.lat != null && p.lng != null && <article id="getting-there" className="border-t border-line py-8"><GettingThere name={p.location} lat={p.lat} lng={p.lng} /></article>}
 
           {p.travelTips.length > 0 && <Reveal><article id="tips" className="my-4 rounded-3xl bg-peach-wash p-7">
             <h2 className="flex items-center gap-2 text-2xl font-semibold"><Lightbulb size={22} className="text-navy" /> Travel tips from locals</h2>

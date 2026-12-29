@@ -14,6 +14,7 @@ export interface PackageCard {
 export interface Review { id: number; authorName: string; packageId: number; packageName: string; rating: number; comment: string; createdAt: string; }
 
 export interface PackageDetail extends PackageCard {
+  lat?: number; lng?: number;
   description: string; itinerary: string[]; inclusions: string[]; exclusions: string[]; travelTips: string[];
   bestSeason?: string; maxGroup: number; availableFrom: string; availableTo: string; active: boolean;
   agencyName: string; reviews: Review[]; canReview?: boolean;
@@ -41,19 +42,21 @@ export interface Dashboard { revenue: number; pending: number; travellers: numbe
 
 // ---------- Explore nearby ----------
 export type PlaceCategory = "SIGHT" | "TEMPLE" | "MALL" | "FOOD" | "PARK" | "MARKET" | "TRANSIT" | "HEALTH";
-export type TravelMode = "WALK" | "METRO" | "AUTO" | "CAB" | "SCOOTER";
+export type TravelMode = "WALK" | "METRO" | "AUTO" | "CAB" | "SCOOTER" | "CAR" | "TRAIN" | "FLIGHT";
 
 export interface PlaceCard {
   id: number; city: string; name: string; category: PlaceCategory; summary: string;
-  lat: number; lng: number; address?: string; openHours?: string; entryFee?: string;
+  lat: number; lng: number; address?: string; openHours?: string; entryFee?: string; source?: "TRAVVY" | "OSM";
 }
 export interface TravelOption {
   mode: TravelMode; label: string; minutes: number; fareMin: number; fareMax: number; perDay: boolean;
   vehicles: number; fromStation?: string; toStation?: string; notes?: string;
 }
-export interface TravelPlan { straightKm: number; roadKm: number; options: TravelOption[]; recommended?: TravelMode; why?: string; }
-export interface NearbyPlace { place: PlaceCard; distanceKm: number; roadKm: number; best?: TravelOption; }
-export interface NearbyResult { lat: number; lng: number; radiusKm: number; people: number; results: NearbyPlace[]; }
+export interface TravelPlan { straightKm: number; roadKm: number; options: TravelOption[]; recommended?: TravelMode; why?: string; currency?: string; }
+export interface NearbyPlace { place: PlaceCard; distanceKm: number; roadKm: number; best?: TravelOption; currency?: string; }
+export interface NearbyResult { lat: number; lng: number; radiusKm: number; people: number; near?: string; live: "OFF" | "OK" | "UNAVAILABLE"; results: NearbyPlace[]; }
+/** a starting point found by search: a city, or one of our landmarks */
+export interface Spot { name: string; area: string; countryCode?: string; kind: "CITY" | PlaceCategory; lat: number; lng: number; }
 export interface PlaceDetail { place: PlaceCard; description?: string; tips?: string; visitMins?: number; travel?: TravelPlan; around: NearbyPlace[]; }
 export interface StartPoint { id: number; city: string; name: string; category: PlaceCategory; lat: number; lng: number; }
 export interface ExploreMeta { cities: string[]; categories: PlaceCategory[]; startPoints: StartPoint[]; }

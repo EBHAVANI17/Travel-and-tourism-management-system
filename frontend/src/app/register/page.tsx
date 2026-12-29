@@ -63,7 +63,7 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <AuthShell image="https://images.unsplash.com/photo-1599661046289-e31897846e41" quote="Join travellers and local partners planning better trips across India." by="Free for travellers">
+    <AuthShell image="https://images.unsplash.com/photo-1599661046289-e31897846e41" quote="Join travellers and local partners planning better trips around the world." by="Free for travellers">
       <Suspense><RegisterForm /></Suspense>
     </AuthShell>
   );

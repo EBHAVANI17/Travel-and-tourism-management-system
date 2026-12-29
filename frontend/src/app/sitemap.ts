@@ -2,8 +2,6 @@ import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 
 const API_URL = process.env.API_URL || "http://localhost:8081";
-// Bengaluru centre; widen to more cities as places are added
-const CITIES = [{ lat: 12.9716, lng: 77.5946 }];
 
 export const revalidate = 3600;
 
@@ -25,16 +23,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   const packages = await get<{ id: number }[]>("/packages");
   packages?.forEach((p) => out.push(page(`/packages/${p.id}`, 0.8)));
-  for (const c of CITIES) {
-    const q = `lat=${c.lat}&lng=${c.lng}&radiusKm=25`;
-    const [places, stays, shops] = await Promise.all([
-      get<{ results: { place: { id: number } }[] }>(`/explore/nearby?${q}&limit=200`),
-      get<{ hotels: { id: number }[] }>(`/stays/nearby?${q}`),
-      get<{ shops: { id: number }[] }>(`/rentals/nearby?${q}`),
-    ]);
-    places?.results.forEach((r) => out.push(page(`/explore/${r.place.id}`, 0.6, "monthly")));
-    stays?.hotels.forEach((h) => out.push(page(`/stays/hotels/${h.id}`, 0.7)));
-    shops?.shops.forEach((s) => out.push(page(`/rentals/shops/${s.id}`, 0.6)));
-  }
+  const [meta, stays, shops] = await Promise.all([
+    get<{ startPoints: { id: number }[] }>("/explore/meta"),
+    get<{ id: number }[]>("/stays/featured?limit=200"),
+    get<{ shops: { id: number }[] }>("/rentals/nearby?lat=12.9716&lng=77.5946&radiusKm=25"), // the only city with shops so far
+  ]);
+  meta?.startPoints.forEach((p) => out.push(page(`/explore/${p.id}`, 0.6, "monthly")));
+  stays?.forEach((h) => out.push(page(`/stays/hotels/${h.id}`, 0.7)));
+  shops?.shops.forEach((x) => out.push(page(`/rentals/shops/${x.id}`, 0.6)));
   return out;
 }

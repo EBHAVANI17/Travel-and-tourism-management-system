@@ -7,7 +7,7 @@ import { CATEGORY } from "@/lib/explore";
 import { Alert } from "../Alert";
 import { useApiData } from "../useApiData";
 
-const empty: PlaceForm = { city: "Bengaluru", name: "", category: "", summary: "", description: "", lat: "", lng: "", address: "", openHours: "", entryFee: "", tips: "", visitMins: 60, startPoint: false, active: true };
+const empty: PlaceForm = { city: "", name: "", category: "", summary: "", description: "", lat: "", lng: "", address: "", openHours: "", entryFee: "", tips: "", visitMins: 60, startPoint: false, active: true };
 
 export function PlaceEditor({ id }: { id?: string }) {
   const existing = useApiData<PlaceForm>(id ? `/admin/places/${id}` : null);

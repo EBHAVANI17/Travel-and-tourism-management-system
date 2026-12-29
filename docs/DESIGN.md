@@ -67,7 +67,7 @@ With reduced motion on, parallax, drifting and reveals are off and the content i
 2. **Hero and search**: sunset beach, two-line headline, three overlapping photos. The search pill has four tabs, and each one carries its place, dates and group size into that page. On phones it is one field that opens a full-screen form.
 3. **Benefits**: four, split by thin lines.
 4. **Featured packages**: style filters and three cards.
-5. **Explore nearby**: sky panel, "Use my location", and ovals with live distances and travel times from Sandal Soap Factory.
+5. **Explore nearby**: sky panel, "Use my location", and a type-any-city box, and ovals of world cities that open Explore there.
 6. **Stays**: one large card and up to four more.
 7. **Rentals**: All, Scooters, Bikes, Cars; four cards.
 8. **Reviews**: two drifting rows once there are six reviews, a plain row before that.
@@ -77,7 +77,6 @@ With reduced motion on, parallax, drifting and reveals are off and the content i
 ## 7. Photos and honesty
 
 - The site's own photos are from Unsplash and listed in `frontend/src/lib/photos.ts`.
-- Places without a photo show one of the same *kind* of place, and the page says so.
 - Reviews show the photo of the trip, never a stock portrait. Demo reviews are marked "(sample)" and exist only in the demo profile.
 - Left out of the client's brief because nothing stands behind them yet: currency switcher, newsletter sign-up, social links and guest ratings for stays (star class is shown instead).
 

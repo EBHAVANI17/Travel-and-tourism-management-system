@@ -46,6 +46,7 @@ Fill in `.env`:
 | `SPRING_MAIL_*`, `MAIL_FROM` | Your SMTP service. Set SPF, DKIM and DMARC for the sending domain, or emails land in spam |
 | `TWILIO_*` | For SMS. Indian numbers need a DLT-registered sender ID and templates |
 | `LEGAL_NAME`, `LEGAL_ADDRESS`, `SUPPORT_*`, `GRIEVANCE_*` | Your company details, shown on the legal and contact pages |
+| `LIVE_PLACES_URL` | Your own or a paid Overpass server. The default public one is shared and slows down or refuses when busy. Empty turns live places off |
 | `MAP_TILE_URL` | A tile provider or self-hosted tiles. OpenStreetMap's public servers are not for production traffic |
 
 ## 3. Start
@@ -174,3 +175,13 @@ Results on one 4-vCPU, 15 GB machine running everything, the load generator incl
 2. Managed PostgreSQL (AWS RDS, Google Cloud SQL, DigitalOcean) with point-in-time recovery, replacing the `db` and `backup` services.
 3. Several API and web instances behind a load balancer. The API is stateless (signed cookies). The background senders are safe on every instance (`FOR UPDATE SKIP LOCKED`). Rate limits are per instance, so move them to Redis or the load balancer at that point.
 4. Images on S3 or R2 behind a CDN.
+
+## 10. Free test site (Render)
+
+`render.yaml` puts the whole product in one free container with a free database, demo data and one-tap demo sign-ins. It is for trying Travvy, not for customers.
+
+* Every push to the Blueprint's branch deploys again.
+* It sleeps when nobody uses it. The first visit after that takes a minute or two.
+* The demo admin's password is replaced by a generated one: Render dashboard > travvy-test > Environment > `ADMIN_PASSWORD`.
+* Anyone can use the shared sample accounts, so never enter real personal details. Payments are simulated.
+* Render deletes free databases after a while; check the date on the database's page.

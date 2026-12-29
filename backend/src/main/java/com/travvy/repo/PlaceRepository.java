@@ -14,8 +14,13 @@ public interface PlaceRepository extends JpaRepository<Place, Long> {
 
     List<Place> findByActiveTrueAndStartPointTrueOrderByCityAscNameAsc();
 
-    List<Place> findAllByOrderByCityAscNameAsc();
+    List<Place> findBySourceOrderByCityAscNameAsc(String source);
 
-    @Query("select distinct p.city from Place p where p.active = true order by p.city")
+    List<Place> findByOsmRefIn(java.util.Collection<String> refs);
+
+    @Query("select p from Place p where p.active = true and lower(p.name) like ?1 and p.source = 'TRAVVY' order by p.startPoint desc, p.name")
+    List<Place> findNamed(String pattern, org.springframework.data.domain.Pageable page);
+
+    @Query("select distinct p.city from Place p where p.active = true and p.source = 'TRAVVY' order by p.city")
     List<String> activeCities();
 }

@@ -16,6 +16,7 @@ public final class Geo {
 
     /** Roads are never straight: estimated road distance from a straight-line one (city detour factor). */
     public static double roadKm(double straightKm) {
+        if (straightKm > 50) return 70 + (straightKm - 50) * 1.2; // highways between cities are straighter
         return straightKm * (straightKm < 1 ? 1.25 : 1.4);
     }
 

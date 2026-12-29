@@ -11,7 +11,7 @@ import { useApiData } from "../useApiData";
 
 type Form = { kind: HotelKind; name: string; city: string; stars: string; lat: string; lng: string; address: string; phone: string;
   checkIn: string; checkOut: string; amenities: string; houseRules: string; description: string; imageUrl: string };
-const empty: Form = { kind: "HOTEL", name: "", city: "Bengaluru", stars: "", lat: "", lng: "", address: "", phone: "", checkIn: "12:00", checkOut: "11:00",
+const empty: Form = { kind: "HOTEL", name: "", city: "", stars: "", lat: "", lng: "", address: "", phone: "", checkIn: "12:00", checkOut: "11:00",
   amenities: "Wi-Fi, Hot water, Power backup", houseRules: "", description: "", imageUrl: "" };
 
 export function HotelEditor({ id }: { id?: string }) {

@@ -3,14 +3,13 @@ import Image from "next/image";
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { BadgeCheck, IndianRupee, MessageSquareQuote, RotateCcw } from "lucide-react";
-import type { StartPoint } from "@/lib/types";
 import { img } from "@/lib/format";
 import { PHOTO } from "@/lib/photos";
 import { SearchPill } from "./SearchPill";
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
 
-export function Hero({ startPoints }: { startPoints: StartPoint[] }) {
+export function Hero() {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -31,27 +30,27 @@ export function Hero({ startPoints }: { startPoints: StartPoint[] }) {
         <div className="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/80 to-cream/45 lg:via-cream/45 lg:to-transparent" aria-hidden />
         <div className="container relative grid items-center gap-5 pb-16 pt-24 lg:h-[760px] lg:grid-cols-[1.05fr_1fr] lg:pb-32 lg:pt-20">
           <div>
-            <motion.p {...fade(0)} className="text-[13px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Trips, stays and rides across India</motion.p>
+            <motion.p {...fade(0)} className="text-[13px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Trips, stays and local know-how worldwide</motion.p>
             <h1 className="mt-5 text-[2.5rem] leading-[1.06] sm:whitespace-nowrap sm:text-6xl lg:text-[3.25rem] xl:text-[4.5rem]">
-              <span className="block overflow-hidden pb-1"><motion.span className="block" {...rise(0.05)}>Explore India,</motion.span></span>{" "}
+              <span className="block overflow-hidden pb-1"><motion.span className="block" {...rise(0.05)}>Explore the world,</motion.span></span>{" "}
               <span className="block overflow-hidden pb-2"><motion.span className="block" {...rise(0.15)}><em>one sunset</em> at a time.</motion.span></span>
             </h1>
-            <motion.p {...fade(0.3)} className="mt-5 max-w-md text-lg text-ink-soft">Book a hand-picked trip, a room near where you&rsquo;re going and a scooter to get there, all with the full price up front.</motion.p>
+            <motion.p {...fade(0.3)} className="mt-5 max-w-md text-lg text-ink-soft">Book a hand-picked trip, a room near where you&rsquo;re going, and the best way to get there from wherever you are.</motion.p>
             <motion.p {...fade(0.35)} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink">
               <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} strokeWidth={1.6} /> Checked local partners</span>
               <span className="inline-flex items-center gap-1.5"><RotateCcw size={16} strokeWidth={1.6} /> Free cancellation before you travel</span>
             </motion.p>
           </div>
           <div className="relative h-32 w-full sm:h-64 lg:h-[520px] lg:max-w-none" aria-hidden>
-            <Shot y={a} src={PHOTO.houseboat} className="inset-0 lg:left-[4%] lg:right-auto lg:top-4 lg:h-[340px] lg:w-[290px] xl:left-[13%]" delay={0.2} reduce={!!reduce} sizes="(max-width: 1024px) 90vw, 400px" />
-            <Shot y={b} src={PHOTO.tajDoor} className="right-0 top-24 hidden h-[260px] w-[250px] lg:block" delay={0.3} reduce={!!reduce} sizes="400px" />
-            <Shot y={c} src={PHOTO.gateway} className="bottom-0 left-[24%] hidden h-[210px] w-[290px] lg:block" delay={0.4} reduce={!!reduce} sizes="320px" />
+            <Shot y={a} src={PHOTO.kyoto} className="inset-0 lg:left-[4%] lg:right-auto lg:top-4 lg:h-[340px] lg:w-[290px] xl:left-[13%]" delay={0.2} reduce={!!reduce} sizes="(max-width: 1024px) 90vw, 400px" />
+            <Shot y={b} src={PHOTO.paris} className="right-0 top-24 hidden h-[260px] w-[250px] lg:block" delay={0.3} reduce={!!reduce} sizes="400px" />
+            <Shot y={c} src={PHOTO.santorini} className="bottom-0 left-[24%] hidden h-[210px] w-[290px] lg:block" delay={0.4} reduce={!!reduce} sizes="320px" />
           </div>
         </div>
       </section>
       <motion.div {...(reduce ? {} : { initial: { opacity: 0, y: 40 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay: 0.4, ease: EASE } })}
         className="container relative z-10 -mt-9 lg:-mt-[92px]">
-        <SearchPill startPoints={startPoints} />
+        <SearchPill />
       </motion.div>
       <Benefits />
     </>

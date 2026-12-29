@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Travvy: plan, book and explore India";
+export const alt = "Travvy: plan, book and explore the world";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -14,7 +14,7 @@ export default function OgImage() {
           <span style={{ fontSize: 48, fontWeight: 700 }}>Travvy</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <span style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05 }}>Plan, book and explore India</span>
+          <span style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05 }}>Plan, book and explore the world</span>
           <span style={{ fontSize: 34, color: "#FC7515" }}>Verified trips · stays · rentals · local guidance near you</span>
         </div>
       </div>

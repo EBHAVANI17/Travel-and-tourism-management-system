@@ -57,6 +57,9 @@ travvy:
     twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
     twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
     twilio-from: ${TWILIO_FROM:}
+  # real places worldwide from OpenStreetMap. The default is a shared public server for light use:
+  # run your own Overpass server, or pay for one, before a busy launch. Empty = our own places only.
+  live-places-url: ${LIVE_PLACES_URL:https://overpass-api.de/api/interpreter}
   workers:
     enabled: ${WORKERS_ENABLED:true}
   rate-limit:

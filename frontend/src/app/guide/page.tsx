@@ -11,24 +11,24 @@ const sections: { id: string; title: string; items?: string[]; body?: React.Reac
     "Read the full itinerary and the “Not included” list so you know the real cost.",
     "Check reviews: on Travvy they only come from people who actually booked.",
     "Match the trip pace to your group: adventure trips involve long walks or treks.",
-    "Book 3–6 weeks ahead for peak season (October–March) and festival dates."] },
+    "Book flights and popular sights early for school holidays and festival dates."] },
   { id: "packing", title: "Packing checklist", body: <PackingList /> },
   { id: "documents", title: "Documents & money", items: [
-    "Carry a government photo ID: hotels and some permits (e.g. Kutch, Gir) require it.",
-    "Foreign nationals need a valid passport and Indian visa; some regions need extra permits.",
-    "UPI and cards work in cities; keep some cash for villages, markets and tips.",
+    "Check your passport: many countries want six months left on it after you arrive.",
+    "Check visa rules on the official government site of the country you are visiting, and apply early.",
+    "Tell your bank you are travelling. Carry some local cash for markets, small towns and tips.",
     "Keep digital copies of your IDs and your Travvy booking reference."] },
   { id: "safety", title: "Safety & health", items: [
-    "Drink bottled or filtered water and eat freshly cooked food.",
+    "Find out if tap water is safe to drink. If in doubt, choose bottled or filtered water.",
     "Follow lifeguard flags at beaches; seas are rough in the monsoon.",
-    "Share your itinerary with family. India's emergency number is 112.",
+    "Share your itinerary with family, and save the local emergency number: 112 works in India, the EU and many other countries, 911 in the US and Canada, 999 in the UK.",
     "Use the transport in your package or licensed taxis and app cabs.",
-    "Consider travel insurance for adventure activities."] },
+    "Buy travel insurance that covers medical care abroad and the activities you plan."] },
   { id: "seasons", title: "When to go", body: (
     <div className="card overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted"><tr><th className="px-4 py-3">Destination</th><th className="px-4 py-3">Best months</th><th className="px-4 py-3">Avoid</th></tr></thead>
-        <tbody>{[["Goa & Gokarna", "Nov – Feb", "Jun – Sep (monsoon)"], ["Kerala", "Sep – Mar", "Peak monsoon, Jun – Jul"], ["Rajasthan", "Oct – Mar", "Apr – Jun (very hot)"], ["Gujarat (Kutch, Gir)", "Nov – Feb", "Gir is closed mid-Jun to mid-Oct"]]
+        <tbody>{[["Bali", "Apr – Oct", "Dec – Feb (rainy)"], ["Paris", "Apr – Jun, Sep", "Aug (many small places close)"], ["Kyoto & Tokyo", "Mar – May, Oct – Nov", "Jun – Aug (hot, humid)"], ["Masai Mara", "Jul – Oct, Jan – Feb", "Apr – May (long rains)"], ["Machu Picchu", "May – Sep", "Jan – Feb (heavy rain)"], ["Dubai", "Nov – Mar", "Jun – Sep (very hot)"], ["Goa & Gokarna", "Nov – Feb", "Jun – Sep (monsoon)"], ["Kerala", "Sep – Mar", "Peak monsoon, Jun – Jul"], ["Rajasthan", "Oct – Mar", "Apr – Jun (very hot)"], ["Gujarat (Kutch, Gir)", "Nov – Feb", "Gir is closed mid-Jun to mid-Oct"]]
           .map((r) => <tr key={r[0]} className="border-t border-line">{r.map((c) => <td key={c} className="px-4 py-3">{c}</td>)}</tr>)}</tbody>
       </table>
     </div>) },

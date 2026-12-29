@@ -13,17 +13,20 @@ public final class ExploreDto {
     private ExploreDto() {}
 
     public record PlaceCard(long id, String city, String name, PlaceCategory category, String summary,
-                            double lat, double lng, String address, String openHours, String entryFee) {
+                            double lat, double lng, String address, String openHours, String entryFee, String source) {
         static PlaceCard of(Place p) {
             return new PlaceCard(p.getId(), p.getCity(), p.getName(), p.getCategory(), p.getSummary(),
-                    p.getLat(), p.getLng(), p.getAddress(), p.getOpenHours(), p.getEntryFee());
+                    p.getLat(), p.getLng(), p.getAddress(), p.getOpenHours(), p.getEntryFee(), p.getSource());
         }
     }
 
     /** A place as seen from the traveller's position. */
-    public record NearbyPlace(PlaceCard place, double distanceKm, double roadKm, TravelAdvisor.Option best) {}
+    public record NearbyPlace(PlaceCard place, double distanceKm, double roadKm, TravelAdvisor.Option best, String currency) {}
 
-    public record NearbyResult(double lat, double lng, double radiusKm, int people, List<NearbyPlace> results) {}
+    public record NearbyResult(double lat, double lng, double radiusKm, int people, String near, LivePlaces.State live, List<NearbyPlace> results) {}
+
+    /** A starting point: a city or one of our landmarks. */
+    public record Spot(String name, String area, String countryCode, String kind, double lat, double lng) {}
 
     public record PlaceDetail(PlaceCard place, String description, String tips, Integer visitMins,
                               TravelAdvisor.Plan travel, List<NearbyPlace> around) {}

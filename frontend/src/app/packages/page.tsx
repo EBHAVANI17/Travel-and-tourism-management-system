@@ -29,7 +29,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: SP 
 
   return (
     <>
-      <PageHeader image={PHOTO.houseboat} eyebrow="Explore" title={<>Find your next <em>trip</em></>}
+      <PageHeader image={PHOTO.santorini} eyebrow="Explore" title={<>Find your next <em>trip</em></>}
         text="Every price is per person and all-in for what's listed. Filter by what matters to you." />
       <section className="container relative mt-8 md:-mt-12">
         <form method="get" role="search" className="card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">

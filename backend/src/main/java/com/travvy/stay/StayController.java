@@ -25,6 +25,10 @@ public class StayController {
         return stays.nearby(lat, lng, radiusKm, kind, guests, checkIn, checkOut);
     }
 
+    /** Verified stays with a photo, from anywhere, newest first. */
+    @GetMapping("/featured")
+    public java.util.List<HotelCard> featured(@RequestParam(defaultValue = "6") int limit) { return stays.featured(limit); }
+
     @GetMapping("/hotels/{id}")
     public HotelCard hotel(@PathVariable long id, @RequestParam(required = false) String checkIn,
                            @RequestParam(required = false) String checkOut, @RequestParam(required = false) Integer guests) {

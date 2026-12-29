@@ -1,0 +1,10 @@
+<!-- Google's mirror of Maven Central: Render's shared build servers are often rate-limited by Central itself -->
+<settings>
+  <mirrors>
+    <mirror>
+      <id>google-maven-central</id>
+      <mirrorOf>central</mirrorOf>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+    </mirror>
+  </mirrors>
+</settings>

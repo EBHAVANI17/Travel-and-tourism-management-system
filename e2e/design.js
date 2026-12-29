@@ -17,6 +17,8 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
   const home = () => page.goto(B + '/', { waitUntil: 'networkidle' });
   const search = () => page.locator('main').getByRole('button', { name: 'Search', exact: true }).click();
 
+  const pick = async (name) => { await page.getByRole('combobox', { name: 'Place' }).fill(name); await page.getByRole('option', { name }).first().click(); };
+
   await home();
   const h1 = page.getByRole('heading', { level: 1 });
   const lines = await h1.evaluate(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
@@ -42,7 +44,7 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
   // stays, rentals, nearby
   await home();
   await page.getByRole('tab', { name: 'Stays' }).click();
-  await page.getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Orion Mall' });
+  await pick('Orion Mall');
   await page.getByLabel('From date').fill(plus(10)); await page.getByLabel('To date').fill(plus(13));
   await page.getByRole('combobox', { name: 'Travellers' }).selectOption('3');
   await search();
@@ -52,7 +54,7 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
 
   await home();
   await page.getByRole('tab', { name: 'Rentals' }).first().click();
-  await page.getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Orion Mall' });
+  await pick('Orion Mall');
   await page.getByLabel('From date').fill(plus(5)); await page.getByLabel('To date').fill(plus(6));
   await search();
   await page.waitForURL(/\/rentals$/);
@@ -60,7 +62,7 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
 
   await home();
   await page.getByRole('tab', { name: 'Nearby' }).click();
-  await page.getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Orion Mall' });
+  await pick('Orion Mall');
   await page.getByRole('combobox', { name: 'Travellers' }).selectOption('5');
   await search();
   await page.waitForURL(/\/explore\?people=5/);
@@ -85,10 +87,10 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
 
   // ovals: arrow button, keyboard, mouse drag (a drag must not open the place)
   await home();
-  const row = page.getByRole('group', { name: 'Places nearby, scrollable' });
+  const row = page.getByRole('group', { name: 'Cities to explore, scrollable' });
   await row.scrollIntoViewIfNeeded();
   const left = () => row.evaluate(e => e.scrollLeft);
-  await page.getByRole('button', { name: 'Next places' }).click(); await page.waitForTimeout(700);
+  await page.getByRole('button', { name: 'Next cities' }).click(); await page.waitForTimeout(700);
   const a = await left(); check('ovals: arrow button', a > 100);
   await row.focus(); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(700);
   const b = await left(); check('ovals: arrow keys', b < a);
@@ -96,8 +98,8 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
   await page.mouse.move(box.x + 500, box.y + 150); await page.mouse.down(); await page.mouse.move(box.x + 250, box.y + 150, { steps: 8 }); await page.mouse.up();
   await page.waitForTimeout(300);
   check('ovals: mouse drag scrolls and stays on the page', await left() > b + 150 && new URL(page.url()).pathname === '/');
-  await row.getByRole('link', { name: /Orion Mall/ }).evaluate(e => e.click());
-  await page.waitForURL(/\/explore\/\d+/); check('ovals: click opens the place', true);
+  await row.getByRole('link', { name: /Kyoto/ }).evaluate(e => e.click());
+  await page.waitForURL(/\/explore\?lat=.*Kyoto/); check('ovals: click opens the city', true);
 
   // rentals tabs, reviews
   await home();

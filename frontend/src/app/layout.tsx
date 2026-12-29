@@ -11,17 +11,17 @@ import { SITE } from "@/lib/site";
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const display = DM_Serif_Display({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-display", display: "swap" });
 
-const description = "Discover verified tour packages, hotels, homestays and vehicle rentals across India, compare honest all-in prices, book in minutes and travel with local guidance.";
+const description = "Discover verified tour packages, hotels, homestays and vehicle rentals around the world, compare honest all-in prices, book in minutes and travel with local guidance.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: "Travvy · Plan, book and explore India", template: "%s · Travvy" },
+  title: { default: "Travvy · Plan, book and explore the world", template: "%s · Travvy" },
   description,
   ...(SITE.test && { robots: { index: false, follow: false } }),
   applicationName: "Travvy",
   appleWebApp: { capable: true, title: "Travvy", statusBarStyle: "default" },
   formatDetection: { telephone: false },
-  openGraph: { type: "website", siteName: "Travvy", locale: "en_IN", title: "Travvy · Plan, book and explore India", description },
+  openGraph: { type: "website", siteName: "Travvy", locale: "en_IN", title: "Travvy · Plan, book and explore the world", description },
   twitter: { card: "summary_large_image" },
 };
 

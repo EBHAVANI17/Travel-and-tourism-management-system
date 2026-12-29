@@ -1,19 +1,22 @@
 "use client";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { ArrowUpRight, ChevronRight, List, Map as MapIcon, Navigation, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import type { ExploreMeta, NearbyPlace, NearbyResult, PlaceCategory } from "@/lib/types";
+import { CITIES } from "@/lib/photos";
+import { img } from "@/lib/format";
 import { CATEGORY, MODE, directionsUrl, fare, km, loadOrigin, mins, saveOrigin, type Origin } from "@/lib/explore";
 import { OriginPicker, PeopleStepper, useMyLocation } from "./OriginPicker";
+import { PlaceSearch } from "./PlaceSearch";
 import { Alert } from "../Alert";
 
 const ExploreMap = dynamic(() => import("./ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
 const RADII = [1, 2, 3, 5, 10, 15];
-const QUICK = ["Sandal Soap Factory Metro Station", "Majestic (Nadaprabhu Kempegowda) Metro Station", "Orion Mall", "ISKCON Temple Bangalore", "Lalbagh Botanical Garden", "Cubbon Park"];
 
 export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   const [origin, setOriginState] = useState<Origin | null>(null);
@@ -29,9 +32,13 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   const listRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
-    const n = Number(new URLSearchParams(window.location.search).get("people")); // from the home page search
+    const url = new URLSearchParams(window.location.search);
+    const n = Number(url.get("people")); // from the home page search
     if (n >= 1 && n <= 20) setPeople(Math.floor(n));
-    setOriginState(loadOrigin());
+    // a link can carry the starting point: /explore?lat=48.858&lng=2.295&from=Paris
+    const lat = Number(url.get("lat")), lng = Number(url.get("lng"));
+    if (url.get("lat") && url.get("lng") && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) setOrigin({ lat, lng, label: (url.get("from") || "this point").slice(0, 80) });
+    else setOriginState(loadOrigin());
   }, []);
   const setOrigin = (o: Origin) => { setOriginState(o); saveOrigin(o); setActiveId(null); };
   const { locate, busy, error: geoError } = useMyLocation(setOrigin);
@@ -65,33 +72,29 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   };
 
   if (!origin) {
-    const quick = QUICK.map((n) => meta.startPoints.find((s) => s.name === n)).filter(Boolean) as typeof meta.startPoints;
     return (
       <section className="container relative mt-6 md:-mt-12">
         <div className="card grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div>
             <h2 className="text-3xl font-semibold">Where are you starting from?</h2>
-            <p className="mt-3 text-ink-soft">Share your location to see temples, malls, food, parks and transport around you, how far each one is, and the cheapest or quickest way to get there.</p>
+            <p className="mt-3 text-ink-soft">Share your location, or type any city in the world, to see sights, food, markets, parks and transport around it, how far each one is and the best way to get there.</p>
             <button onClick={locate} disabled={busy} className="btn-primary mt-6 py-3.5 text-base"><Navigation size={18} /> {busy ? "Finding you..." : "Use my location"}</button>
             {geoError && <p role="alert" className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{geoError}</p>}
-            <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-navy" /> Your position stays on this device. Only a point rounded to about 100 m is used for the search, and it is never saved.</p>
+            <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-navy" /> Your position stays on this device. Only a point rounded to about 100 m is used for the search, and it is never saved with your name or account.</p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-ink-soft">Or start from a landmark</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {quick.map((s) => {
-                const C = CATEGORY[s.category];
-                return (
-                  <button key={s.id} onClick={() => setOrigin({ lat: s.lat, lng: s.lng, label: s.name, startId: s.id })}
-                    className="group flex items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left text-sm transition hover:border-navy/50 hover:shadow-soft">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-paper" style={{ background: C.color }}><C.icon size={18} /></span>
-                    <span className="min-w-0 flex-1 font-semibold leading-snug">{s.name}</span>
-                    <ChevronRight size={16} className="shrink-0 text-ink-muted transition group-hover:translate-x-0.5" />
-                  </button>
-                );
-              })}
+            <PlaceSearch label="Starting point" value="" onPick={setOrigin} placeholder="Type any city or landmark" inputClassName="input min-h-12 pl-10" />
+            <p className="mt-5 text-sm font-semibold text-ink-soft">Or jump to</p>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {CITIES.slice(0, 6).map((c) => (
+                <button key={c.name} type="button" onClick={() => setOrigin({ lat: c.lat, lng: c.lng, label: c.name })}
+                  className="group relative h-24 overflow-hidden rounded-3xl text-left text-paper">
+                  <Image src={img(c.photo, 400)} alt="" fill sizes="220px" className="object-cover transition duration-500 group-hover:scale-105" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-navy-dark/85 to-transparent" />
+                  <strong className="absolute bottom-3 left-4 text-sm">{c.name}</strong>
+                </button>
+              ))}
             </div>
-            <div className="mt-3"><OriginPicker startPoints={meta.startPoints} origin={null} onChange={setOrigin} compact /></div>
           </div>
         </div>
       </section>
@@ -101,12 +104,12 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   return (
     <section className="container relative mt-6 md:-mt-12">
       <div className="card grid gap-4 p-4 sm:p-5">
-        <OriginPicker startPoints={meta.startPoints} origin={origin} onChange={setOrigin} />
+        <OriginPicker origin={origin} onChange={setOrigin} />
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative min-w-0 flex-1 basis-60">
             <span className="sr-only">Filter places</span>
             <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input className="input py-2.5 pl-10 text-sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name, e.g. dosa, temple, mall" />
+            <input className="input py-2.5 pl-10 text-sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name, e.g. museum, café, park" />
           </label>
           <label className="flex items-center gap-2 text-sm text-ink-soft">Within
             <select className="rounded-full border border-line bg-white px-3 py-2 text-sm font-semibold text-ink" value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
@@ -132,15 +135,17 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
       <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className={clsx("min-w-0", showMap && "hidden lg:block")}>
           <p className="mb-3 hidden text-sm text-ink-muted lg:block" aria-live="polite">
-            {loading || !data ? "Searching..." : `${shown.length} place${shown.length === 1 ? "" : "s"} within ${data.radiusKm} km of ${origin.label}`}
+            {loading || !data ? `Looking around ${origin.label}. A new area can take a few seconds.` : `${shown.length} place${shown.length === 1 ? "" : "s"} within ${data.radiusKm} km of ${origin.label}`}
           </p>
           <Alert>{error}</Alert>
+          {!loading && data?.live === "UNAVAILABLE" && <p role="status" className="mb-3 rounded-2xl bg-peach-wash px-4 py-3 text-sm text-ink-soft">The live map service is busy, so some places are missing. Try again in a few minutes.</p>}
+          {loading && !data && <div className="grid gap-3" aria-hidden>{[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-3xl bg-navy-wash" />)}</div>}
           {!loading && data && shown.length === 0 && (
             <div className="card p-8 text-center">
               <h3 className="text-lg font-semibold">Nothing here yet</h3>
               <p className="mt-2 text-sm text-ink-muted">
                 {data.results.length === 0
-                  ? `We don't have places within ${radius} km yet. Explore nearby covers ${meta.cities.join(", ")} for now. Try a bigger distance or a landmark.`
+                  ? `We couldn't find places within ${radius} km of here. Try a bigger distance or the nearest town.`
                   : "No places match that filter. Try another category."}
               </p>
               {radius < 15 && <button onClick={() => setRadius(RADII.find((r) => r > radius) ?? 15)} className="btn-ghost mt-4">Search a wider area</button>}
@@ -156,7 +161,7 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
         </div>
       </div>
       <p className="mt-6 flex items-start gap-2 text-xs text-ink-muted"><Sparkles size={14} className="mt-0.5 shrink-0" />
-        Distances are by road (estimated). Times and fares are estimates from local rates and change with traffic, time of day and demand. Directions open in Google Maps.</p>
+        Distances are by road (estimated). Times and fares are estimates from local rates and change with traffic, time of day and demand. Directions open in Google Maps. Live places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a>; city list from <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer" className="underline">GeoNames</a> (CC BY 4.0).</p>
     </section>
   );
 }
@@ -192,7 +197,7 @@ function PlaceRow({ r, origin, active, onHover }: { r: NearbyPlace; origin: Orig
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {best && M && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-peach-wash px-3 py-1.5 text-xs font-semibold">
-              <M.icon size={14} className="text-navy" /> {best.label} · {mins(best.minutes)} · {fare(best)}
+              <M.icon size={14} className="text-navy" /> {best.label} · {mins(best.minutes)}{fare(best, r.currency) && ` · ${fare(best, r.currency)}`}
             </span>
           )}
           <a href={directionsUrl(origin, r.place, best?.mode)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-navy hover:text-navy">

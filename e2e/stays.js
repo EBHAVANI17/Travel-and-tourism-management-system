@@ -145,6 +145,7 @@ async function setDates(page, a, b) {
   await pp.getByText('Homestay', { exact: true }).click();
   await pp.getByLabel('Property name').fill(HOTEL);
   await pp.getByLabel('Front desk phone').fill('9000000055');
+  await pp.getByLabel('City').fill('Bengaluru');
   await pp.getByLabel('Address').fill('9th Block, Jayanagar');
   await pp.getByLabel('Latitude').fill('12.9290, 77.5830');
   check('paste fills both coordinates', await pp.getByLabel('Longitude').inputValue() === '77.5830');

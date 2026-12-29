@@ -34,6 +34,8 @@ public class TourPackage {
     private LocalDate availableFrom;
     private LocalDate availableTo;
     private String imageUrl;
+    private Double lat;
+    private Double lng;
     private boolean featured;
     private boolean active = true;
     private BigDecimal ratingAvg = BigDecimal.ZERO;
@@ -53,6 +55,11 @@ public class TourPackage {
     }
 
     public boolean isAvailableOn(LocalDate d) { return !d.isBefore(availableFrom) && !d.isAfter(availableTo); }
+
+    public Double getLat() { return lat; }
+    public Double getLng() { return lng; }
+    /** Where the trip goes; both null when the location is not a place we can find. */
+    public void setPosition(Double lat, Double lng) { this.lat = lat; this.lng = lng; }
 
     public Long getId() { return id; }
     public User getAgency() { return agency; }

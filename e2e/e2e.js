@@ -18,8 +18,8 @@ const day = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 
   // landing
   await page.goto(B, { waitUntil: 'networkidle' });
-  check('hero headline', await page.getByRole('heading', { name: /Explore India/ }).isVisible());
-  check('featured trips shown', await page.getByText('Goa Beach Escape').first().isVisible());
+  check('hero headline', await page.getByRole('heading', { name: /Explore the world/ }).isVisible());
+  check('featured trips shown', await page.locator('#trips article, #trips a[href^="/packages/"]').first().isVisible());
   await page.screenshot({ path: OUT + '/landing-top.png' });
 
   // search from hero

@@ -18,7 +18,7 @@ export function Footer() {
         <div className="container grid grid-cols-2 gap-x-6 gap-y-10 pb-12 pt-6 text-sm lg:grid-cols-[1.5fr_1fr_1.1fr_1fr_1fr]">
           <div className="col-span-2 lg:col-span-1">
             <Logo light />
-            <p className="mt-4 max-w-xs text-paper/75">Trips, stays and rides from local partners across India, with the full price up front.</p>
+            <p className="mt-4 max-w-xs text-paper/75">Trips, stays and rides from local partners around the world, with the full price up front.</p>
           </div>
           {cols.map((c) => (
             <div key={c.title}>

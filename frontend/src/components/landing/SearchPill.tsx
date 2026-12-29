@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { BedDouble, Bike, CalendarDays, Compass, Loader2, MapPin, Navigation, Search, Users, X, type LucideIcon } from "lucide-react";
-import type { StartPoint } from "@/lib/types";
 import { saveOrigin, type Origin } from "@/lib/explore";
 import { addDays, indiaToday, saveDates } from "@/lib/stays";
 import { savePeriod } from "@/lib/rentals";
 import { useMyLocation } from "../explore/OriginPicker";
+import { PlaceSearch } from "../explore/PlaceSearch";
 
 type Tab = "packages" | "stays" | "rentals" | "nearby";
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
@@ -17,14 +17,14 @@ const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: "rentals", label: "Rentals", icon: Bike },
   { id: "nearby", label: "Nearby", icon: Navigation },
 ];
-const ME = "me";
 
 /** The search on the home page: a pill on wide screens, one field that opens a full-screen form on phones. */
-export function SearchPill({ startPoints }: { startPoints: StartPoint[] }) {
+export function SearchPill() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("packages");
   const [q, setQ] = useState("");
-  const [place, setPlace] = useState("");
+  const [place, setPlace] = useState<Origin | "me" | null>(null);
+  const [missing, setMissing] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [people, setPeople] = useState(2);
@@ -52,9 +52,9 @@ export function SearchPill({ startPoints }: { startPoints: StartPoint[] }) {
       router.push(`/packages${p.size ? `?${p}` : ""}`);
       return;
     }
-    if (place === ME) { locate(); return; }
-    const s = startPoints.find((x) => String(x.id) === place);
-    if (s) go({ lat: s.lat, lng: s.lng, label: s.name, startId: s.id });
+    if (place === "me") { locate(); return; }
+    if (place) go(place);
+    else setMissing(true);
   };
 
   // full-screen form on phones: Escape closes, focus stays inside, the page behind doesn't scroll
@@ -99,17 +99,12 @@ export function SearchPill({ startPoints }: { startPoints: StartPoint[] }) {
     <>
       {tab === "packages" ? (
         <Field icon={MapPin} label="Destination">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Goa, Kerala, Rajasthan..." aria-label="Destination" className={CONTROL} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Paris, Bali, Kenya..." aria-label="Destination" className={CONTROL} />
         </Field>
       ) : (
         <Field icon={MapPin} label={tab === "nearby" ? "Starting from" : tab === "stays" ? "Stay near" : "Pick up near"}>
-          <select required value={place} onChange={(e) => setPlace(e.target.value)} aria-label="Place" className={clsx(CONTROL, "cursor-pointer")}>
-            <option value="" disabled>Choose a place</option>
-            <option value={ME}>My location</option>
-            {Array.from(new Set(startPoints.map((s) => s.city))).map((c) => (
-              <optgroup key={c} label={c}>{startPoints.filter((s) => s.city === c).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
-            ))}
-          </select>
+          <PlaceSearch label="Place" icon={false} value={place === "me" ? "My location" : place?.label ?? ""} placeholder="Any city or landmark" inputClassName={CONTROL}
+            onPick={(o) => { setPlace(o); setMissing(false); }} onLocate={() => { setPlace("me"); setMissing(false); }} onText={() => setPlace(null)} />
         </Field>
       )}
       {tab !== "nearby" && (
@@ -132,7 +127,8 @@ export function SearchPill({ startPoints }: { startPoints: StartPoint[] }) {
     </>
   );
   const button = <button disabled={busy} className="btn-orange min-h-[52px] shrink-0 px-8 text-[15px]">{busy ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />} Search</button>;
-  const problem = error && <p role="alert" className="rounded-2xl bg-paper px-4 py-2.5 text-sm text-danger shadow-soft">{error}</p>;
+  const message = error || (missing && tab !== "packages" ? "Pick a place from the list, or choose My location." : "");
+  const problem = message && <p role="alert" className="rounded-2xl bg-paper px-4 py-2.5 text-sm text-danger shadow-soft">{message}</p>;
 
   return (
     <>

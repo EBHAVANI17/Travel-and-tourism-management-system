@@ -8,15 +8,15 @@ import { ExploreClient } from "@/components/explore/ExploreClient";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Explore nearby",
-  description: "Temples, malls, food, parks and transport around you, with distance, travel time, fares and directions.",
+  description: "Sights, food, markets, parks and transport around you or any city in the world, with distance, travel time, local fares and directions.",
 };
 
 export default async function ExplorePage() {
   const meta = (await serverGet<ExploreMeta>("/explore/meta", 300)) ?? { cities: [], categories: [], startPoints: [] };
   return (
     <>
-      <PageHeader image={PHOTO.mysorePalace} eyebrow="Explore nearby" title={<>What&rsquo;s <em>around</em> you?</>}
-        text="Places to see, eat and shop near you, how far each one is, and the best way to get there." />
+      <PageHeader image={PHOTO.rome} eyebrow="Explore nearby" title={<>What&rsquo;s <em>around</em> you?</>}
+        text="Places to see, eat and shop near you or in any city in the world, how far each one is, and the best way to get there." />
       <ExploreClient meta={meta} />
     </>
   );

@@ -1,10 +1,10 @@
-# Travvy: Travel & Tourism Platform for India
+# Travvy: Worldwide Travel & Tourism Platform
 
 Travvy helps **travellers** discover, compare and book verified trips, and get support before and during them. It helps **travel agencies, hotels, homestays and vehicle-rental shops** reach travellers directly.
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: all 6 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls). See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+> **Status: all 7 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls). See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Features
 
@@ -18,12 +18,14 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 - **Email and SMS updates**: request received, confirmed, cancelled, payment receipt and refund, with partners told about new requests by email and SMS
 - Reviews and star ratings, only from people who booked
 - Traveller guide: packing checklist (saved on the device), documents, safety, seasons, etiquette
-- **Explore nearby**: use your location or pick a landmark to see temples, malls, food, parks, markets, transport and hospitals around you on a map and in a list, with:
+- **Explore nearby, anywhere in the world**: use your location or type any of 23,000 cities to see sights, places of worship, malls, food, parks, markets, transport and hospitals around you on a map and in a list, with:
   - road distance and travel time
-  - the best way to go (walk, Namma Metro, auto, app cab or a scooter for the day), with an estimated fare that adapts to your group size
+  - the best way to go (walk, metro, tuk-tuk, cab; car, train or flight for long journeys), with a rough fare in local money for about 50 countries. Elsewhere it shows times only
   - one-tap directions in Google Maps
   - opening hours, entry fees, local tips and what else is close by
-  - your position rounded to ~100 m and never stored
+  - live places from OpenStreetMap, looked up the first time someone visits an area
+  - your position rounded to ~100 m and never stored with a name or account
+- **Getting there**: every trip page shows how to reach it from where you are
 - **Vehicle rentals**: find scooters, motorbikes, self-drive cars and cars with a driver at local shops near you, with:
   - the exact price for your pick-up and return times (hourly, capped at the day rate) and the refundable deposit
   - live availability, and how many vehicles your group needs
@@ -78,7 +80,7 @@ The web server proxies `/api` to the backend, so the browser sees one site. That
 |---|---|
 | Web | Next.js 14 (App Router), TypeScript, Tailwind CSS, Framer Motion, lucide icons, Inter and DM Serif Display |
 | API | Java 21, Spring Boot 3.3 (Web, Security, Data JPA, Validation, Actuator), jjwt |
-| Data | PostgreSQL 16, Flyway (schema and Bengaluru places in `db/migration`, optional demo data in `db/demo`) |
+| Data | PostgreSQL 16, Flyway (schema and curated places in `db/migration`, optional demo data in `db/demo`) |
 | Maps | Leaflet with any XYZ tile server; directions via Google Maps links |
 | Ops | Docker / docker-compose, GitHub Actions CI, health and readiness probes |
 
@@ -183,6 +185,7 @@ k6 run loadtest/browse.js               # load test (staging only), results in d
 | `RAZORPAY_WEBHOOK_SECRET` | none | Secret of the webhook pointing at `/api/payments/webhook` (events `payment.captured`, `order.paid`, `payment.failed`). Without it the webhook is off and payments are confirmed only from the browser |
 | `SPRING_MAIL_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | none / 587 | SMTP server for email. Without a host, emails are written to the log |
 | `MAIL_FROM` | the SMTP username | Sender address, e.g. `Travvy <bookings@example.com>` |
+| `LIVE_PLACES_URL` | public Overpass server | Where live places come from. Empty turns them off. Use your own or a paid Overpass server for real traffic |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | none | SMS through Twilio. Without them, SMS are written to the log. Indian numbers need DLT-registered sender and templates |
 | `WORKERS_ENABLED` | `true` | Background senders for email, SMS and refunds. Safe to run on several servers at once |
 | `RATE_LIMIT_ENABLED` | `true` | Per-IP request limits. Needs a proxy that sets the real client address (Caddy in production) |
@@ -232,7 +235,8 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 4. ✅ Hotels and homestays: properties and rooms, nearby search with prices for your dates, per-night availability, booking, hotel console and verification
 5. ✅ Online payments (Razorpay) with automatic refunds, and email/SMS updates for travellers and partners
 6. ✅ Launch hardening: HTTPS deploy, backups and restore drill, metrics and alerts, rate limits, load tests, legal pages, account privacy, PWA
+7. ✅ Worldwide: any city as a starting point, live OpenStreetMap places, local fares, trips and stays on five continents
 
-Next: OpenStreetMap import for more cities, a traveller mobile app, and partner payouts.
+Next: prices in the traveller's own currency (everything is charged in ₹ today), rental shops outside India (rental times are in India time today), a traveller mobile app, and partner payouts.
 
-Photos: [Unsplash](https://unsplash.com) (free licence).
+Photos: [Unsplash](https://unsplash.com) (free licence). Places: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). City list: [GeoNames](https://www.geonames.org) (CC BY 4.0).

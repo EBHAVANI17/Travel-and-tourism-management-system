@@ -123,6 +123,7 @@ async function login(page, user, pass = 'Demo@1234') {
   await pp.getByRole('link', { name: 'Add shop' }).first().click();
   await pp.getByLabel('Shop name').fill(SHOP);
   await pp.getByLabel(/Shop phone/).fill('9000000045');
+  await pp.getByLabel('City').fill('Bengaluru');
   await pp.getByLabel('Address').fill('4th Block, Jayanagar');
   await pp.getByLabel('Latitude').fill('12.9250, 77.5938');
   check('paste fills both coordinates', await pp.getByLabel('Longitude').inputValue() === '77.5938');

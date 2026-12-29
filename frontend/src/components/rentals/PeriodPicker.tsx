@@ -27,7 +27,7 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (p:
       <p className="flex basis-full items-center gap-1.5 text-sm text-ink-muted sm:basis-auto sm:pb-3" aria-live="polite">
         <CalendarClock size={15} className="text-navy" />
         {h > 0 ? duration(h) : <span className="text-danger">Return must be after pick-up</span>}
-        <span className="text-xs">· India time</span>
+        <span className="text-xs">· India time, where our shops are</span>
       </p>
     </div>
   );

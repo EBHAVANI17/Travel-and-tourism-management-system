@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BadgeCheck, MapPin, Star } from "lucide-react";
 import clsx from "clsx";
 import { serverGet } from "@/lib/server-api";
-import type { HotelCard, NearbyStays, StartPoint } from "@/lib/types";
+import type { HotelCard } from "@/lib/types";
 import { img, inr } from "@/lib/format";
 import { KIND } from "@/lib/stays";
 import { Reveal } from "../Motion";
@@ -10,16 +10,13 @@ import { SaveButton } from "../SaveButton";
 import { SectionHead } from "./Featured";
 
 /** Up to five stays: the first one large, the rest beside it. */
-export async function StaysSection({ from }: { from?: StartPoint }) {
-  if (!from) return null;
-  const data = await serverGet<NearbyStays>(`/stays/nearby?lat=${from.lat}&lng=${from.lng}&radiusKm=25&guests=2`, 300);
-  // a verified stay with a photo leads
-  const hotels = [...(data?.hotels ?? [])].sort((a, b) => Number(!!b.imageUrl) - Number(!!a.imageUrl) || Number(b.verified) - Number(a.verified)).slice(0, 5);
+export async function StaysSection() {
+  const hotels = ((await serverGet<HotelCard[]>("/stays/featured", 300)) ?? []).slice(0, 5);
   if (hotels.length === 0) return null;
   const rest = hotels.slice(1);
   return (
     <section id="stays" className="container pt-16 lg:pt-[104px]">
-      <SectionHead title={<>Sleep <em>close to it all</em></>} text={`Hotels, homestays and hostels in ${from.city}, with the total for your dates before you book.`} href="/stays" />
+      <SectionHead title={<>Sleep <em>close to it all</em></>} text="Hotels, homestays and hostels around the world, with the total for your dates before you book." href="/stays" />
       <Reveal className={clsx("-mx-5 mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 [scrollbar-width:none] lg:mx-0 lg:grid lg:gap-6 lg:overflow-visible lg:px-0", rest.length > 0 && "lg:grid-cols-2")}>
         <div className="w-[83%] shrink-0 snap-center lg:w-auto"><Stay h={hotels[0]} large /></div>
         {rest.length > 0 && (
@@ -48,7 +45,7 @@ function Stay({ h, large, wide }: { h: HotelCard; large?: boolean; wide?: boolea
         item={{ key: `stay-${h.id}`, kind: "Stay", title: h.name, sub: `${h.kindLabel} · ${h.city}`, image: h.imageUrl, price: h.fromPerNight ? `from ${inr(h.fromPerNight)} a night` : "See rooms", href: `/stays/hotels/${h.id}` }} />
       <div className="flex flex-1 flex-col p-6 lg:grow-0 lg:basis-auto lg:[.lg\:flex-row_&]:grow">
         <h3 className={clsx("font-semibold leading-snug", large ? "text-2xl" : "text-xl")}><Link href={`/stays/hotels/${h.id}`}>{h.name}</Link></h3>
-        <p className="mt-1.5 flex items-start gap-1.5 text-sm text-ink-muted"><MapPin size={15} strokeWidth={1.6} className="mt-0.5 shrink-0" />{h.address}</p>
+        <p className="mt-1.5 flex items-start gap-1.5 text-sm text-ink-muted"><MapPin size={15} strokeWidth={1.6} className="mt-0.5 shrink-0" />{h.address}, {h.city}</p>
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
           {!!h.stars && <span className="inline-flex items-center gap-1"><Star size={14} className="text-sun" fill="currentColor" /> {h.stars}-star hotel</span>}
           {h.verified && <span className="inline-flex items-center gap-1"><BadgeCheck size={15} strokeWidth={1.7} /> Verified</span>}

@@ -94,12 +94,18 @@ flowchart LR
 
 > **Built in phase 2.** What shipped, and where it differs from the plan below:
 > * **Location:** browser geolocation, or one of the admin's "start points" (metro stations, malls, landmarks). Coordinates are rounded to ~100 m in the browser, sent only as query parameters, and never stored or logged. The chosen start stays in the tab (sessionStorage).
-> * **Data:** 36 curated Bengaluru places around Rajajinagar / Yeshwanthpur / Malleshwaram plus city highlights (`V3__bengaluru_places.sql`), editable in the admin console. Coordinates are approximate and should be checked once against a map. The OpenStreetMap importer is still to do.
+> * **Data:** 36 curated Bengaluru places around Rajajinagar / Yeshwanthpur / Malleshwaram plus city highlights (`V3__bengaluru_places.sql`), editable in the admin console. Coordinates are approximate and should be checked once against a map.
 > * **Search:** plain PostgreSQL. A box filter on an indexed `(lat, lng)` pair, then exact haversine distance in the API. This is fast at city scale and needs no extension. Move to PostGIS (`geography` + GiST) once there are hundreds of thousands of places.
 > * **Road distance and time:** estimated (straight line × 1.25–1.4 detour factor, average speed per mode) instead of a routing engine. Google Maps directions give the exact route.
 > * **Ways to go:** walk, Namma Metro (when both ends are within 1 km of a station), auto, app cab, and a self-drive scooter for the day. Bike taxis are left out because of their uncertain legal status in Karnataka. Rules and fares live in `fare_rules`, which admins edit.
 > * **Maps:** Leaflet. The tile server is set with `MAP_TILE_URL` (default: OpenStreetMap's public tiles, which suit light use only).
 > * **API:** `GET /api/explore/meta`, `GET /api/explore/nearby?lat&lng&radiusKm&category&q&people`, `GET /api/explore/places/{id}?lat&lng&people`; admin: `/api/admin/places`, `/api/admin/fares`.
+
+> **Worldwide since phase 7:**
+> * **Any starting point:** 23,338 cities (GeoNames) held in memory, plus our own landmarks. `GET /api/explore/search?q=`.
+> * **Live places:** the first visit to a ~5 km square asks OpenStreetMap's Overpass service for its best-known places and keeps them for 30 days (`place_squares`, `places.source = 'OSM'`). Only the centre of the square is sent. Areas with enough curated places are not looked up. Failures are remembered for a while and shown to the visitor; a ceiling limits how often we call the shared service.
+> * **Local fares:** rough prices for about 50 countries in their own currency (`WorldFares`). Bengaluru keeps its admin-edited rules. Other countries show times without a price.
+> * **Long journeys:** `GET /api/explore/route` suggests car, train or flight above 120 km, with times only.
 
 ### 5.1 Getting the traveller's location
 * **Browser Geolocation API**, only after the user allows it. This needs HTTPS.
@@ -269,5 +275,6 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 4. Hotels ✅ | Hotel partners, properties and rooms, nearby stays with prices for the dates, per-night availability, stay booking, admin verification |
 | 5. Payments and notifications ✅ | Razorpay checkout, webhook and automatic refunds; email and SMS through an outbox with retries (WhatsApp later) |
 | 6. Launch ✅ | Production deploy (Caddy HTTPS, Docker Compose), daily backups and restore drill, Prometheus metrics and alerts, rate limits, request ids, k6 load tests, legal pages, account export and deletion, PWA install. See [DEPLOYMENT.md](DEPLOYMENT.md) |
+| 7. Worldwide ✅ | City search, live OpenStreetMap places, local fares, routes between cities, trips and stays abroad |
 
 Each phase ends with working, tested software that can be demoed to clients.

@@ -10,7 +10,7 @@ export async function RentalsSection({ from }: { from?: StartPoint }) {
   if (rides.length === 0) return null;
   return (
     <section id="rentals" className="container pt-16 lg:pt-[104px]">
-      <SectionHead title={<>Your own <em>set of wheels</em></>} text="From local shops, by the hour or the day. Bring your licence, or take a car with a driver." href="/rentals" />
+      <SectionHead title={<>Your own <em>set of wheels</em></>} text="From local shops in Bengaluru, our first rental city, by the hour or the day. Bring your licence, or take a car with a driver." href="/rentals" />
       <RentalTabs rides={rides} />
     </section>
   );

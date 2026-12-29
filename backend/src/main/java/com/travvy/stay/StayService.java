@@ -108,6 +108,14 @@ public class StayService {
     }
 
     @Transactional(readOnly = true)
+    public List<HotelCard> featured(int limit) {
+        List<Hotel> found = hotels.findFeatured(org.springframework.data.domain.PageRequest.of(0, Math.max(1, Math.min(200, limit))));
+        Map<Long, List<Room>> byHotel = rooms.findActiveByHotels(found.stream().map(Hotel::getId).toList()).stream()
+                .collect(Collectors.groupingBy(r -> r.getHotel().getId()));
+        return found.stream().filter(h -> byHotel.containsKey(h.getId())).map(h -> card(h, null, byHotel.get(h.getId()), null, 2)).toList();
+    }
+
+    @Transactional(readOnly = true)
     public HotelCard hotel(long id, String checkIn, String checkOut, Integer guests) {
         Hotel h = hotels.findById(id).filter(Hotel::isActive).orElseThrow(ApiException::notFound);
         int g = guests == null ? 2 : Math.max(1, Math.min(20, guests));

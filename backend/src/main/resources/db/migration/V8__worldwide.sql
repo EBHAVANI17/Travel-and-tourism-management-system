@@ -1,0 +1,98 @@
+-- Travvy goes worldwide: a country for every place, places looked up live from OpenStreetMap, and
+-- well-known landmarks in cities around the world as starting points. Positions are approximate.
+ALTER TABLE places ADD COLUMN country VARCHAR(2);
+ALTER TABLE places ADD COLUMN source  VARCHAR(10) NOT NULL DEFAULT 'TRAVVY' CHECK (source IN ('TRAVVY','OSM'));
+ALTER TABLE places ADD COLUMN osm_ref VARCHAR(40) UNIQUE;
+UPDATE places SET country = 'IN';
+
+-- map squares already looked up (about 5 km wide; see LivePlaces)
+CREATE TABLE place_squares (
+    cell      VARCHAR(20) PRIMARY KEY,
+    loaded_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+
+-- where a trip goes, for "how do I get there?" (filled in from the location when a partner saves the trip)
+ALTER TABLE tour_packages ADD COLUMN lat DOUBLE PRECISION CHECK (lat BETWEEN -90 AND 90);
+ALTER TABLE tour_packages ADD COLUMN lng DOUBLE PRECISION CHECK (lng BETWEEN -180 AND 180);
+
+INSERT INTO places (city, country, name, category, summary, lat, lng, start_point) VALUES
+('Paris', 'FR', 'Eiffel Tower', 'SIGHT', 'The iron tower on the Seine; go up at dusk to see the city light up.', 48.8584, 2.2945, TRUE),
+('Paris', 'FR', 'Louvre Museum', 'SIGHT', 'Home of the Mona Lisa, in a former royal palace.', 48.8606, 2.3376, FALSE),
+('Paris', 'FR', 'Notre-Dame Cathedral', 'TEMPLE', 'Gothic cathedral on the island where Paris began.', 48.853, 2.3499, FALSE),
+('Paris', 'FR', 'Arc de Triomphe', 'SIGHT', 'Arch at the top of the Champs-Élysées, with a roof terrace.', 48.8738, 2.295, FALSE),
+('Paris', 'FR', 'Luxembourg Gardens', 'PARK', 'Palace garden with ponds, chairs and chess players.', 48.8462, 2.3372, FALSE),
+('Paris', 'FR', 'Sacré-Cœur', 'TEMPLE', 'White church on the Montmartre hill with a wide city view.', 48.8867, 2.3431, FALSE),
+('London', 'GB', 'Trafalgar Square', 'SIGHT', 'The meeting point of central London, beside the National Gallery.', 51.508, -0.1281, TRUE),
+('London', 'GB', 'Tower of London', 'SIGHT', 'Thousand-year-old castle that guards the Crown Jewels.', 51.5081, -0.0759, FALSE),
+('London', 'GB', 'British Museum', 'SIGHT', 'Two million years of human history.', 51.5194, -0.127, FALSE),
+('London', 'GB', 'Westminster Abbey', 'TEMPLE', 'Coronation church of British monarchs.', 51.4993, -0.1273, FALSE),
+('London', 'GB', 'Hyde Park', 'PARK', 'Large royal park with a boating lake.', 51.5073, -0.1657, FALSE),
+('London', 'GB', 'Borough Market', 'MARKET', 'Food market under the railway arches by London Bridge.', 51.5055, -0.091, FALSE),
+('Rome', 'IT', 'Colosseum', 'SIGHT', 'The great amphitheatre of ancient Rome.', 41.8902, 12.4922, TRUE),
+('Rome', 'IT', 'Trevi Fountain', 'SIGHT', 'Baroque fountain; toss a coin to come back.', 41.9009, 12.4833, FALSE),
+('Rome', 'IT', 'Pantheon', 'TEMPLE', 'Roman temple, now a church, under a vast open dome.', 41.8986, 12.4769, FALSE),
+('Rome', 'IT', 'St. Peter''s Basilica', 'TEMPLE', 'The great church of Vatican City.', 41.9022, 12.4539, FALSE),
+('Rome', 'IT', 'Borghese Gardens', 'PARK', 'Hilltop park with a boating lake and an art gallery.', 41.9128, 12.4852, FALSE),
+('Istanbul', 'TR', 'Hagia Sophia', 'TEMPLE', 'Church, mosque and wonder of engineering since the year 537.', 41.0086, 28.9802, TRUE),
+('Istanbul', 'TR', 'Blue Mosque', 'TEMPLE', 'Six minarets and thousands of blue tiles.', 41.0054, 28.9768, FALSE),
+('Istanbul', 'TR', 'Grand Bazaar', 'MARKET', 'Thousands of shops in one of the oldest covered markets.', 41.0107, 28.9681, FALSE),
+('Istanbul', 'TR', 'Topkapi Palace', 'SIGHT', 'Palace of the Ottoman sultans above the Bosphorus.', 41.0115, 28.9834, FALSE),
+('Istanbul', 'TR', 'Galata Tower', 'SIGHT', 'Medieval tower with a view over the Golden Horn.', 41.0256, 28.9741, FALSE),
+('Dubai', 'AE', 'Burj Khalifa', 'SIGHT', 'The tallest building in the world, with observation decks.', 25.1972, 55.2744, TRUE),
+('Dubai', 'AE', 'The Dubai Mall', 'MALL', 'Huge mall with an aquarium and the dancing fountains outside.', 25.1985, 55.2796, FALSE),
+('Dubai', 'AE', 'Jumeirah Mosque', 'TEMPLE', 'Mosque that welcomes visitors on guided tours.', 25.2338, 55.2655, FALSE),
+('Dubai', 'AE', 'Dubai Frame', 'SIGHT', 'A giant frame between old and new Dubai.', 25.2355, 55.3003, FALSE),
+('Dubai', 'AE', 'Gold Souk', 'MARKET', 'Rows of gold and jewellery shops in Deira.', 25.2697, 55.2963, FALSE),
+('Tokyo', 'JP', 'Shibuya Crossing', 'SIGHT', 'The famous scramble crossing, busiest after dark.', 35.6595, 139.7005, TRUE),
+('Tokyo', 'JP', 'Meiji Shrine', 'TEMPLE', 'Quiet Shinto shrine in a city forest.', 35.6764, 139.6993, FALSE),
+('Tokyo', 'JP', 'Sensō-ji', 'TEMPLE', 'Tokyo''s oldest temple, at the end of a lively shopping street.', 35.7148, 139.7967, FALSE),
+('Tokyo', 'JP', 'Tokyo Tower', 'SIGHT', 'Red and white tower with city views.', 35.6586, 139.7454, FALSE),
+('Tokyo', 'JP', 'Shinjuku Gyoen', 'PARK', 'Garden known for cherry blossom in spring.', 35.6852, 139.71, FALSE),
+('Tokyo', 'JP', 'Tsukiji Outer Market', 'MARKET', 'Seafood, snacks and kitchen shops.', 35.6655, 139.7707, FALSE),
+('Kyoto', 'JP', 'Gion', 'SIGHT', 'Old lanes of wooden tea houses.', 35.0037, 135.775, TRUE),
+('Kyoto', 'JP', 'Fushimi Inari Shrine', 'TEMPLE', 'Thousands of orange gates climbing a wooded hill.', 34.9671, 135.7727, FALSE),
+('Kyoto', 'JP', 'Kinkaku-ji', 'TEMPLE', 'The Golden Pavilion, mirrored in its pond.', 35.0394, 135.7292, FALSE),
+('Kyoto', 'JP', 'Nishiki Market', 'MARKET', 'Narrow covered street of food stalls.', 35.005, 135.7649, FALSE),
+('Kyoto', 'JP', 'Arashiyama Bamboo Grove', 'PARK', 'Path through tall, whispering bamboo.', 35.017, 135.6713, FALSE),
+('Denpasar', 'ID', 'Ubud Palace', 'SIGHT', 'Royal palace in the middle of Ubud, with evening dances.', -8.5069, 115.2625, TRUE),
+('Denpasar', 'ID', 'Sacred Monkey Forest', 'PARK', 'Forest temples and several hundred cheeky macaques.', -8.5188, 115.2585, FALSE),
+('Denpasar', 'ID', 'Tegallalang Rice Terraces', 'SIGHT', 'Stepped rice fields north of Ubud.', -8.4312, 115.2793, FALSE),
+('Denpasar', 'ID', 'Tanah Lot', 'TEMPLE', 'Sea temple on a rock; come for sunset.', -8.6212, 115.0868, FALSE),
+('Denpasar', 'ID', 'Uluwatu Temple', 'TEMPLE', 'Clifftop temple above the Indian Ocean.', -8.8291, 115.0849, FALSE),
+('Singapore', 'SG', 'Marina Bay Sands', 'SIGHT', 'Three towers joined by a rooftop deck over the bay.', 1.2834, 103.8607, TRUE),
+('Singapore', 'SG', 'Gardens by the Bay', 'PARK', 'Giant glowing trees and cooled glass gardens.', 1.2816, 103.8636, FALSE),
+('Singapore', 'SG', 'Buddha Tooth Relic Temple', 'TEMPLE', 'Temple and museum in Chinatown.', 1.2815, 103.8443, FALSE),
+('Singapore', 'SG', 'Maxwell Food Centre', 'FOOD', 'Hawker centre known for chicken rice.', 1.2803, 103.8448, FALSE),
+('Singapore', 'SG', 'Singapore Botanic Gardens', 'PARK', 'Tropical garden with an orchid collection.', 1.3138, 103.8159, FALSE),
+('Bangkok', 'TH', 'Grand Palace', 'SIGHT', 'Royal palace and the Temple of the Emerald Buddha.', 13.75, 100.4913, TRUE),
+('Bangkok', 'TH', 'Wat Pho', 'TEMPLE', 'The great reclining Buddha, and a school of Thai massage.', 13.7465, 100.493, FALSE),
+('Bangkok', 'TH', 'Wat Arun', 'TEMPLE', 'Riverside temple covered in porcelain.', 13.7437, 100.4889, FALSE),
+('Bangkok', 'TH', 'Chatuchak Market', 'MARKET', 'Thousands of stalls at weekends.', 13.7999, 100.5503, FALSE),
+('Bangkok', 'TH', 'Lumphini Park', 'PARK', 'Green space with a lake and monitor lizards.', 13.7307, 100.5418, FALSE),
+('Sydney', 'AU', 'Sydney Opera House', 'SIGHT', 'White sails on the harbour; tours run daily.', -33.8568, 151.2153, TRUE),
+('Sydney', 'AU', 'Harbour Bridge', 'SIGHT', 'Walk across for free, or climb the arch.', -33.8523, 151.2108, FALSE),
+('Sydney', 'AU', 'Royal Botanic Garden', 'PARK', 'Harbourside garden next to the Opera House.', -33.8642, 151.2166, FALSE),
+('Sydney', 'AU', 'Bondi Beach', 'PARK', 'Surf, sand and a clifftop walk.', -33.8908, 151.2743, FALSE),
+('Sydney', 'AU', 'St Mary''s Cathedral', 'TEMPLE', 'Sandstone cathedral beside Hyde Park.', -33.8711, 151.2133, FALSE),
+('New York City', 'US', 'Times Square', 'SIGHT', 'Bright lights and Broadway theatres.', 40.758, -73.9855, TRUE),
+('New York City', 'US', 'Central Park', 'PARK', 'Lakes, lawns and a zoo in the middle of Manhattan.', 40.7812, -73.9665, FALSE),
+('New York City', 'US', 'Statue of Liberty', 'SIGHT', 'Reached by ferry from Battery Park.', 40.6892, -74.0445, FALSE),
+('New York City', 'US', 'The Met', 'SIGHT', 'Five thousand years of art.', 40.7794, -73.9632, FALSE),
+('New York City', 'US', 'St. Patrick''s Cathedral', 'TEMPLE', 'Cathedral among the towers of Fifth Avenue.', 40.7585, -73.976, FALSE),
+('New York City', 'US', 'Chelsea Market', 'MARKET', 'Food hall in an old biscuit factory.', 40.7424, -74.0061, FALSE),
+('Rio de Janeiro', 'BR', 'Copacabana Beach', 'PARK', 'Four kilometres of sand and patterned promenade.', -22.9711, -43.1823, TRUE),
+('Rio de Janeiro', 'BR', 'Christ the Redeemer', 'SIGHT', 'The statue above the city; take the cog train up.', -22.9519, -43.2105, FALSE),
+('Rio de Janeiro', 'BR', 'Sugarloaf Mountain', 'SIGHT', 'Cable cars to the best sunset in Rio.', -22.9486, -43.1566, FALSE),
+('Rio de Janeiro', 'BR', 'Selarón Steps', 'SIGHT', 'Staircase covered in bright tiles.', -22.9153, -43.1792, FALSE),
+('Cusco', 'PE', 'Plaza de Armas, Cusco', 'SIGHT', 'Main square of the old Inca capital.', -13.5168, -71.9788, TRUE),
+('Cusco', 'PE', 'Qorikancha', 'TEMPLE', 'Inca sun temple beneath a colonial convent.', -13.5201, -71.9755, FALSE),
+('Cusco', 'PE', 'San Pedro Market', 'MARKET', 'Fresh juice, bread and Andean textiles.', -13.5218, -71.9828, FALSE),
+('Cusco', 'PE', 'Sacsayhuamán', 'SIGHT', 'Giant Inca stone walls above the city.', -13.5098, -71.9817, FALSE),
+('Cape Town', 'ZA', 'V&A Waterfront', 'MALL', 'Working harbour with shops, food and boat trips.', -33.9036, 18.4208, TRUE),
+('Cape Town', 'ZA', 'Table Mountain Cableway', 'SIGHT', 'Revolving cable car to the flat summit. Closes in high wind.', -33.9482, 18.4032, FALSE),
+('Cape Town', 'ZA', 'Kirstenbosch Garden', 'PARK', 'Botanical garden on the mountain slopes.', -33.9875, 18.4327, FALSE),
+('Cape Town', 'ZA', 'Bo-Kaap', 'SIGHT', 'Steep streets of brightly painted houses.', -33.9206, 18.4152, FALSE),
+('Nairobi', 'KE', 'Nairobi National Museum', 'SIGHT', 'Culture, nature and early human history.', -1.2741, 36.8147, TRUE),
+('Nairobi', 'KE', 'Nairobi National Park', 'PARK', 'Lions and rhinos with the skyline behind.', -1.3733, 36.8587, FALSE),
+('Nairobi', 'KE', 'Giraffe Centre', 'PARK', 'Feed endangered giraffes from a raised deck.', -1.376, 36.7443, FALSE),
+('Nairobi', 'KE', 'Karura Forest', 'PARK', 'Waterfall, caves and cycling trails.', -1.2396, 36.8389, FALSE);

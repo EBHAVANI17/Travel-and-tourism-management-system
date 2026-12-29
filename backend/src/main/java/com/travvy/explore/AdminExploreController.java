@@ -28,7 +28,7 @@ public class AdminExploreController {
     }
 
     @GetMapping("/places")
-    public List<AdminPlace> places() { return places.findAllByOrderByCityAscNameAsc().stream().map(AdminPlace::of).toList(); }
+    public List<AdminPlace> places() { return places.findBySourceOrderByCityAscNameAsc("TRAVVY").stream().map(AdminPlace::of).toList(); }
 
     @GetMapping("/places/{id}")
     public PlaceForm place(@PathVariable long id) { return PlaceForm.of(find(id)); }

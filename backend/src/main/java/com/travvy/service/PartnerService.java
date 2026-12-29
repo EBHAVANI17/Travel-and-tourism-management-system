@@ -2,6 +2,7 @@ package com.travvy.service;
 
 import com.travvy.booking.BookingKind;
 import com.travvy.booking.BookingSummary;
+import com.travvy.explore.WorldCities;
 import com.travvy.notify.Notifier;
 import com.travvy.payment.PaymentService;
 import com.travvy.domain.Booking;
@@ -33,9 +34,11 @@ public class PartnerService {
     private final UserRepository users;
     private final PaymentService payments;
     private final Notifier notifier;
+    private final WorldCities cities;
 
     public PartnerService(PackageRepository packages, BookingRepository bookings, UserRepository users, PaymentService payments,
-                          Notifier notifier) {
+                          Notifier notifier, WorldCities cities) {
+        this.cities = cities;
         this.payments = payments;
         this.notifier = notifier;
         this.packages = packages;
@@ -76,9 +79,14 @@ public class PartnerService {
 
     private static String clean(String s) { return s == null || s.isBlank() ? null : s.trim(); }
 
-    private static void apply(TourPackage p, PackageForm f, boolean admin) {
+    private void apply(TourPackage p, PackageForm f, boolean admin) {
         p.setName(f.name().trim());
-        p.setLocation(f.location().trim());
+        String location = f.location().trim();
+        if (p.getLat() == null || !location.equals(p.getLocation())) {
+            var found = cities.search(location, 1);
+            p.setPosition(found.isEmpty() ? null : found.get(0).lat(), found.isEmpty() ? null : found.get(0).lng());
+        }
+        p.setLocation(location);
         p.setCategory(f.category());
         p.setSummary(f.summary().trim());
         p.setDescription(f.description().trim());

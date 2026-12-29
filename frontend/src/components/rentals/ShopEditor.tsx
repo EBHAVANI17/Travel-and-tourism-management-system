@@ -8,7 +8,7 @@ import { Alert } from "../Alert";
 import { useApiData } from "../useApiData";
 
 type Form = { name: string; city: string; lat: string; lng: string; address: string; phone: string; openHours: string; description: string };
-const empty: Form = { name: "", city: "Bengaluru", lat: "", lng: "", address: "", phone: "", openHours: "", description: "" };
+const empty: Form = { name: "", city: "", lat: "", lng: "", address: "", phone: "", openHours: "", description: "" };
 
 export function ShopEditor({ id }: { id?: string }) {
   const router = useRouter();

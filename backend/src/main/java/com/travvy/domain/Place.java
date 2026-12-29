@@ -25,6 +25,11 @@ public class Place {
     private String tips;
     private Integer visitMins;
     private boolean startPoint;
+    /** two-letter country code */
+    private String country;
+    /** TRAVVY: added by us. OSM: looked up from OpenStreetMap. */
+    private String source = "TRAVVY";
+    private String osmRef;
     private boolean active = true;
     private Instant updatedAt = Instant.now();
 
@@ -58,6 +63,12 @@ public class Place {
     public void setTips(String tips) { this.tips = tips; }
     public Integer getVisitMins() { return visitMins; }
     public void setVisitMins(Integer visitMins) { this.visitMins = visitMins; }
+    public String getCountry() { return country; }
+    public void setCountry(String country) { this.country = country; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
+    public String getOsmRef() { return osmRef; }
+    public void setOsmRef(String osmRef) { this.osmRef = osmRef; }
     public boolean isStartPoint() { return startPoint; }
     public void setStartPoint(boolean startPoint) { this.startPoint = startPoint; }
     public boolean isActive() { return active; }
