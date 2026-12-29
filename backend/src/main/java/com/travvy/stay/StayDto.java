@@ -48,7 +48,7 @@ public final class StayDto {
                                   LocalTime hotelCheckIn, LocalTime hotelCheckOut, LocalDate checkIn, LocalDate checkOut, long nights,
                                   int rooms, int guests, boolean breakfastIncluded, BigDecimal totalAmount, String contactPhone,
                                   String notes, BookingStatus status, boolean cancellable, Instant createdAt,
-                                  String customerName, String customerEmail, String payment) {
+                                  String customerName, String customerEmail, String payment, String imageUrl) {
         public static StayBookingView of(StayBooking b, boolean includeCustomer) { return of(b, includeCustomer, null); }
 
         public static StayBookingView of(StayBooking b, boolean includeCustomer, String payment) {
@@ -58,7 +58,7 @@ public final class StayDto {
                     h.getAddress(), h.getPhone(), h.getLat(), h.getLng(), h.getCheckIn(), h.getCheckOut(), b.getCheckIn(), b.getCheckOut(),
                     b.getCheckOut().toEpochDay() - b.getCheckIn().toEpochDay(), b.getRooms(), b.getGuests(), r.isBreakfastIncluded(),
                     b.getTotalAmount(), b.getContactPhone(), b.getNotes(), b.getStatus(), b.isCancellable(LocalDate.now(h.zone())), b.getCreatedAt(),
-                    includeCustomer ? b.getUser().getFullName() : null, includeCustomer ? b.getUser().getEmail() : null, payment);
+                    includeCustomer ? b.getUser().getFullName() : null, includeCustomer ? b.getUser().getEmail() : null, payment, h.getImageUrl());
         }
     }
 

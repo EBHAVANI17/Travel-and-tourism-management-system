@@ -4,10 +4,10 @@ import { useEffect, useRef } from "react";
 
 const POINTS = 22;
 
-/** A curved orange stroke that follows the mouse and fades when it rests. Mouse only; off with reduced motion and in the consoles. */
+/** A curved orange stroke that follows the mouse and fades when it rests. Mouse only; off with reduced motion, and on signed-in pages, where people come to get something done. */
 export function CursorArc() {
   const path = usePathname();
-  const off = /^\/(admin|partner|rental-partner|hotel-partner)/.test(path);
+  const off = /^\/(admin|partner|rental-partner|hotel-partner|payouts|trips|account|(stays|rentals)\/bookings)/.test(path);
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {

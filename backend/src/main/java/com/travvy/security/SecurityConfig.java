@@ -51,6 +51,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/partner/**").hasAnyRole("AGENCY", "ADMIN")
                 .requestMatchers("/api/rental-partner/**").hasAnyRole("RENTAL", "ADMIN")
                 .requestMatchers("/api/hotel-partner/**").hasAnyRole("HOTEL", "ADMIN")
+                .requestMatchers("/api/payouts/**").hasAnyRole("AGENCY", "RENTAL", "HOTEL", "ADMIN")
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             .addFilterBefore(new OriginCheckFilter(props.allowedOrigins()), UsernamePasswordAuthenticationFilter.class)

@@ -4,6 +4,11 @@ import com.travvy.repo.UserRepository;
 import com.travvy.security.AuthUser;
 import com.travvy.security.JwtService;
 import com.travvy.web.ApiException;
+import com.travvy.web.Dto;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +27,15 @@ public class AccountController {
         this.accounts = accounts;
         this.jwt = jwt;
         this.users = users;
+    }
+
+    public record ProfileRequest(
+            @NotBlank(message = "Please enter your full name.") @Size(min = 2, max = 120, message = "Please enter your full name.") String fullName,
+            @Pattern(regexp = "^$|^\\+?[0-9 \\-]{7,20}$", message = "Please enter a valid phone number.") String phone) {}
+
+    @PutMapping("/profile")
+    public Dto.UserView profile(@AuthenticationPrincipal AuthUser u, @Valid @RequestBody ProfileRequest r) {
+        return Dto.UserView.of(accounts.updateProfile(u.id(), r.fullName(), r.phone()));
     }
 
     public record DeleteRequest(String password) {}

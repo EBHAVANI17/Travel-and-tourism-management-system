@@ -12,7 +12,8 @@ const sections: LegalSection[] = [
     <ul>
       <li><strong>Your account:</strong> name, username, email, phone number (optional), password (stored only as a one-way hash), and for businesses the business name.</li>
       <li><strong>Your bookings:</strong> what you booked, dates, group size, the contact phone and any notes or requests you add.</li>
-      <li><strong>Payments:</strong> amount, status and the payment and refund IDs from Razorpay. Card, UPI and bank details go straight to Razorpay; we never see or store them.</li>
+      <li><strong>Payments:</strong> amount, status and the payment and refund IDs from Razorpay. The card, UPI or bank details you pay with go straight to Razorpay; we never see or store them.</li>
+      <li><strong>Partners&rsquo; bank details:</strong> the account or UPI ID a business wants to be paid to, stored encrypted and used only to pay it.</li>
       <li><strong>Reviews and messages</strong> you write, and the contact form.</li>
       <li><strong>Location, only when you allow it:</strong> in Explore nearby, Stays and Rentals your browser&rsquo;s location is rounded to about 100 m, used for that search and not stored with your name or account. To find places in a new area we remember only that a 5 km square was looked up, not who asked.</li>
       <li><strong>Technical logs:</strong> IP address, pages requested and errors, kept for security and to fix problems.</li>
@@ -53,7 +54,7 @@ const sections: LegalSection[] = [
     <ul>
       <li><strong>Get a copy</strong> of your data: <Link href="/account">Your account</Link> &rarr; Download your data.</li>
       <li><strong>Delete</strong> your account: <Link href="/account">Your account</Link> &rarr; Delete your account.</li>
-      <li><strong>Correct</strong> your details, or <strong>withdraw consent</strong>: write to us.</li>
+      <li><strong>Correct</strong> your name and phone: <Link href="/account">Your account</Link> &rarr; Edit. To correct anything else, or to <strong>withdraw consent</strong>, write to us.</li>
       <li><strong>Nominate</strong> someone to act for you if you can&rsquo;t: write to us.</li>
     </ul>
     <p>We answer within 30 days. If you&rsquo;re not happy with our answer you can complain to the Data Protection Board of India.</p>

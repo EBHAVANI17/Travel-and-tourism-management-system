@@ -26,6 +26,7 @@ public class Payment {
     @Enumerated(EnumType.STRING)
     private Status status = Status.CREATED;
     private String note;
+    private int commissionBp;
     @Column(insertable = false, updatable = false)
     private Instant createdAt;
     private Instant paidAt;
@@ -42,7 +43,9 @@ public class Payment {
         this.orderId = orderId;
     }
 
-    public void paid(String paymentId) {
+    /** @param commissionBp Travvy's fee in hundredths of a percent, fixed from now on */
+    public void paid(String paymentId, int commissionBp) {
+        this.commissionBp = commissionBp;
         this.paymentId = paymentId;
         this.status = Status.PAID;
         this.paidAt = Instant.now();

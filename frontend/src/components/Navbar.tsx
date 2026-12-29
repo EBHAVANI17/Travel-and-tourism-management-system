@@ -53,6 +53,7 @@ export function Navbar() {
               {(user.role === "AGENCY" || user.role === "ADMIN") && <Link prefetch={false} href="/partner" className="px-2 py-2.5">Partner console</Link>}
               {(user.role === "RENTAL" || user.role === "ADMIN") && <Link prefetch={false} href="/rental-partner" className="px-2 py-2.5">Rental console</Link>}
               {(user.role === "HOTEL" || user.role === "ADMIN") && <Link prefetch={false} href="/hotel-partner" className="px-2 py-2.5">Hotel console</Link>}
+              {["AGENCY", "RENTAL", "HOTEL"].includes(user.role) && <Link prefetch={false} href="/payouts" className="px-2 py-2.5">Payouts</Link>}
               <Link prefetch={false} href="/trips" className="px-2 py-2.5">My trips</Link>
               <Link prefetch={false} href="/account" className="px-2 py-2.5">Account</Link>
               <button onClick={signOut} className="btn-ghost">Sign out</button>

@@ -2,6 +2,9 @@ const inrFmt = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
 export const inr = (n: number | string) => `₹${inrFmt.format(Number(n) || 0)}`;
 
+/** Paise as rupees, with decimals only when there are any. */
+export const paise = (n: number) => `₹${(n / 100).toLocaleString("en-IN", { minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
 export const date = (iso: string) =>
   new Date(iso + (iso.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 

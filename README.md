@@ -4,7 +4,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: all 8 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls), any city in the world, and prices in the traveller's currency with bookings on each place's local time. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+> **Status: all 9 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls), any city in the world, prices in the traveller's currency with bookings on each place's local time, and partner payouts. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Features
 
@@ -13,7 +13,8 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 - Search with filters (keyword, style, budget, days) and sorting
 - Trip pages: day-by-day itinerary, what's included and not included, best season, local tips, verified reviews
 - Booking: date, group size and live total, then an instant reference and a printable confirmation
-- **My trips**: every booking with its status and payment; cancel online before the travel date
+- **My trips**: the next trip up front with a countdown, then every trip, stay and ride by month, with status and payment; cancel online before the travel date
+- **Account**: change your name and phone, download your data, sign out other devices, delete the account
 - **Online payment** (Razorpay: UPI, cards, netbanking) for packages, stays and rentals, or pay the partner directly. If a paid booking is cancelled, by the traveller or the partner, the refund starts automatically
 - **Email and SMS updates**: request received, confirmed, cancelled, payment receipt and refund, with partners told about new requests by email and SMS
 - **Prices in your currency**: pick one in the header to see about what everything costs. You are always charged in rupees, and totals always show the rupee amount
@@ -94,6 +95,7 @@ backend/   Spring Boot API
     rental/    Vehicle rentals: shop search, pricing, availability-safe booking, partner console, verification
     stay/      Hotels and homestays: nearby search, nightly pricing, per-night availability, booking, partner console, verification
     payment/   Online payments: Razorpay and demo gateways, signature checks, webhook, automatic refunds
+    payout/    Partner payouts: what each partner is owed, encrypted bank details, payouts and statements
     notify/    Email and SMS: outbox, background sender with retries, SMTP and Twilio
     repo/      Spring Data repositories
     service/   business rules (auth, catalogue, bookings, partner console)
@@ -101,7 +103,7 @@ backend/   Spring Boot API
     web/       REST controllers, DTOs, error handling
   src/test/    end-to-end API test against PostgreSQL
 frontend/  Next.js app
-  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /rentals, /rentals/shops/[id], /stays, /stays/hotels/[id], /trips, /partner, /rental-partner, /hotel-partner, /admin, /guide, /login, /register)
+  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /rentals, /rentals/shops/[id], /stays, /stays/hotels/[id], /trips, /partner, /rental-partner, /hotel-partner, /payouts, /admin, /guide, /login, /register)
   src/components/   design-system components and landing sections
 docs/      SYSTEM_DESIGN.md (goal, roadmap, geolocation design), DESIGN.md (design system), PLANNING.md
 ```
@@ -163,7 +165,7 @@ npm run dev
 
 ```bash
 createdb -O travvy travvy_test          # tests use travvy/travvy-dev by default (TEST_DB_URL, TEST_DB_USER, TEST_DB_PASSWORD)
-cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin, rentals, stays, payments, refunds and messages) + travel-advisor, rental-pricing, stay-pricing and signature unit tests
+cd backend && mvn verify                # API flows (auth, bookings, access control, partner console, explore, admin, rentals, stays, payments, refunds, payouts and messages) + travel-advisor, rental-pricing, stay-pricing and signature unit tests
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
 cd e2e && ./run-all.sh                  # browser tests against the running demo stack, see e2e/README.md
 k6 run loadtest/browse.js               # load test (staging only), results in docs/DEPLOYMENT.md
@@ -185,6 +187,9 @@ k6 run loadtest/browse.js               # load test (staging only), results in d
 | `PAYMENT_PROVIDER` | `none` (`demo` with the demo profile) | `none`: pay partners directly; `demo`: test checkout, no money moves; `razorpay`: live or test Razorpay |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | none | Razorpay API keys; required for `razorpay` |
 | `RAZORPAY_WEBHOOK_SECRET` | none | Secret of the webhook pointing at `/api/payments/webhook` (events `payment.captured`, `order.paid`, `payment.failed`). Without it the webhook is off and payments are confirmed only from the browser |
+| `COMMISSION_PERCENT` | `0` (`10` with the demo profile) | Travvy's fee on online payments, 0 to 50. Fixed for each booking when it is paid, so a change affects new payments only |
+| `PAYOUT_HOLD_DAYS` | `2` | Days between the end of a booking and its money being due to the partner |
+| `PAYOUT_DETAILS_KEY` | the `JWT_SECRET` | Secret that encrypts partners' bank details. Set it once and keep it: if it changes, partners have to enter their details again |
 | `SPRING_MAIL_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | none / 587 | SMTP server for email. Without a host, emails are written to the log |
 | `MAIL_FROM` | the SMTP username | Sender address, e.g. `Travvy <bookings@example.com>` |
 | `LIVE_PLACES_URL` | public Overpass server | Where live places come from. Empty turns them off. Use your own or a paid Overpass server for real traffic |
@@ -206,7 +211,21 @@ k6 run loadtest/browse.js               # load test (staging only), results in d
 
 The amount always comes from the booking on the server, every payment is checked against Razorpay's signature, and a booking can only be paid once. Card and UPI details never reach Travvy.
 
+### Paying your partners
+
+Money paid online lands in your Razorpay account. **Admin > Payouts** shows what you owe each partner, less your fee, once they've marked the booking completed and it ended `PAYOUT_HOLD_DAYS` ago.
+
+1. The partner adds a UPI ID or bank account (India or abroad) on their **Payouts** page. It is stored encrypted.
+2. You press **Create payout**, look up the bank details, and send the money from your own bank.
+3. You enter the bank's reference. The partner gets an email and a statement.
+
+Travvy keeps the accounts; it does not move the money itself. You can hold back a single booking while you look into a complaint. Razorpay's own charges, GST on your fee and any tax you must deduct are not worked out here, so agree those with your accountant.
+
 ## Screenshots
+
+| My trips | A booking | Partner payouts |
+|---|---|---|
+| ![](docs/screenshots/trips.jpg) | ![](docs/screenshots/confirmation.jpg) | ![](docs/screenshots/payouts.jpg) |
 
 | Explore nearby | How to get there | Admin fare rules |
 |---|---|---|
@@ -240,7 +259,8 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 6. ✅ Launch hardening: HTTPS deploy, backups and restore drill, metrics and alerts, rate limits, load tests, legal pages, account privacy, PWA
 7. ✅ Worldwide: any city as a starting point, live OpenStreetMap places, local fares, trips and stays on five continents
 8. ✅ Local money and local time: prices shown in the traveller's currency, rentals and stays on the clock of the place, rental shops abroad
+9. ✅ Partner payouts: your fee, what each partner is owed, encrypted bank details, payouts with statements; redesigned traveller pages
 
-Next: charging in other currencies (everything is charged in ₹ today), a traveller mobile app, and partner payouts.
+Next: charging in other currencies (everything is charged in ₹ today) and a traveller mobile app.
 
 Photos: [Unsplash](https://unsplash.com) (free licence). Places: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). City list: [GeoNames](https://www.geonames.org) (CC BY 4.0).

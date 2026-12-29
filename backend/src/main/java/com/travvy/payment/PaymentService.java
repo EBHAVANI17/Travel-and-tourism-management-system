@@ -8,6 +8,7 @@ import com.travvy.booking.BookingSummary;
 import com.travvy.config.TravvyProperties;
 import com.travvy.notify.Notifier;
 import com.travvy.payment.PaymentDto.*;
+import com.travvy.payout.PayoutProperties;
 import com.travvy.security.AuthUser;
 import com.travvy.web.ApiException;
 import org.slf4j.Logger;
@@ -30,11 +31,13 @@ public class PaymentService {
     private final BookingDirectory directory;
     private final Notifier notifier;
     private final PaymentProperties props;
+    private final PayoutProperties payouts;
     private final PaymentGateway gateway; // null when online payment is off
     private final ObjectMapper json = new ObjectMapper();
 
     public PaymentService(PaymentRepository payments, BookingDirectory directory, Notifier notifier,
-                          PaymentProperties props, TravvyProperties app) {
+                          PaymentProperties props, PayoutProperties payouts, TravvyProperties app) {
+        this.payouts = payouts;
         this.payments = payments;
         this.directory = directory;
         this.notifier = notifier;
@@ -155,7 +158,7 @@ public class PaymentService {
             case CREATED -> {
                 BookingSummary b = directory.find(p.getBookingKind(), p.getBookingId()).orElseThrow();
                 if (b.payable()) {
-                    p.paid(paymentId);
+                    p.paid(paymentId, payouts.commissionBp());
                     notifier.paid(b, p.getAmountPaise(), paymentId);
                 } else p.refundNeeded(paymentId, "Paid after the booking was cancelled");
             }
@@ -170,6 +173,8 @@ public class PaymentService {
     public boolean onCancelled(BookingKind kind, long bookingId) {
         return payments.lockLive(kind, bookingId).map(p -> {
             if (p.getStatus() == Payment.Status.PAID) {
+                if (payments.inPayout(p.getId())) throw new ApiException(HttpStatus.CONFLICT,
+                        "This booking is finished and its payment has gone to the partner, so it can't be cancelled. Please contact support.");
                 p.refundNeeded(null, "Booking cancelled");
                 return true;
             }

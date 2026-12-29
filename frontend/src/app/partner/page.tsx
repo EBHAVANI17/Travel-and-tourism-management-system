@@ -38,7 +38,10 @@ export default function PartnerPage() {
   return (
     <>
       <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Partner"} title={<>Partner <em>console</em></>}>
-        <Link href="/partner/packages/new" className="btn-primary"><Plus size={16} /> New package</Link>
+        <div className="flex flex-wrap gap-3">
+          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost">Payouts</Link>}
+          <Link href="/partner/packages/new" className="btn-primary"><Plus size={16} /> New package</Link>
+        </div>
       </PageHeader>
       <section className="container mt-8 grid gap-8">
         <Alert kind="success">{msg.ok}</Alert>

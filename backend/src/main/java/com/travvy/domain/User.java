@@ -34,6 +34,7 @@ public class User {
     }
 
     public Long getId() { return id; }
+    public void updateContact(String fullName, String phone) { this.fullName = fullName; this.phone = phone; }
     public String getFullName() { return fullName; }
     public String getUsername() { return username; }
     public String getEmail() { return email; }

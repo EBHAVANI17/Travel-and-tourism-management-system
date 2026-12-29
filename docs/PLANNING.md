@@ -67,7 +67,7 @@ Requirements gathered from the tourist's point of view, and how Travvy answers e
 * Wishlist / saved trips
 
 ### Release 2.0 (later)
-* Agency verification workflow and payouts
+* Agency verification workflow
 * Seat inventory per departure date
 * Multi-language (Hindi, regional languages)
 * Trip chat between traveller and agency

@@ -877,4 +877,85 @@ class ApiFlowTest {
             server.stop(0);
         }
     }
+
+    @Autowired JdbcTemplate db;
+
+    private MockHttpServletRequestBuilder jsonPut(String url, Cookie c, String body) {
+        return put(url).contentType(MediaType.APPLICATION_JSON).content(body).cookie(c);
+    }
+
+    @Test @Order(92)
+    void partnersArePaidOnceAndOnlyByAnAdmin() throws Exception {
+        db.update("UPDATE payments SET commission_bp = 1000 WHERE order_id LIKE 'demo_sample_%'");
+        Cookie hotel = login("stays"), admin = login("admin"), wheels = login("wheels");
+        long hotelId = db.queryForObject("SELECT id FROM users WHERE username = 'stays'", Long.class);
+        mvc.perform(get("/api/payouts").cookie(login("asha"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/payouts").cookie(hotel)).andExpect(status().isForbidden());
+        // two finished stays: 2 nights at 2,800 and 3,200
+        mvc.perform(get("/api/payouts").cookie(hotel)).andExpect(jsonPath("$.netPaise.READY").value(1080000)).andExpect(jsonPath("$.account").doesNotExist());
+        String pay = "/api/admin/payouts/partners/" + hotelId;
+        mvc.perform(jsonPost(pay, admin, "")).andExpect(status().isConflict()).andExpect(jsonPath("$.error", containsString("where to send")));
+
+        // bank details need the password and are checked
+        String acc = "{\"method\":\"%s\",\"holder\":\"Sampige\",\"accountNumber\":\"%s\",\"swift\":\"%s\",\"bank\":\"Test Bank\",\"password\":\"%s\"}";
+        String iban = "GB82 WEST 1234 5698 7654 32";
+        mvc.perform(jsonPut("/api/payouts/account", hotel, acc.formatted("BANK_INT", iban, "WESTGB2L", "nope"))).andExpect(status().isForbidden());
+        mvc.perform(jsonPut("/api/payouts/account", hotel, acc.formatted("BANK_INT", iban.replace("82", "83"), "WESTGB2L", "Demo@1234"))).andExpect(status().isBadRequest());
+        mvc.perform(jsonPut("/api/payouts/account", hotel, acc.formatted("BANK_INT", iban, "WEST", "Demo@1234"))).andExpect(status().isBadRequest());
+        mvc.perform(jsonPut("/api/payouts/account", hotel, acc.formatted("BANK_INT", iban, "WESTGB2L", "Demo@1234")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.masked").value("Bank account ••••5432"));
+        String stored = db.queryForObject("SELECT details_enc || masked FROM payout_accounts WHERE user_id = ?", String.class, hotelId);
+        Assertions.assertFalse(stored.contains("WEST1234"));
+        Assertions.assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM notifications WHERE subject = 'Your payout account was changed' AND body NOT LIKE '%WEST%'", Integer.class));
+
+        // hold one back, then let it go
+        long one = db.queryForObject("SELECT p.id FROM payments p WHERE order_id LIKE 'demo_sample_STAY%' ORDER BY id LIMIT 1", Long.class);
+        mvc.perform(jsonPost("/api/admin/payouts/payments/" + one + "/hold", admin, "")).andExpect(jsonPath("$.held").value(true));
+        mvc.perform(get("/api/payouts").cookie(hotel)).andExpect(jsonPath("$.netPaise.ON_HOLD", greaterThan(0))).andExpect(jsonPath("$.netPaise.READY", lessThan(1080000)));
+        mvc.perform(jsonPost("/api/admin/payouts/payments/" + one + "/hold", admin, "")).andExpect(jsonPath("$.held").value(false));
+
+        // two admins press at once: one payout, not two
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        java.util.concurrent.Callable<Integer> press = () -> mvc.perform(jsonPost(pay, admin, "")).andReturn().getResponse().getStatus();
+        var codes = pool.invokeAll(java.util.List.of(press, press)).stream().map(f -> { try { return f.get(); } catch (Exception e) { throw new IllegalStateException(e); } }).sorted().toList();
+        pool.shutdown();
+        Assertions.assertEquals(java.util.List.of(200, 409), codes);
+        long id = db.queryForObject("SELECT MAX(id) FROM payouts", Long.class);
+        String payout = "/api/admin/payouts/" + id;
+        mvc.perform(get(payout + "/bank-details").cookie(hotel)).andExpect(status().isForbidden());
+        mvc.perform(get(payout + "/bank-details").cookie(admin)).andExpect(jsonPath("$['IBAN or account number']").value("GB82WEST12345698765432"))
+                .andExpect(header().string("Cache-Control", containsString("no-store")));
+        mvc.perform(get("/api/payouts/" + id).cookie(wheels)).andExpect(status().isNotFound());
+
+        // money on its way to the partner can't also be refunded
+        long stay = db.queryForObject("SELECT booking_id FROM payments WHERE id = ?", Long.class, one);
+        mvc.perform(put("/api/hotel-partner/bookings/" + stay + "/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CANCELLED\"}").cookie(hotel))
+                .andExpect(status().is4xxClientError());
+        assertEquals("PAID", db.queryForObject("SELECT status FROM payments WHERE id = ?", String.class, one));
+
+        // cancelled before it was sent: due again. Then sent for real, once.
+        mvc.perform(jsonPost(payout + "/cancel", admin, "")).andExpect(status().isOk());
+        mvc.perform(jsonPost(payout + "/sent", admin, "{\"reference\":\"UTR1\"}")).andExpect(status().isConflict());
+        mvc.perform(jsonPost(pay, admin, "")).andExpect(status().isOk());
+        id = db.queryForObject("SELECT MAX(id) FROM payouts", Long.class);
+        payout = "/api/admin/payouts/" + id;
+        mvc.perform(jsonPost(payout + "/sent", admin, "{\"reference\":\"\"}")).andExpect(status().isBadRequest());
+        mvc.perform(jsonPost(payout + "/sent", admin, "{\"reference\":\"UTR123456\"}")).andExpect(status().isOk());
+        mvc.perform(jsonPost(payout + "/sent", admin, "{\"reference\":\"UTR123456\"}")).andExpect(status().isConflict());
+        mvc.perform(jsonPost(payout + "/cancel", admin, "")).andExpect(status().isConflict());
+        Assertions.assertNull(db.queryForObject("SELECT details_enc FROM payouts WHERE id = ?", String.class, id));
+        mvc.perform(get("/api/payouts").cookie(hotel)).andExpect(jsonPath("$.netPaise.READY").value(0)).andExpect(jsonPath("$.netPaise.PAID_OUT").value(1080000))
+                .andExpect(jsonPath("$.payouts[0].reference").value("UTR123456")).andExpect(jsonPath("$.payouts.length()").value(1));
+        mvc.perform(get("/api/payouts/" + id).cookie(hotel)).andExpect(jsonPath("$.lines.length()").value(2));
+        Assertions.assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM notifications WHERE subject = 'We''ve sent you ₹10,800' AND body LIKE '%UTR123456%'", Integer.class));
+    }
+
+    @Test @Order(93)
+    void travellersCanChangeTheirNameAndPhone() throws Exception {
+        Cookie asha = login("asha");
+        mvc.perform(jsonPut("/api/account/profile", asha, "{\"fullName\":\"Asha Rao\",\"phone\":\"12\"}")).andExpect(status().isBadRequest());
+        mvc.perform(jsonPut("/api/account/profile", asha, "{\"fullName\":\"Asha Rao\",\"phone\":\"\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.fullName").value("Asha Rao"));
+        mvc.perform(get("/api/auth/me").cookie(asha)).andExpect(jsonPath("$.fullName").value("Asha Rao")).andExpect(jsonPath("$.email").value("asha@travvy.example"));
+        mvc.perform(put("/api/account/profile").contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"X Y\"}")).andExpect(status().isUnauthorized());
+    }
 }

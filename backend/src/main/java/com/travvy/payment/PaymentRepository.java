@@ -24,6 +24,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Query("select p from Payment p where p.bookingKind = :kind and p.bookingId in :ids and p.status in ('PAID', 'REFUND_PENDING', 'REFUNDED')")
     List<Payment> settled(BookingKind kind, Collection<Long> ids);
 
+    /** Is this payment in a payout to the partner that was sent or is about to be? */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM payout_items WHERE payment_id = :paymentId AND NOT released)", nativeQuery = true)
+    boolean inPayout(long paymentId);
+
     @Query(value = "SELECT * FROM payments WHERE status = 'REFUND_PENDING' ORDER BY id LIMIT :limit FOR UPDATE SKIP LOCKED", nativeQuery = true)
     List<Payment> lockRefundsDue(int limit);
 }

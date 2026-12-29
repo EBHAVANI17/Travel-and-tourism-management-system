@@ -94,6 +94,22 @@ public class Notifier {
                         + "Refund ID: " + refundId + "\nBanks usually take 5-7 working days to show it.\n\n" + SIGN);
     }
 
+    // ------------------------------------------------------------------ payouts to partners
+
+    public void payoutAccountChanged(String to, String name, String masked) {
+        email(to, "Your payout account was changed",
+                hi(name) + "from now on we'll send your money to: " + masked + ".\n\nIf you didn't change this, tell us straight away: "
+                        + "sign out all devices from your account page, change your password with our support team, and we'll stop any payout.\n"
+                        + props.publicUrl() + "/account\n" + SIGN);
+    }
+
+    public void payoutSent(String to, String name, long netPaise, int bookings, String masked, String reference) {
+        metrics.counter("travvy.payouts.sent_paise").increment(netPaise);
+        email(to, "We've sent you ₹" + rupees(netPaise),
+                hi(name) + "₹" + rupees(netPaise) + " for " + bookings + (bookings == 1 ? " booking" : " bookings") + " is on its way to " + masked
+                        + ".\nBank reference: " + reference + "\n\nThe full statement is in your console:\n" + props.publicUrl() + "/payouts\n" + SIGN);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static final String SIGN = "\nTeam Travvy";

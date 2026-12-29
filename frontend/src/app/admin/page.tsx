@@ -4,7 +4,8 @@ import { useState } from "react";
 import clsx from "clsx";
 import { BadgeCheck, Plus, Save } from "lucide-react";
 import { api } from "@/lib/api";
-import type { AdminHotel, AdminPlace, AdminShop, FareRule, OpsOverview } from "@/lib/types";
+import type { AdminPayouts, AdminHotel, AdminPlace, AdminShop, FareRule, OpsOverview } from "@/lib/types";
+import { PayoutsPanel } from "@/components/admin/PayoutsPanel";
 import { OpsPanel } from "@/components/admin/OpsPanel";
 import { KIND } from "@/lib/stays";
 import { CATEGORY } from "@/lib/explore";
@@ -15,11 +16,12 @@ import { Alert } from "@/components/Alert";
 import { useApiData } from "@/components/useApiData";
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<"places" | "fares" | "shops" | "hotels" | "ops">("places");
+  const [tab, setTab] = useState<"places" | "fares" | "shops" | "hotels" | "payouts" | "ops">("places");
   const places = useApiData<AdminPlace[]>("/admin/places");
   const fares = useApiData<FareRule[]>("/admin/fares");
   const shops = useApiData<AdminShop[]>("/admin/rentals/shops");
   const hotels = useApiData<AdminHotel[]>("/admin/stays/hotels");
+  const payouts = useApiData<AdminPayouts>("/admin/payouts");
   const ops = useApiData<OpsOverview>("/admin/ops");
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
   const [filter, setFilter] = useState("");
@@ -48,6 +50,7 @@ export default function AdminPage() {
   }
 
   const hotelsToVerify = (hotels.data ?? []).filter((h) => !h.verified).length;
+  const payoutsDue = payouts.data ? payouts.data.due.filter((d) => d.netPaise > 0).length + payouts.data.toSend.length : 0;
   const opsIssues = ops.data ? ops.data.counts.messagesFailed + ops.data.counts.refundsPending : 0;
   const unverified = (shops.data ?? []).filter((s) => !s.verified).length;
   const list = (places.data ?? []).filter((p) => !filter || `${p.name} ${p.city} ${p.category}`.toLowerCase().includes(filter.toLowerCase()));
@@ -59,7 +62,7 @@ export default function AdminPage() {
       </PageHeader>
       <section className="container mt-8 grid gap-5">
         <div className="flex gap-1 overflow-x-auto rounded-full bg-paper p-1 shadow-soft sm:w-fit" role="tablist">
-          {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"], ["shops", `Rental shops${unverified ? ` (${unverified} to verify)` : ""}`], ["hotels", `Hotels${hotelsToVerify ? ` (${hotelsToVerify} to verify)` : ""}`], ["ops", `Operations${opsIssues ? ` (${opsIssues})` : ""}`]] as const).map(([k, l]) => (
+          {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"], ["shops", `Rental shops${unverified ? ` (${unverified} to verify)` : ""}`], ["hotels", `Hotels${hotelsToVerify ? ` (${hotelsToVerify} to verify)` : ""}`], ["payouts", `Payouts${payoutsDue ? ` (${payoutsDue} due)` : ""}`], ["ops", `Operations${opsIssues ? ` (${opsIssues})` : ""}`]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={clsx("flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition", tab === k ? "bg-ink text-paper" : "text-ink-muted hover:text-ink")}>{l}</button>
           ))}
@@ -67,6 +70,7 @@ export default function AdminPage() {
         <Alert kind="success">{msg.ok}</Alert>
         <Alert>{msg.err ?? places.error?.message ?? fares.error?.message}</Alert>
 
+        {tab === "payouts" && (payouts.data ? <PayoutsPanel data={payouts.data} reload={payouts.reload} onMsg={setMsg} /> : payouts.error ? <Alert>{payouts.error.message}</Alert> : <Loading />)}
         {tab === "places" && (!places.data ? <Loading /> : (
           <>
             <input className="input max-w-sm" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter places" aria-label="Filter places" />

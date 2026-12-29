@@ -90,6 +90,7 @@ export interface RentalBooking {
   shopAddress: string; shopPhone: string; shopLat: number; shopLng: number; timeZone: string; startAt: string; endAt: string; units: number;
   totalAmount: number; deposit: number; contactPhone: string; notes?: string | null; status: BookingStatus; cancellable: boolean;
   createdAt: string; customerName?: string | null; customerEmail?: string | null;
+  imageUrl?: string | null;
   payment?: PaymentState | null;
 }
 export interface PartnerVehicle {
@@ -126,6 +127,7 @@ export interface StayBooking {
   hotelPhone: string; hotelLat: number; hotelLng: number; hotelCheckIn: string; hotelCheckOut: string; checkIn: string; checkOut: string;
   nights: number; rooms: number; guests: number; breakfastIncluded: boolean; totalAmount: number; contactPhone: string; notes?: string | null;
   status: BookingStatus; cancellable: boolean; createdAt: string; customerName?: string | null; customerEmail?: string | null;
+  imageUrl?: string | null;
   payment?: PaymentState | null;
 }
 export interface PartnerRoom {
@@ -155,4 +157,27 @@ export interface OpsOverview {
   counts: { messagesPending: number; messagesFailed: number; messagesSent24h: number; paid24h: number; paidPaise24h: number; refundsPending: number };
   failedMessages: { id: number; channel: "EMAIL" | "SMS"; recipient: string; subject?: string | null; attempts: number; lastError?: string | null; createdAt: string }[];
   refundsWaiting: { id: number; bookingKind: string; bookingId: number; amountPaise: number; provider: string; paymentId?: string | null; note?: string | null; since: string }[];
+}
+
+// ---------- partner payouts (amounts in paise) ----------
+export type PayoutMethod = "UPI" | "BANK_IN" | "BANK_INT";
+export type EarningState = "UPCOMING" | "TO_COMPLETE" | "WAITING" | "ON_HOLD" | "READY" | "SENDING" | "PAID_OUT";
+export interface PayoutAccount { method: PayoutMethod; holder: string; masked: string; updatedAt: string; }
+export interface EarningLine {
+  paymentId: number; reference: string; item: string; state: EarningState; grossPaise: number; commissionPaise: number; netPaise: number;
+  paidAt: string; dueAt: string; payoutId?: number | null;
+}
+export interface Payout {
+  id: number; status: "CREATED" | "PAID" | "CANCELLED"; grossPaise: number; commissionPaise: number; netPaise: number; masked: string;
+  reference?: string | null; bookings: number; createdAt: string; closedAt?: string | null;
+}
+export interface PayoutDetail { payout: Payout; lines: EarningLine[]; }
+export interface MyPayouts {
+  commissionPercent: number; holdDays: number; demo: boolean; account?: PayoutAccount | null;
+  netPaise: Record<EarningState, number>; lines: EarningLine[]; payouts: Payout[];
+}
+export interface AdminPayout { payout: Payout; partnerId: number; partnerName: string; holder: string; }
+export interface AdminPayouts {
+  demo: boolean; toSend: AdminPayout[]; recent: AdminPayout[];
+  due: { partnerId: number; name: string; email: string; account?: PayoutAccount | null; netPaise: number; lines: EarningLine[] }[];
 }

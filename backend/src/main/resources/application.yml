@@ -51,6 +51,11 @@ travvy:
     razorpay-key-id: ${RAZORPAY_KEY_ID:}
     razorpay-key-secret: ${RAZORPAY_KEY_SECRET:}
     razorpay-webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  # what partners get of online payments: see "Paying your partners" in docs/DEPLOYMENT.md
+  payouts:
+    commission-percent: ${COMMISSION_PERCENT:0}
+    hold-days: ${PAYOUT_HOLD_DAYS:2}
+    details-key: ${PAYOUT_DETAILS_KEY:}
   notify:
     public-url: ${PUBLIC_URL:http://localhost:3000}
     mail-from: ${MAIL_FROM:}
@@ -104,3 +109,5 @@ spring:
 travvy:
   payments:
     provider: ${PAYMENT_PROVIDER:demo}
+  payouts:
+    commission-percent: ${COMMISSION_PERCENT:10}

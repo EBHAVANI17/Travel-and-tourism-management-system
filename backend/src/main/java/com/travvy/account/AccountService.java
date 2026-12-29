@@ -37,6 +37,14 @@ public class AccountService {
         this.guard = guard;
     }
 
+    /** Name and phone only: the email and username identify the account. */
+    @Transactional
+    public User updateProfile(long userId, String fullName, String phone) {
+        User u = users.findById(userId).orElseThrow(ApiException::notFound);
+        u.updateContact(fullName.trim(), phone == null || phone.isBlank() ? null : phone.trim());
+        return u;
+    }
+
     private static final String IST_TODAY = "(now() AT TIME ZONE 'Asia/Kolkata')::date";
 
     /** Everything Travvy holds about the user, as plain data. */
@@ -69,6 +77,10 @@ public class AccountService {
         out.put("payments", jdbc.queryForList("""
                 SELECT booking_kind, booking_id, amount_paise, currency, provider, payment_id, refund_id, status, created_at, paid_at, refunded_at
                 FROM payments WHERE user_id = ? AND status <> 'CREATED' ORDER BY id""", userId));
+        out.put("payoutAccount", jdbc.queryForList("SELECT method, holder, masked, updated_at FROM payout_accounts WHERE user_id = ?", userId));
+        out.put("payouts", jdbc.queryForList("""
+                SELECT id, status, gross_paise, commission_paise, net_paise, masked, reference, created_at, closed_at
+                FROM payouts WHERE partner_id = ? ORDER BY id""", userId));
         out.put("messages", jdbc.queryForList("""
                 SELECT channel, recipient, subject, status, created_at, sent_at FROM notifications
                 WHERE lower(recipient) = lower(?) OR recipient = ? ORDER BY id""", u.getEmail(), String.valueOf(Notifier.phone(u.getPhone()))));

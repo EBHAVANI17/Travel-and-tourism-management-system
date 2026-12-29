@@ -88,7 +88,7 @@ async function login(page, user, pass = 'Demo@1234') {
 
   // 4. my trips lists rentals; cancel one
   await page.goto(B + '/trips', { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Vehicle rentals' }).waitFor();
+  await page.getByRole('tab', { name: /Upcoming/ }).waitFor();
   check('trips lists 2 rentals', (await page.locator('article', { hasText: 'TRV-R' }).count()) === 2);
   page.once('dialog', d => d.accept());
   await page.locator('article', { hasText: 'Royal Enfield' }).getByRole('button', { name: 'Cancel' }).click();

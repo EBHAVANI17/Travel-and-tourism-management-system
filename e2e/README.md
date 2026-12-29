@@ -8,6 +8,7 @@ Plain Node scripts that drive Chromium through Playwright, against the demo stac
 | `explore.js` | Explore nearby: location, places, travel options and fares, place pages, admin fare rules, mobile |
 | `rentals.js` | Vehicle rentals end to end, rental-shop console, verification, mobile |
 | `stays.js` | Hotels and homestays end to end, hotel console, verification, mobile |
+| `payouts.js` | Partner payouts: bank details, admin payout, statement; My trips tabs and editable account details |
 | `payments.js` | Online payment with the demo gateway, refunds, payment status, messages, mobile checkout |
 | `design.js` | Home page search tabs, phone search sheet, trip filters, sliding city frames, cursor arc, saved list, review rows, reduced motion |
 | `world.js` | City search, live places (it plays OpenStreetMap on port 9099 and the exchange-rate service on 9098), local fares, prices in dollars, a rental on Dubai time, visitor's position, long journeys |

@@ -47,6 +47,7 @@ const day = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
   await page.locator('input[name=password]').fill('Demo@1234');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL(/\/trips$/);
+  await page.getByRole('tab', { name: /Past/ }).click(); // the sample trip is over
   await page.getByText('Goa Beach Escape').first().waitFor();
   check('login -> my trips', true);
 
@@ -79,7 +80,7 @@ const day = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
   await page.goto(B + '/trips', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Cancel' }).first().click();
   await page.getByText(/was cancelled/).waitFor();
-  check('cancel booking', (await page.getByText('CANCELLED').count()) >= 1);
+  check('cancel booking', (await page.locator('article').getByText('CANCELLED').count()) >= 1);
   await page.screenshot({ path: OUT + '/trips.png' });
 
   // traveller cannot use partner console

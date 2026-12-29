@@ -41,6 +41,7 @@ const sections: LegalSection[] = [
       <li>Listings must be accurate and kept up to date: prices, availability, photos, location and rules.</li>
       <li>Respond to requests promptly, honour confirmed bookings, and don&rsquo;t charge again for amounts paid online.</li>
       <li>Hold the licences, registrations and insurance your business needs, including GST where it applies.</li>
+      <li>We collect online payments for you and pay them out, less our fee, after the booking has ended and you&rsquo;ve marked it completed. Your Payouts page shows the fee and every booking. We may hold a payment while we look into a complaint.</li>
       <li>Use travellers&rsquo; details only to serve their booking.</li>
     </ul>
   </> },

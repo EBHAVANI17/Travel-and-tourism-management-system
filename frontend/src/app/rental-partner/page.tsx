@@ -45,7 +45,10 @@ export default function RentalPartnerPage() {
     <>
       <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Rental partner"} title={<>Rental <em>console</em></>}
         text="Your shops, vehicles and booking requests.">
-        <Link href="/rental-partner/shops/new" className="btn-primary"><Plus size={16} /> Add shop</Link>
+        <div className="flex flex-wrap gap-3">
+          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost">Payouts</Link>}
+          <Link href="/rental-partner/shops/new" className="btn-primary"><Plus size={16} /> Add shop</Link>
+        </div>
       </PageHeader>
       <section className="container mt-8 grid gap-8">
         <Alert kind="success">{msg.ok}</Alert>

@@ -43,6 +43,8 @@ Fill in `.env`:
 | `JWT_SECRET` | `openssl rand -base64 48` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account. Remove them from `.env` after the first start |
 | `PAYMENT_PROVIDER`, `RAZORPAY_*` | `razorpay` and your keys. See "Payments in production" in the README |
+| `COMMISSION_PERCENT`, `PAYOUT_HOLD_DAYS` | Your fee on online payments, and days until a partner's share is due. See "Paying your partners" in the README |
+| `PAYOUT_DETAILS_KEY` | `openssl rand -base64 48`. Encrypts partners' bank details: keep a copy outside the server, because backups are useless for these without it |
 | `SPRING_MAIL_*`, `MAIL_FROM` | Your SMTP service. Set SPF, DKIM and DMARC for the sending domain, or emails land in spam |
 | `TWILIO_*` | For SMS. Indian numbers need a DLT-registered sender ID and templates |
 | `LEGAL_NAME`, `LEGAL_ADDRESS`, `SUPPORT_*`, `GRIEVANCE_*` | Your company details, shown on the legal and contact pages |

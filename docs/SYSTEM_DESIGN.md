@@ -210,6 +210,13 @@ sequenceDiagram
 * **Exchange rates:** `FxRates` reads one daily table (`FX_URL`), keeps the last one in `fx_rates`, and refreshes it in the background at most twice a day. Rates older than 7 days are not used: the picker disappears and prices are in rupees. `GET /api/meta/currencies`. Nothing about the visitor is sent.
 * **Display only:** the browser converts and remembers the choice on the device. Prices, bookings, payments and refunds stay in rupees.
 
+## 5f. How partner payouts work (built in phase 9)
+
+* **What is owed:** each payment stores the fee (`commission_bp`) that applied when the traveller paid. A booking's money is due once the partner marked it completed and it ended `PAYOUT_HOLD_DAYS` ago; the state of every payment is worked out by one query in `PayoutService`, never stored twice.
+* **Never twice:** `payout_items` has a unique index over live items, so a payment can be in one live payout only. Creating a payout locks the partner and the payments. A payment in a payout can't be refunded by cancelling the booking.
+* **Travvy doesn't move money:** an admin creates the payout, sends it from the company's bank, and records the bank's reference. A payout that wasn't sent can be cancelled, and its bookings are due again.
+* **Bank details** are encrypted with AES-256-GCM and tied to the partner's id. Changing them needs the password, sends an email, and shows a warning to the admin for 7 days. Partners only see them masked; an admin can open them for a payout that still has to be sent, which is logged. The copy in the payout is deleted once it is closed.
+
 ## 6. Data model additions
 
 ```
@@ -285,5 +292,6 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 6. Launch ✅ | Production deploy (Caddy HTTPS, Docker Compose), daily backups and restore drill, Prometheus metrics and alerts, rate limits, request ids, k6 load tests, legal pages, account export and deletion, PWA install. See [DEPLOYMENT.md](DEPLOYMENT.md) |
 | 7. Worldwide ✅ | City search, live OpenStreetMap places, local fares, routes between cities, trips and stays abroad |
 | 8. Local money and time ✅ | Prices shown in the traveller's currency, rentals and stays on local time, sample rental shops abroad |
+| 9. Partner payouts ✅ | Fee per booking, what each partner is owed, encrypted bank details, admin payouts with bank references, statements; My trips, booking and account pages redesigned |
 
 Each phase ends with working, tested software that can be demoed to clients.

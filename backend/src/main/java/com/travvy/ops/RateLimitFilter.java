@@ -46,7 +46,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     Bucket bucket(String method, String path) {
         boolean read = method.equals("GET") || method.equals("HEAD") || method.equals("OPTIONS");
-        if (!read && (path.equals("/api/auth/login") || path.equals("/api/auth/register")))
+        if (!read && (path.equals("/api/auth/login") || path.equals("/api/auth/register") || path.equals("/api/payouts/account")))
             return new Bucket("auth", props.authPer10Minutes(), 10 * 60_000L);
         if (!read && path.equals("/api/inquiries")) return new Bucket("contact", props.contactPerHour(), 60 * 60_000L);
         return read ? new Bucket("read", props.readsPerMinute(), 60_000L) : new Bucket("write", props.writesPerMinute(), 60_000L);

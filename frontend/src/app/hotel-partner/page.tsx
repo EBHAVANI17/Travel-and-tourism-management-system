@@ -44,7 +44,10 @@ export default function HotelPartnerPage() {
     <>
       <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Hotel partner"} title={<>Hotel <em>console</em></>}
         text="Your properties, rooms and booking requests.">
-        <Link href="/hotel-partner/hotels/new" className="btn-primary"><Plus size={16} /> Add property</Link>
+        <div className="flex flex-wrap gap-3">
+          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost">Payouts</Link>}
+          <Link href="/hotel-partner/hotels/new" className="btn-primary"><Plus size={16} /> Add property</Link>
+        </div>
       </PageHeader>
       <section className="container mt-8 grid gap-8">
         <Alert kind="success">{msg.ok}</Alert>
