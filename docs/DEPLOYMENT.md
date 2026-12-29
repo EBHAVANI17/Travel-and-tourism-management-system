@@ -180,7 +180,7 @@ Results on one 4-vCPU, 15 GB machine running everything, the load generator incl
 
 `render.yaml` puts the whole product in one free container with a free database, demo data and one-tap demo sign-ins. It is for trying Travvy, not for customers.
 
-* Every push to the Blueprint's branch deploys again.
+* Pushes deploy by themselves only if Render's GitHub app is installed on the repository. Otherwise use Manual Deploy on the service's page.
 * It sleeps when nobody uses it. The first visit after that takes a minute or two.
 * The demo admin's password is replaced by a generated one: Render dashboard > travvy-test > Environment > `ADMIN_PASSWORD`.
 * Anyone can use the shared sample accounts, so never enter real personal details. Payments are simulated.
