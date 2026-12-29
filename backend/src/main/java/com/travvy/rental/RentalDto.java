@@ -18,17 +18,17 @@ public final class RentalDto {
 
     public record ShopCard(long id, String name, String city, String address, double lat, double lng, Double distanceKm,
                            boolean verified, String openHours, String phone, String description, BigDecimal fromPerDay,
-                           List<VehicleCard> vehicles) {}
+                           List<VehicleCard> vehicles, String timeZone) {}
 
-    public record NearbyShops(double lat, double lng, double radiusKm, Instant start, Instant end, List<ShopCard> shops) {}
+    public record NearbyShops(double lat, double lng, double radiusKm, String start, String end, List<ShopCard> shops) {}
 
     public record QuoteView(long vehicleId, Quote quote, int available) {}
 
     // ---------- traveller bookings ----------
     public record BookRequest(
             @NotNull(message = "Choose a vehicle.") Long vehicleId,
-            @NotNull(message = "Choose a pick-up time.") Instant startAt,
-            @NotNull(message = "Choose a return time.") Instant endAt,
+            @NotBlank(message = "Choose a pick-up time.") @Size(max = 40) String startAt,
+            @NotBlank(message = "Choose a return time.") @Size(max = 40) String endAt,
             @Min(value = 1, message = "Choose at least one vehicle.") @Max(value = 20, message = "You can book up to 20 vehicles at once.") int units,
             @NotBlank(message = "Please enter a phone number the shop can reach you on.")
             @Pattern(regexp = "^\\+?[0-9 \\-]{7,20}$", message = "Please enter a valid phone number.") String phone,
@@ -36,7 +36,7 @@ public final class RentalDto {
             boolean licenceConfirmed) {}
 
     public record RentalBookingView(long id, String reference, long vehicleId, VehicleType type, String typeLabel, String model,
-                                    long shopId, String shopName, String shopAddress, String shopPhone, double shopLat, double shopLng,
+                                    long shopId, String shopName, String shopAddress, String shopPhone, double shopLat, double shopLng, String timeZone,
                                     Instant startAt, Instant endAt, int units, BigDecimal totalAmount, BigDecimal deposit,
                                     String contactPhone, String notes, BookingStatus status, boolean cancellable, Instant createdAt,
                                     String customerName, String customerEmail, String payment) {
@@ -46,7 +46,7 @@ public final class RentalDto {
             Vehicle v = b.getVehicle();
             RentalShop s = v.getShop();
             return new RentalBookingView(b.getId(), b.reference(), v.getId(), v.getType(), v.getType().label(), v.getModel(),
-                    s.getId(), s.getName(), s.getAddress(), s.getPhone(), s.getLat(), s.getLng(), b.getStartAt(), b.getEndAt(),
+                    s.getId(), s.getName(), s.getAddress(), s.getPhone(), s.getLat(), s.getLng(), s.zone().getId(), b.getStartAt(), b.getEndAt(),
                     b.getUnits(), b.getTotalAmount(), b.getDeposit(), b.getContactPhone(), b.getNotes(), b.getStatus(),
                     b.isCancellable(Instant.now()), b.getCreatedAt(),
                     includeCustomer ? b.getUser().getFullName() : null, includeCustomer ? b.getUser().getEmail() : null, payment);

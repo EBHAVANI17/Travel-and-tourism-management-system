@@ -21,7 +21,7 @@ public record BookingSummary(BookingKind kind, long id, String reference, long t
     static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
     private static final Locale EN_IN = Locale.forLanguageTag("en-IN");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", EN_IN);
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", EN_IN).withZone(INDIA);
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", EN_IN);
 
     public String title() { return kind == BookingKind.STAY ? "stay" : kind == BookingKind.RENTAL ? "rental" : "trip"; }
 
@@ -40,7 +40,7 @@ public record BookingSummary(BookingKind kind, long id, String reference, long t
         RentalShop s = v.getShop();
         return new BookingSummary(BookingKind.RENTAL, b.getId(), b.reference(), b.getUser().getId(), b.getUser().getFullName(),
                 b.getUser().getEmail(), b.getContactPhone(), v.getModel() + (b.getUnits() > 1 ? " × " + b.getUnits() : ""), s.getName(),
-                s.getOwner().getEmail(), s.getPhone(), TIME.format(b.getStartAt()) + " to " + TIME.format(b.getEndAt()),
+                s.getOwner().getEmail(), s.getPhone(), TIME.format(b.getStartAt().atZone(s.zone())) + " to " + TIME.format(b.getEndAt().atZone(s.zone())) + " (local time)",
                 b.getTotalAmount(), b.getDeposit().signum() > 0 ? "a refundable deposit of ₹" + plain(b.getDeposit()) : null,
                 b.getStatus(), b.isCancellable(Instant.now()));
     }
@@ -52,7 +52,7 @@ public record BookingSummary(BookingKind kind, long id, String reference, long t
                 b.getUser().getEmail(), b.getContactPhone(), r.getName() + (b.getRooms() > 1 ? " × " + b.getRooms() : "") + ", "
                 + b.getGuests() + (b.getGuests() == 1 ? " guest" : " guests"), h.getName(), h.getOwner().getEmail(), h.getPhone(),
                 DAY.format(b.getCheckIn()) + " to " + DAY.format(b.getCheckOut()), b.getTotalAmount(), null, b.getStatus(),
-                b.isCancellable(LocalDate.now(INDIA)));
+                b.isCancellable(LocalDate.now(h.zone())));
     }
 
     public static String plain(BigDecimal v) {

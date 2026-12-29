@@ -87,7 +87,8 @@ public class AccountService {
             throw new ApiException(HttpStatus.CONFLICT, "Business and admin accounts have listings and bookings attached. Please write to us and we'll close it for you.");
         Integer upcoming = jdbc.queryForObject("""
                 SELECT (SELECT COUNT(*) FROM bookings WHERE user_id = ?1 AND status IN ('PENDING','CONFIRMED') AND travel_date >= %1$s)
-                     + (SELECT COUNT(*) FROM stay_bookings WHERE user_id = ?1 AND status IN ('PENDING','CONFIRMED') AND check_out >= %1$s)
+                     + (SELECT COUNT(*) FROM stay_bookings s JOIN rooms r ON r.id = s.room_id JOIN hotels h ON h.id = r.hotel_id
+                          WHERE s.user_id = ?1 AND s.status IN ('PENDING','CONFIRMED') AND s.check_out >= (now() AT TIME ZONE COALESCE(h.time_zone, 'Asia/Kolkata'))::date)
                      + (SELECT COUNT(*) FROM vehicle_bookings WHERE user_id = ?1 AND status IN ('PENDING','CONFIRMED') AND end_at > now())
                 """.formatted(IST_TODAY).replace("?1", "?"), Integer.class, userId, userId, userId);
         if (upcoming != null && upcoming > 0)

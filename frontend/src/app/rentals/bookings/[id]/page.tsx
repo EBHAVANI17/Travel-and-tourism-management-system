@@ -6,7 +6,8 @@ import { ArrowUpRight, Navigation, Phone } from "lucide-react";
 import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
 import { directionsUrl } from "@/lib/explore";
-import { VEHICLE, when } from "@/lib/rentals";
+import { VEHICLE } from "@/lib/rentals";
+import { when } from "@/lib/local-time";
 import type { RentalBooking } from "@/lib/types";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Loading } from "@/components/Loading";
@@ -36,7 +37,7 @@ function Confirmation({ id }: { id: string }) {
 
   const rows: [string, string][] = [
     ["Vehicle", `${b.model} (${V.label})${b.units > 1 ? ` × ${b.units}` : ""}`],
-    ["Pick-up", when(b.startAt)], ["Return", when(b.endAt)],
+    ["Pick-up (local time)", when(b.startAt, b.timeZone)], ["Return (local time)", when(b.endAt, b.timeZone)],
     ["Shop", `${b.shopName}, ${b.shopAddress}`], ["Your phone", b.contactPhone],
     ...(b.notes ? [["Notes", b.notes] as [string, string]] : []),
     ["Deposit (refundable, at the shop)", inr(b.deposit)],

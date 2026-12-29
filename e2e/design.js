@@ -119,7 +119,7 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
   const rentals = page.locator('#rentals');
   await rentals.getByRole('tab', { name: 'Cars' }).click();
   await rentals.getByText('Honda Activa 6G').waitFor({ state: 'detached' });
-  check('rental tabs', await rentals.getByText(/Swift/).waitFor({ timeout: 5000 }).then(() => true, () => false));
+  check('rental tabs', await rentals.getByText(/self-drive/).first().waitFor({ timeout: 5000 }).then(() => true, () => false));
   const reviews = page.locator('#reviews');
   const state = () => reviews.locator('.animate-marquee').first().evaluate(e => getComputedStyle(e).animationPlayState);
   check('reviews drift', await state() === 'running');

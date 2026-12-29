@@ -6,6 +6,9 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.time.DateTimeException;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -20,7 +23,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class WorldCities {
-    public record City(String name, String countryCode, double lat, double lng, int population) {
+    public record City(String name, String countryCode, double lat, double lng, int population, String timeZone) {
         public String country() { return countryName(countryCode); }
         public String label() { return name + ", " + country(); }
     }
@@ -41,7 +44,7 @@ public class WorldCities {
                 WorldCities.class.getResourceAsStream("/geo/cities.tsv"), StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
                 String[] f = line.split("\t");
-                City c = new City(f[0], f[1].intern(), Double.parseDouble(f[2]), Double.parseDouble(f[3]), Integer.parseInt(f[4]));
+                City c = new City(f[0], f[1].intern(), Double.parseDouble(f[2]), Double.parseDouble(f[3]), Integer.parseInt(f[4]), f[5].intern());
                 entries.add(new Entry(c, fold(f[0]), fold(c.country()).intern()));
             }
         } catch (IOException e) { throw new UncheckedIOException(e); }
@@ -77,6 +80,15 @@ public class WorldCities {
             if (km < bestKm) { bestKm = km; best = e.city; }
         }
         return best;
+    }
+
+    /** Local time at a point: that of the closest city, or by longitude far out at sea. */
+    public ZoneId zone(double lat, double lng) {
+        City c = nearest(lat, lng);
+        if (c != null) {
+            try { return ZoneId.of(c.timeZone()); } catch (DateTimeException e) { /* a zone this Java doesn't know: fall through */ }
+        }
+        return ZoneOffset.ofHours((int) Math.round(lng / 15));
     }
 
     public static String countryName(String code) { return Locale.of("", code).getDisplayCountry(Locale.ENGLISH); }

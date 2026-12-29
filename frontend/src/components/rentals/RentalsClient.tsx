@@ -6,13 +6,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { BadgeCheck, ChevronRight, IdCard, List, Map as MapIcon, Navigation, ShieldCheck, Store, Users } from "lucide-react";
 import { api } from "@/lib/api";
-import { inr } from "@/lib/format";
 import type { NearbyShops, ShopCard, VehicleCard, VehicleType } from "@/lib/types";
 import { km, loadOrigin, saveOrigin, type Origin } from "@/lib/explore";
-import { VEHICLE, VEHICLE_TYPES, loadPeriod, rates, savePeriod, toIso, hoursBetween } from "@/lib/rentals";
+import { VEHICLE, VEHICLE_TYPES, loadPeriod, rates, savePeriod, hoursBetween } from "@/lib/rentals";
 import { OriginPicker, PeopleStepper, useMyLocation } from "../explore/OriginPicker";
 import { PeriodPicker, type Period } from "./PeriodPicker";
 import { Alert } from "../Alert";
+import { Price, useMoney } from "../Currency";
 
 const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 const RADII = [2, 5, 10, 15, 25];
@@ -35,6 +35,7 @@ export function RentalsClient() {
   useEffect(() => { setOriginState(loadOrigin()); setPeriodState(loadPeriod()); }, []);
   const setOrigin = (o: Origin) => { setOriginState(o); saveOrigin(o); setActiveId(null); };
   const setPeriod = (p: Period) => { setPeriodState(p); savePeriod(p); };
+  const { price } = useMoney();
   const { locate, busy, error: geoError } = useMyLocation(setOrigin);
   const validPeriod = period && hoursBetween(period.start, period.end) > 0 ? period : null;
 
@@ -42,7 +43,7 @@ export function RentalsClient() {
     if (!origin || !validPeriod) return;
     let cancelled = false;
     setLoading(true); setError("");
-    const q = new URLSearchParams({ lat: String(origin.lat), lng: String(origin.lng), radiusKm: String(radius), start: toIso(validPeriod.start), end: toIso(validPeriod.end) });
+    const q = new URLSearchParams({ lat: String(origin.lat), lng: String(origin.lng), radiusKm: String(radius), start: validPeriod.start, end: validPeriod.end });
     if (type !== "ALL") q.set("type", type);
     const t = setTimeout(() => {
       api<NearbyShops>(`/rentals/nearby?${q}`)
@@ -81,7 +82,7 @@ export function RentalsClient() {
     <section className="container relative mt-6 md:-mt-12">
       <div className="card grid grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-5">
         <OriginPicker origin={origin} onChange={setOrigin} />
-        {period && <PeriodPicker value={period} onChange={setPeriod} />}
+        {period && <PeriodPicker value={period} onChange={setPeriod} zone={data?.shops[0]?.timeZone} />}
         <div className="flex flex-wrap items-center gap-3">
           <div className="-mx-1 flex min-w-0 flex-1 basis-full gap-2 overflow-x-auto px-1 pb-1 lg:basis-0" role="tablist" aria-label="Vehicle type">
             <Chip active={type === "ALL"} onClick={() => setType("ALL")}>All vehicles</Chip>
@@ -127,7 +128,7 @@ export function RentalsClient() {
           <ExploreMap label="Map of rental shops" className="h-[65vh] overflow-hidden rounded-3xl border border-line shadow-soft lg:sticky lg:top-24 lg:h-[calc(100vh-130px)]"
             origin={origin} activeId={activeId} onSelect={select}
             shops={(data?.shops ?? []).map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, href: `/rentals/shops/${s.id}`,
-              note: `${s.distanceKm != null ? km(s.distanceKm) + " · " : ""}from ${inr(s.fromPerDay ?? 0)}/day` }))} />
+              note: `${s.distanceKm != null ? km(s.distanceKm) + " · " : ""}from ${price(s.fromPerDay ?? 0)}/day` }))} />
         </div>
       </div>
       <p className="mt-6 text-xs text-ink-muted">Prices are set by each shop and include the items listed. Nothing is charged when you book: pay the rental at pick-up, or online from your booking page where available. The refundable deposit is always paid at the shop.</p>
@@ -169,6 +170,7 @@ export function needed(v: { seats: number }, people: number) { return Math.max(1
 
 function VehicleLine({ v, shopId, people }: { v: VehicleCard; shopId: number; people: number }) {
   const V = VEHICLE[v.type];
+  const { price } = useMoney();
   const n = needed(v, people);
   const soldOut = v.available === 0;
   const short = v.available != null && v.available > 0 && v.available < n;
@@ -178,13 +180,13 @@ function VehicleLine({ v, shopId, people }: { v: VehicleCard; shopId: number; pe
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-semibold leading-snug">{v.model}</p>
         <p className="text-xs text-ink-muted">
-          {V.label} · <Users size={11} className="inline" /> {v.seats} · {rates(v)}
+          {V.label} · <Users size={11} className="inline" /> {v.seats} · {rates(v, price)}
           {v.licenceRequired ? <> · <IdCard size={11} className="inline" /> Licence</> : " · No licence needed"}
         </p>
       </div>
       <div className="text-right">
         {v.quote ? <>
-          <p className="font-semibold">{inr(v.quote.total * n)}{n > 1 && <span className="text-xs font-normal text-ink-muted"> for {n}</span>}</p>
+          <p className="font-semibold"><Price amount={v.quote.total * n} />{n > 1 && <span className="text-xs font-normal text-ink-muted"> for {n}</span>}</p>
           <p className="text-[11px] text-ink-muted">{soldOut ? <span className="text-danger">Booked for these times</span>
             : short ? <span className="text-[#9A6A12]">Only {v.available} free</span>
             : n > 1 ? `${n} needed for ${people} people` : `${v.available} free`}</p>

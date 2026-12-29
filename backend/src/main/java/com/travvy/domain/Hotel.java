@@ -29,6 +29,7 @@ public class Hotel {
     private String houseRules;
     private String description;
     private String imageUrl;
+    private String timeZone;
     private boolean verified;
     private boolean active = true;
     @Column(insertable = false, updatable = false)
@@ -68,6 +69,9 @@ public class Hotel {
     public void setDescription(String description) { this.description = description; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    /** The place's own local time. */
+    public java.time.ZoneId zone() { return java.time.ZoneId.of(timeZone == null ? "Asia/Kolkata" : timeZone); }
+    public void setTimeZone(java.time.ZoneId z) { this.timeZone = z.getId(); }
     public boolean isVerified() { return verified; }
     public void setVerified(boolean verified) { this.verified = verified; }
     public boolean isActive() { return active; }

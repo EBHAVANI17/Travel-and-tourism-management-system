@@ -1,10 +1,11 @@
 "use client";
 import { Moon } from "lucide-react";
-import { addDays, indiaToday, nightsBetween, type StayDates } from "@/lib/stays";
+import { addDays, nightsBetween, type StayDates } from "@/lib/stays";
+import { localToday } from "@/lib/local-time";
 
 /** Check-in and check-out dates; moving check-in keeps the number of nights. */
-export function DatesPicker({ value, onChange }: { value: StayDates; onChange: (d: StayDates) => void }) {
-  const today = indiaToday();
+export function DatesPicker({ value, onChange, zone }: { value: StayDates; onChange: (d: StayDates) => void; zone?: string }) {
+  const today = localToday(zone);
   const n = nightsBetween(value.checkIn, value.checkOut);
   const setIn = (checkIn: string) => {
     if (!checkIn) return;

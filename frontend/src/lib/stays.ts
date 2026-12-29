@@ -1,5 +1,6 @@
 import { BedSingle, Home, Hotel, TreePalm, type LucideIcon } from "lucide-react";
 import type { HotelKind } from "./types";
+import { localToday } from "./local-time";
 
 export const KIND: Record<HotelKind, { label: string; plural: string; icon: LucideIcon; emoji: string }> = {
   HOTEL: { label: "Hotel", plural: "Hotels", icon: Hotel, emoji: "🏨" },
@@ -10,12 +11,6 @@ export const KIND: Record<HotelKind, { label: string; plural: string; icon: Luci
 export const KINDS = Object.keys(KIND) as HotelKind[];
 
 const pad = (n: number) => String(n).padStart(2, "0");
-
-/** Today's date in India (YYYY-MM-DD); stays use the property's local calendar. */
-export function indiaToday() {
-  const t = new Date(Date.now() + 330 * 60000);
-  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
-}
 
 export function addDays(day: string, n: number) {
   const d = new Date(`${day}T00:00:00Z`);
@@ -41,11 +36,11 @@ const KEY = "travvy:stay-dates";
 export function saveDates(d: StayDates) {
   try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch { /* storage off */ }
 }
-export function loadDates(): StayDates {
-  const tomorrow = addDays(indiaToday(), 1);
+export function loadDates(zone?: string): StayDates {
+  const tomorrow = addDays(localToday(zone), 1);
   try {
     const d = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Partial<StayDates> | null;
-    if (d?.checkIn && d.checkOut && d.checkIn >= indiaToday()) return { checkIn: d.checkIn, checkOut: d.checkOut };
+    if (d?.checkIn && d.checkOut && d.checkIn >= localToday(zone)) return { checkIn: d.checkIn, checkOut: d.checkOut };
   } catch { /* ignore */ }
   return { checkIn: tomorrow, checkOut: addDays(tomorrow, 2) };
 }

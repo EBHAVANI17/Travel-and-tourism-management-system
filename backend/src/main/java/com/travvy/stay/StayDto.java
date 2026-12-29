@@ -25,7 +25,7 @@ public final class StayDto {
     public record HotelCard(long id, HotelKind kind, String kindLabel, String name, String city, Integer stars, String address,
                             double lat, double lng, Double distanceKm, boolean verified, String phone, LocalTime checkIn,
                             LocalTime checkOut, List<String> amenities, String houseRules, String description, String imageUrl,
-                            BigDecimal fromPerNight, List<RoomCard> rooms) {}
+                            BigDecimal fromPerNight, List<RoomCard> rooms, String timeZone) {}
 
     public record NearbyStays(double lat, double lng, double radiusKm, LocalDate checkIn, LocalDate checkOut, int guests,
                               List<HotelCard> hotels) {}
@@ -49,15 +49,15 @@ public final class StayDto {
                                   int rooms, int guests, boolean breakfastIncluded, BigDecimal totalAmount, String contactPhone,
                                   String notes, BookingStatus status, boolean cancellable, Instant createdAt,
                                   String customerName, String customerEmail, String payment) {
-        public static StayBookingView of(StayBooking b, LocalDate today, boolean includeCustomer) { return of(b, today, includeCustomer, null); }
+        public static StayBookingView of(StayBooking b, boolean includeCustomer) { return of(b, includeCustomer, null); }
 
-        public static StayBookingView of(StayBooking b, LocalDate today, boolean includeCustomer, String payment) {
+        public static StayBookingView of(StayBooking b, boolean includeCustomer, String payment) {
             Room r = b.getRoom();
             Hotel h = r.getHotel();
             return new StayBookingView(b.getId(), b.reference(), r.getId(), r.getName(), h.getId(), h.getName(), h.getKind(),
                     h.getAddress(), h.getPhone(), h.getLat(), h.getLng(), h.getCheckIn(), h.getCheckOut(), b.getCheckIn(), b.getCheckOut(),
                     b.getCheckOut().toEpochDay() - b.getCheckIn().toEpochDay(), b.getRooms(), b.getGuests(), r.isBreakfastIncluded(),
-                    b.getTotalAmount(), b.getContactPhone(), b.getNotes(), b.getStatus(), b.isCancellable(today), b.getCreatedAt(),
+                    b.getTotalAmount(), b.getContactPhone(), b.getNotes(), b.getStatus(), b.isCancellable(LocalDate.now(h.zone())), b.getCreatedAt(),
                     includeCustomer ? b.getUser().getFullName() : null, includeCustomer ? b.getUser().getEmail() : null, payment);
         }
     }

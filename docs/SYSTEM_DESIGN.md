@@ -166,7 +166,7 @@ Fares are **estimates** from a city fare table (base fare, per-km rate, night ch
 * **Pricing:** time is billed in whole hours. Each full 24 hours costs the day rate; leftover hours cost the hourly rate, capped at one more day. Vehicles without an hourly rate round up to whole days. All in `RentalPricing`, unit-tested.
 * **Availability and double booking:** a booking locks the vehicle row (`SELECT ... FOR UPDATE`), counts units held by pending and confirmed bookings that overlap the period, and only then saves. Two travellers can't take the last scooter at the same moment.
 * **Booking rules:** pick-up at least 30 minutes ahead and at most 6 months ahead, up to 30 days long, licence confirmed when the vehicle needs one. The rent can be paid online (phase 5) or at the shop; the deposit is always paid at the shop. Travellers cancel free until pick-up; partners move bookings forward only (pending → confirmed → returned, or cancelled).
-* **Times:** entered and shown in India time (IST) whatever the traveller's own time zone, and stored as UTC.
+* **Times:** entered and shown as the clock at the shop, whatever the traveller's own time zone, and stored as UTC (see 5e).
 * **Explore link-up:** place pages list rental shops near the traveller's start point, and the scooter option in "How to get there" links to rentals.
 
 ## 5c. How hotels and homestays work (built in phase 4)
@@ -175,7 +175,7 @@ Fares are **estimates** from a city fare table (base fare, per-km rate, night ch
 * **Search:** `GET /api/stays/nearby?lat&lng&radiusKm&kind&guests&checkIn&checkOut` uses the same box-plus-haversine search as places. For the chosen dates every room comes back with the total, the rooms still free and how many rooms the group needs. Place pages show up to three stays within 3 km.
 * **Pricing:** each night is priced on its own, so Friday and Saturday nights use the weekend price, then multiplied by the number of rooms (`StayPricing`, unit-tested).
 * **Availability and double booking:** a booking locks the room-type row (`SELECT ... FOR UPDATE`), loads pending and confirmed bookings that overlap the dates, and counts the rooms held on the *busiest single night*. Bookings that don't share a night don't add up, and the check-out day is free for the next guest. Only then is the booking saved.
-* **Booking rules:** check-in from today (India date) up to a year ahead, 1–30 nights, enough rooms for the guests. Nothing is charged when booking: the guest pays online (phase 5) or at check-in. Travellers cancel free until the day before check-in; partners move bookings forward only (pending → confirmed → checked out, or cancelled).
+* **Booking rules:** check-in from today (the date at the property) up to a year ahead, 1–30 nights, enough rooms for the guests. Nothing is charged when booking: the guest pays online (phase 5) or at check-in. Travellers cancel free until the day before check-in; partners move bookings forward only (pending → confirmed → checked out, or cancelled).
 
 ## 5d. How payments and notifications work (built in phase 5)
 
@@ -201,6 +201,14 @@ sequenceDiagram
 * **Demo gateway:** with `PAYMENT_PROVIDER=demo`, a built-in test checkout signs payments with a server-only key, and they go through the same verification. Used for demos and automated tests.
 * **Notifications outbox:** emails and SMS are written to a `notifications` table in the same transaction as the booking change, so a message is never sent for a change that was rolled back. A worker sends them every 10 seconds (`FOR UPDATE SKIP LOCKED`, so several servers can run it) and retries after 1, 5 and 30 minutes and 2 hours. Email goes through any SMTP service and SMS through Twilio. Without settings they are written to the log, with addresses masked.
 * **Who gets what:** travellers get emails for request received, confirmed, cancelled, completed, payment receipt and refund, plus an SMS when confirmed or cancelled. Partners get an email and an SMS for each new request, and an email when a guest cancels or pays online. Consoles and My trips show "Paid online", "Refunding" or "Refunded".
+
+## 5e. How local time and currencies work (built in phase 8)
+
+* **Time zones:** every hotel and rental shop has a `time_zone`, taken from the nearest city in the GeoNames list whenever its position is saved (`WorldCities.zone`). Rows from before phase 8 are filled in at start-up.
+* **Rental times** travel as the clock on the shop's wall (`2026-05-01T09:00`, no offset) and the API turns them into an exact moment. Times with an offset still work. Emails, booking pages and the partner console show the shop's time.
+* **Stays** use the date at the property for "today": earliest check-in, cancellation limit and account deletion.
+* **Exchange rates:** `FxRates` reads one daily table (`FX_URL`), keeps the last one in `fx_rates`, and refreshes it in the background at most twice a day. Rates older than 7 days are not used: the picker disappears and prices are in rupees. `GET /api/meta/currencies`. Nothing about the visitor is sent.
+* **Display only:** the browser converts and remembers the choice on the device. Prices, bookings, payments and refunds stay in rupees.
 
 ## 6. Data model additions
 
@@ -276,5 +284,6 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 5. Payments and notifications ✅ | Razorpay checkout, webhook and automatic refunds; email and SMS through an outbox with retries (WhatsApp later) |
 | 6. Launch ✅ | Production deploy (Caddy HTTPS, Docker Compose), daily backups and restore drill, Prometheus metrics and alerts, rate limits, request ids, k6 load tests, legal pages, account export and deletion, PWA install. See [DEPLOYMENT.md](DEPLOYMENT.md) |
 | 7. Worldwide ✅ | City search, live OpenStreetMap places, local fares, routes between cities, trips and stays abroad |
+| 8. Local money and time ✅ | Prices shown in the traveller's currency, rentals and stays on local time, sample rental shops abroad |
 
 Each phase ends with working, tested software that can be demoed to clients.

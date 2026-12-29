@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BadgeCheck, ChevronRight, Hotel } from "lucide-react";
 import { api } from "@/lib/api";
-import { inr } from "@/lib/format";
+import { Price } from "../Currency";
 import { km } from "@/lib/explore";
 import type { NearbyStays } from "@/lib/types";
 
@@ -30,7 +30,7 @@ export function StaysNearby({ lat, lng, label }: { lat: number; lng: number; lab
             <li key={h.id}>
               <Link href={`/stays/hotels/${h.id}`} className="flex items-center gap-2 rounded-2xl px-2 py-1.5 text-sm hover:bg-mist">
                 <span className="min-w-0 flex-1 truncate font-semibold">{h.name}{h.verified && <BadgeCheck size={13} className="ml-1 inline text-navy" aria-label="Verified" />}</span>
-                <span className="shrink-0 text-xs text-ink-muted">{h.distanceKm != null ? km(h.distanceKm) : ""} · from {inr(h.fromPerNight ?? 0)}</span>
+                <span className="shrink-0 text-xs text-ink-muted">{h.distanceKm != null ? km(h.distanceKm) : ""} · from <Price amount={h.fromPerNight ?? 0} /></span>
                 <ChevronRight size={14} className="shrink-0 text-ink-muted" />
               </Link>
             </li>

@@ -13,6 +13,7 @@ travvy:
     provider: demo
     razorpay-webhook-secret: test-webhook-secret
   live-places-url: ""
+  fx-url: ""
   workers:
     enabled: false
   rate-limit:

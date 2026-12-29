@@ -7,7 +7,8 @@ import { api } from "@/lib/api";
 import { date, img, inr } from "@/lib/format";
 import type { Booking, RentalBooking, StayBooking } from "@/lib/types";
 import { KIND, day } from "@/lib/stays";
-import { VEHICLE, when } from "@/lib/rentals";
+import { VEHICLE } from "@/lib/rentals";
+import { when } from "@/lib/local-time";
 import { useAuth } from "@/components/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -112,7 +113,7 @@ export default function TripsPage() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{b.reference} · {b.shopName}</p>
                 <h3 className="mt-1 text-lg font-semibold"><Link href={`/rentals/bookings/${b.id}`} className="hover:text-navy">{b.model}{b.units > 1 ? ` × ${b.units}` : ""}</Link></h3>
-                <p className="mt-1 text-sm text-ink-muted">{when(b.startAt)} → {when(b.endAt)} · {inr(b.totalAmount)}</p>
+                <p className="mt-1 text-sm text-ink-muted">{when(b.startAt, b.timeZone)} → {when(b.endAt, b.timeZone)} · {inr(b.totalAmount)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <StatusBadge status={b.status} />

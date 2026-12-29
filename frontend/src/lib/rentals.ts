@@ -1,6 +1,7 @@
 import { Bike, CarFront, CarTaxiFront, type LucideIcon } from "lucide-react";
 import type { VehicleType } from "./types";
 import { inr } from "./format";
+import { localNow } from "./local-time";
 
 export const VEHICLE: Record<VehicleType, { label: string; plural: string; icon: LucideIcon; emoji: string; hint: string }> = {
   SCOOTER: { label: "Scooter", plural: "Scooters", icon: Bike, emoji: "🛵", hint: "Easy in traffic, 2 people" },
@@ -10,32 +11,20 @@ export const VEHICLE: Record<VehicleType, { label: string; plural: string; icon:
 };
 export const VEHICLE_TYPES = Object.keys(VEHICLE) as VehicleType[];
 
-// Shops are in India, so pick-up and return times are entered and shown in Indian time (IST, UTC+5:30)
-// whatever the traveller's own time zone is.
-const IST_OFFSET_MIN = 330;
-const pad = (n: number) => String(n).padStart(2, "0");
+// Pick-up and return are typed as the clock on the shop's wall ("2026-05-01T09:00"); the API works out the exact moment.
 
-/** A Date as the "YYYY-MM-DDTHH:mm" value of a datetime-local input, in IST. */
-export function istLocal(d: Date) {
-  const t = new Date(d.getTime() + IST_OFFSET_MIN * 60000);
-  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}T${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`;
-}
-
-/** A datetime-local value (read as IST) to an ISO timestamp for the API. */
-export const toIso = (local: string) => `${local}:00+05:30`;
-
-/** Tomorrow 9 am to 6 pm, IST. */
-export function defaultPeriod() {
-  const day = istLocal(new Date(Date.now() + 86400000)).slice(0, 10);
+/** Tomorrow 9 am to 6 pm. */
+export function defaultPeriod(zone?: string) {
+  const day = localNow(zone, 1440).slice(0, 10);
   return { start: `${day}T09:00`, end: `${day}T18:00` };
 }
 
-const whenFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-export const when = (iso: string) => whenFmt.format(new Date(iso));
+const ms = (local: string) => new Date(`${local}:00Z`).getTime();
+export const addHours = (local: string, h: number) => new Date(ms(local) + h * 3600000).toISOString().slice(0, 16);
 
 export function hoursBetween(startLocal: string, endLocal: string) {
-  const ms = new Date(toIso(endLocal)).getTime() - new Date(toIso(startLocal)).getTime();
-  return Number.isFinite(ms) ? ms / 3600000 : NaN;
+  const d = ms(endLocal) - ms(startLocal);
+  return Number.isFinite(d) ? d / 3600000 : NaN;
 }
 
 export function duration(h: number) {
@@ -44,20 +33,20 @@ export function duration(h: number) {
   return [d ? `${d} day${d === 1 ? "" : "s"}` : "", r ? `${r} h` : ""].filter(Boolean).join(" ");
 }
 
-export const rates = (v: { pricePerHour?: number | null; pricePerDay: number }) =>
-  v.pricePerHour ? `${inr(v.pricePerHour)}/hr · ${inr(v.pricePerDay)}/day` : `${inr(v.pricePerDay)}/day`;
+export const rates = (v: { pricePerHour?: number | null; pricePerDay: number }, price: (n: number) => string = inr) =>
+  v.pricePerHour ? `${price(v.pricePerHour)}/hr · ${price(v.pricePerDay)}/day` : `${price(v.pricePerDay)}/day`;
 
 /** Keep the chosen rental period for this tab, like the explore start point. */
 const PERIOD_KEY = "travvy:rental-period";
 export function savePeriod(p: { start: string; end: string }) {
   try { sessionStorage.setItem(PERIOD_KEY, JSON.stringify(p)); } catch { /* storage off */ }
 }
-export function loadPeriod(): { start: string; end: string } {
-  const fallback = defaultPeriod();
+export function loadPeriod(zone?: string): { start: string; end: string } {
+  const fallback = defaultPeriod(zone);
   try {
     const p = JSON.parse(sessionStorage.getItem(PERIOD_KEY) ?? "null") as { start?: string; end?: string } | null;
     // drop a stored period that has already started
-    if (p?.start && p.end && new Date(toIso(p.start)).getTime() > Date.now()) return { start: p.start, end: p.end };
+    if (p?.start && p.end && p.start > localNow(zone)) return { start: p.start, end: p.end };
   } catch { /* ignore */ }
   return fallback;
 }

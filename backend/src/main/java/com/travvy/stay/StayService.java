@@ -2,6 +2,7 @@ package com.travvy.stay;
 
 import com.travvy.domain.*;
 import com.travvy.explore.Geo;
+import com.travvy.explore.WorldCities;
 import com.travvy.repo.HotelRepository;
 import com.travvy.repo.RoomRepository;
 import com.travvy.repo.StayBookingRepository;
@@ -21,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -32,7 +32,6 @@ import java.util.stream.Collectors;
  */
 @Service
 public class StayService {
-    static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
     static final int MAX_NIGHTS = 30;
     static final int MAX_DAYS_AHEAD = 365;
 
@@ -42,9 +41,11 @@ public class StayService {
     private final UserRepository users;
     private final PaymentService payments;
     private final Notifier notifier;
+    private final WorldCities cities;
 
     public StayService(HotelRepository hotels, RoomRepository rooms, StayBookingRepository bookings, UserRepository users,
-                       PaymentService payments, Notifier notifier) {
+                       PaymentService payments, Notifier notifier, WorldCities cities) {
+        this.cities = cities;
         this.payments = payments;
         this.notifier = notifier;
         this.hotels = hotels;
@@ -53,7 +54,8 @@ public class StayService {
         this.users = users;
     }
 
-    static LocalDate today() { return LocalDate.now(INDIA); }
+    /** Today where the property is. */
+    static LocalDate today(Hotel h) { return LocalDate.now(h.zone()); }
 
     public record Dates(LocalDate checkIn, LocalDate checkOut) {}
 
@@ -135,7 +137,7 @@ public class StayService {
         BigDecimal from = list.stream().map(Room::getPricePerNight).min(Comparator.naturalOrder()).orElse(null);
         return new HotelCard(h.getId(), h.getKind(), h.getKind().label(), h.getName(), h.getCity(), h.getStars(), h.getAddress(),
                 h.getLat(), h.getLng(), distanceKm, h.isVerified(), h.getPhone(), h.getCheckIn(), h.getCheckOut(),
-                StayDto.amenities(h.getAmenities()), h.getHouseRules(), h.getDescription(), h.getImageUrl(), from, rc);
+                StayDto.amenities(h.getAmenities()), h.getHouseRules(), h.getDescription(), h.getImageUrl(), from, rc, h.zone().getId());
     }
 
     private RoomCard roomCard(Room r, Dates d, int guests) {
@@ -170,14 +172,14 @@ public class StayService {
 
     @Transactional
     public StayBookingView book(AuthUser u, BookRequest req) {
-        LocalDate today = today();
-        if (req.checkIn().isBefore(today)) throw ApiException.bad("Check-in can't be in the past.");
-        if (req.checkIn().isAfter(today.plusDays(MAX_DAYS_AHEAD))) throw ApiException.bad("You can book up to a year ahead.");
         check(req.checkIn(), req.checkOut());
         Dates d = new Dates(req.checkIn(), req.checkOut());
 
         Room r = rooms.findForUpdate(req.roomId()).filter(x -> x.isActive() && x.getHotel().isActive())
                 .orElseThrow(ApiException::notFound);
+        LocalDate today = today(r.getHotel());
+        if (req.checkIn().isBefore(today)) throw ApiException.bad("Check-in can't be in the past (it's already " + today + " at this property).");
+        if (req.checkIn().isAfter(today.plusDays(MAX_DAYS_AHEAD))) throw ApiException.bad("You can book up to a year ahead.");
         if (req.rooms() > r.getTotalRooms()) throw ApiException.bad("This property has " + r.getTotalRooms() + " of this room.");
         if (req.guests() > req.rooms() * r.getCapacity())
             throw ApiException.bad("A " + r.getName().toLowerCase() + " sleeps " + r.getCapacity()
@@ -192,15 +194,14 @@ public class StayService {
         StayBooking b = bookings.save(new StayBooking(users.getReferenceById(u.id()), r, d.checkIn(), d.checkOut(), req.rooms(),
                 req.guests(), q.total(), req.phone().trim(), notes));
         notifier.requested(BookingSummary.of(b));
-        return StayBookingView.of(b, today, false);
+        return StayBookingView.of(b, false);
     }
 
     @Transactional(readOnly = true)
     public List<StayBookingView> mine(AuthUser u) {
-        LocalDate today = today();
         List<StayBooking> list = bookings.findByUserIdOrderByCheckInDesc(u.id());
         var paid = payments.states(BookingKind.STAY, list.stream().map(StayBooking::getId).toList());
-        return list.stream().map(b -> StayBookingView.of(b, today, false, paid.get(b.getId()))).toList();
+        return list.stream().map(b -> StayBookingView.of(b, false, paid.get(b.getId()))).toList();
     }
 
     private StayBooking own(AuthUser u, long id) {
@@ -210,17 +211,17 @@ public class StayService {
     }
 
     @Transactional(readOnly = true)
-    public StayBookingView get(AuthUser u, long id) { return StayBookingView.of(own(u, id), today(), false, payments.state(BookingKind.STAY, id)); }
+    public StayBookingView get(AuthUser u, long id) { return StayBookingView.of(own(u, id), false, payments.state(BookingKind.STAY, id)); }
 
     @Transactional
     public StayBookingView cancel(AuthUser u, long id) {
         StayBooking b = own(u, id);
-        if (!b.isCancellable(today()))
+        if (!b.isCancellable(today(b.getRoom().getHotel())))
             throw new ApiException(HttpStatus.CONFLICT, "This stay can no longer be cancelled online. Please call the property.");
         b.setStatus(BookingStatus.CANCELLED);
         boolean refund = payments.onCancelled(BookingKind.STAY, id);
         notifier.cancelledByTraveller(BookingSummary.of(b), refund);
-        return StayBookingView.of(b, today(), false, payments.state(BookingKind.STAY, id));
+        return StayBookingView.of(b, false, payments.state(BookingKind.STAY, id));
     }
 
     // ---------------------------------------------------------------- hotel partners
@@ -244,16 +245,17 @@ public class StayService {
         Map<Long, List<PartnerRoom>> rs = rooms.findAllByHotels(ids).stream().map(PartnerRoom::of)
                 .collect(Collectors.groupingBy(PartnerRoom::hotelId));
         List<StayBooking> bk = ids.isEmpty() ? List.of() : bookings.findByHotels(ids);
-        LocalDate today = today();
         BigDecimal earned = bk.stream().filter(b -> b.getStatus() == BookingStatus.COMPLETED)
                 .map(StayBooking::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         long pending = bk.stream().filter(b -> b.getStatus() == BookingStatus.PENDING).count();
-        long arriving = bk.stream().filter(b -> b.getStatus() == BookingStatus.CONFIRMED
-                && !b.getCheckIn().isBefore(today) && !b.getCheckIn().isAfter(today.plusDays(7))).count();
+        long arriving = bk.stream().filter(b -> b.getStatus() == BookingStatus.CONFIRMED).filter(b -> {
+            LocalDate today = today(b.getRoom().getHotel());
+            return !b.getCheckIn().isBefore(today) && !b.getCheckIn().isAfter(today.plusDays(7));
+        }).count();
         long roomCount = rs.values().stream().flatMap(List::stream).mapToLong(PartnerRoom::totalRooms).sum();
         List<PartnerHotel> ph = mine.stream().map(h -> partnerHotel(h, rs.getOrDefault(h.getId(), List.of()))).toList();
         return new Dashboard(new Stats(mine.size(), roomCount, pending, arriving, earned), ph,
-                withPayments(bk, today));
+                withPayments(bk));
     }
 
     private static PartnerHotel partnerHotel(Hotel h, List<PartnerRoom> r) {
@@ -278,7 +280,7 @@ public class StayService {
     @Transactional
     public void updateHotel(AuthUser u, long id, HotelForm f) { apply(ownHotel(u, id), f, u); }
 
-    private static void apply(Hotel h, HotelForm f, AuthUser u) {
+    private void apply(Hotel h, HotelForm f, AuthUser u) {
         // a new name, location or star rating has to be checked again by Travvy
         boolean changed = h.getId() != null && (Geo.km(h.getLat(), h.getLng(), f.lat(), f.lng()) > 0.05
                 || !h.getName().equals(f.name().trim()) || !Objects.equals(h.getStars(), f.stars()));
@@ -288,6 +290,7 @@ public class StayService {
         h.setStars(f.stars());
         h.setLat(f.lat());
         h.setLng(f.lng());
+        h.setTimeZone(cities.zone(f.lat(), f.lng()));
         h.setAddress(f.address().trim());
         h.setPhone(f.phone().trim());
         h.setCheckIn(f.checkIn());
@@ -350,12 +353,12 @@ public class StayService {
         b.setStatus(status);
         boolean refund = status == BookingStatus.CANCELLED && payments.onCancelled(BookingKind.STAY, bookingId);
         notifier.statusChanged(BookingSummary.of(b), status, refund);
-        return StayBookingView.of(b, today(), true, payments.state(BookingKind.STAY, bookingId));
+        return StayBookingView.of(b, true, payments.state(BookingKind.STAY, bookingId));
     }
 
-    private List<StayBookingView> withPayments(List<StayBooking> bk, LocalDate today) {
+    private List<StayBookingView> withPayments(List<StayBooking> bk) {
         var paid = payments.states(BookingKind.STAY, bk.stream().map(StayBooking::getId).toList());
-        return bk.stream().map(b -> StayBookingView.of(b, today, true, paid.get(b.getId()))).toList();
+        return bk.stream().map(b -> StayBookingView.of(b, true, paid.get(b.getId()))).toList();
     }
 
     // ---------------------------------------------------------------- admin

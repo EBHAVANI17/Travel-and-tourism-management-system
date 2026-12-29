@@ -9,6 +9,7 @@ import { inr } from "@/lib/format";
 import type { Booking, PackageDetail } from "@/lib/types";
 import { useAuth } from "../AuthProvider";
 import { Alert } from "../Alert";
+import { AboutTotal, Price } from "../Currency";
 
 export function BookingCard({ p, date = "", people = 0 }: { p: PackageDetail; date?: string; people?: number }) {
   const { user } = useAuth();
@@ -37,7 +38,7 @@ export function BookingCard({ p, date = "", people = 0 }: { p: PackageDetail; da
     <form id="book" onSubmit={book} className="card grid gap-4 p-6 shadow-lift">
       <div>
         <p className="text-sm text-ink-muted">Price per person</p>
-        <p className="text-3xl font-semibold">{inr(p.price)}</p>
+        <p className="text-3xl font-semibold"><Price amount={p.price} /></p>
       </div>
       <label className="field">Travel date
         <span className="relative"><CalendarDays size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" />
@@ -57,6 +58,7 @@ export function BookingCard({ p, date = "", people = 0 }: { p: PackageDetail; da
         <span className="text-ink-soft">Total</span>
         <motion.strong key={total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="text-2xl text-navy">{inr(total)}</motion.strong>
       </div>
+      <AboutTotal amount={total} className="-mt-3" />
       <Alert>{error}</Alert>
       {user ? (
         <button disabled={busy || !p.active} className="btn-primary w-full py-3.5">{busy ? "Reserving..." : "Reserve now"}</button>

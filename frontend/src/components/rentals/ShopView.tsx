@@ -10,11 +10,13 @@ import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
 import type { QuoteView, RentalBooking, ShopCard, VehicleCard } from "@/lib/types";
 import { directionsUrl, km, loadOrigin, type Origin } from "@/lib/explore";
-import { VEHICLE, hoursBetween, loadPeriod, rates, savePeriod, toIso, when } from "@/lib/rentals";
+import { VEHICLE, hoursBetween, loadPeriod, rates, savePeriod } from "@/lib/rentals";
+import { whenTyped } from "@/lib/local-time";
 import { Geo } from "./geo";
 import { PeriodPicker, type Period } from "./PeriodPicker";
 import { useAuth } from "../AuthProvider";
 import { Alert } from "../Alert";
+import { AboutTotal, Price, useMoney } from "../Currency";
 
 const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
@@ -36,7 +38,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { setOrigin(loadOrigin()); setPeriodState(loadPeriod()); }, []);
+  useEffect(() => { setOrigin(loadOrigin()); setPeriodState(loadPeriod(initial.timeZone)); }, [initial.timeZone]);
   const setPeriod = (p: Period) => { setPeriodState(p); savePeriod(p); };
   const valid = period && hoursBetween(period.start, period.end) > 0 ? period : null;
   const vehicle = shop.vehicles.find((v) => v.id === vehicleId);
@@ -46,7 +48,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
     if (!valid) return;
     let cancelled = false;
     const t = setTimeout(() => {
-      api<ShopCard>(`/rentals/shops/${shop.id}?start=${encodeURIComponent(toIso(valid.start))}&end=${encodeURIComponent(toIso(valid.end))}`)
+      api<ShopCard>(`/rentals/shops/${shop.id}?start=${valid.start}&end=${valid.end}`)
         .then((s) => { if (!cancelled) setShop(s); }).catch(() => { /* keep the last list */ });
     }, 250);
     return () => { cancelled = true; clearTimeout(t); };
@@ -57,7 +59,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
     let cancelled = false;
     setQuoteError("");
     const t = setTimeout(() => {
-      api<QuoteView>(`/rentals/vehicles/${vehicleId}/quote?start=${encodeURIComponent(toIso(valid.start))}&end=${encodeURIComponent(toIso(valid.end))}&units=${units}`)
+      api<QuoteView>(`/rentals/vehicles/${vehicleId}/quote?start=${valid.start}&end=${valid.end}&units=${units}`)
         .then((q) => { if (!cancelled) setQuote(q); })
         .catch((e) => { if (!cancelled) { setQuote(null); setQuoteError((e as Error).message); } });
     }, 250);
@@ -74,7 +76,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
     setBusy(true); setError("");
     try {
       const b = await api<RentalBooking>("/rentals/bookings", { body: {
-        vehicleId: vehicle.id, startAt: toIso(valid.start), endAt: toIso(valid.end), units,
+        vehicleId: vehicle.id, startAt: valid.start, endAt: valid.end, units,
         phone: f.get("phone"), notes: f.get("notes") || null, licenceConfirmed: licence,
       } });
       router.push(`/rentals/bookings/${b.id}?new=1`);
@@ -110,7 +112,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
         <div className="grid min-w-0 content-start gap-4">
           <div className="card p-5">
             <h2 className="text-xl font-semibold">When do you need it?</h2>
-            <div className="mt-3">{period && <PeriodPicker value={period} onChange={setPeriod} />}</div>
+            <div className="mt-3">{period && <PeriodPicker value={period} onChange={setPeriod} zone={shop.timeZone} place={shop.city} />}</div>
           </div>
           <h2 className="mt-2 text-xl font-semibold">Vehicles</h2>
           {shop.vehicles.length === 0 && <p className="card p-8 text-center text-ink-muted">This shop has no vehicles listed right now.</p>}
@@ -125,7 +127,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
               <div>
                 <p className="text-sm text-ink-muted">Your booking</p>
                 <p className="text-xl font-semibold">{vehicle.model}</p>
-                {valid && <p className="text-sm text-ink-muted">{when(toIso(valid.start))} → {when(toIso(valid.end))}</p>}
+                {valid && <p className="text-sm text-ink-muted">{whenTyped(valid.start)} → {whenTyped(valid.end)}</p>}
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold">How many?</span>
@@ -143,6 +145,7 @@ export function ShopView({ initial }: { initial: ShopCard }) {
                     <span className="font-semibold">Rental total</span>
                     <motion.strong key={quote.quote.total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="text-2xl text-navy">{inr(quote.quote.total)}</motion.strong>
                   </div>
+                  <AboutTotal amount={quote.quote.total} />
                   <p className={clsx("text-xs", short ? "text-danger" : "text-navy")}>
                     {quote.available === 0 ? "Already booked for these times. Try other times or another vehicle."
                       : short ? `Only ${quote.available} free for these times.` : `${quote.available} free for these times.`}
@@ -184,20 +187,21 @@ export function ShopView({ initial }: { initial: ShopCard }) {
 
 function VehicleOption({ v, selected, onSelect }: { v: VehicleCard; selected: boolean; onSelect: () => void }) {
   const V = VEHICLE[v.type];
+  const { price } = useMoney();
   return (
     <button type="button" role="radio" aria-checked={selected} onClick={onSelect}
       className={clsx("card flex flex-wrap items-center gap-4 p-4 text-left transition", selected ? "border-navy shadow-lift ring-2 ring-navy/20" : "hover:border-navy/40")}>
       <span className={clsx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl", selected ? "bg-navy text-paper" : "bg-peach-wash text-navy")}><V.icon size={20} /></span>
       <span className="min-w-0 flex-1 basis-52">
         <span className="block font-semibold">{v.model}</span>
-        <span className="block text-sm text-ink-muted">{V.label} · <Users size={12} className="inline" /> {v.seats} seats · {rates(v)}</span>
+        <span className="block text-sm text-ink-muted">{V.label} · <Users size={12} className="inline" /> {v.seats} seats · {rates(v, price)}</span>
         <span className="mt-1 block text-xs text-ink-muted">
-          {v.includes ? `${v.includes} · ` : ""}{Number(v.deposit) > 0 ? `${inr(v.deposit)} deposit · ` : "No deposit · "}min {v.minHours} h
+          {v.includes ? `${v.includes} · ` : ""}{Number(v.deposit) > 0 ? `${price(v.deposit)} deposit · ` : "No deposit · "}min {v.minHours} h
           {v.licenceRequired ? <> · <IdCard size={11} className="inline" /> licence needed</> : " · no licence needed"}
         </span>
       </span>
       <span className="text-right">
-        {v.quote ? <><span className="block text-lg font-semibold">{inr(v.quote.total)}</span>
+        {v.quote ? <><span className="block text-lg font-semibold"><Price amount={v.quote.total} /></span>
           <span className={clsx("block text-xs", v.available === 0 ? "text-danger" : "text-ink-muted")}>{v.available === 0 ? "Booked" : `${v.available} free`}</span></>
           : v.quoteError ? <span className="block max-w-[11rem] text-xs text-ink-muted">{v.quoteError}</span> : null}
       </span>

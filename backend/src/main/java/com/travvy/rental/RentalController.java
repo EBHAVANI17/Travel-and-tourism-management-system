@@ -25,6 +25,9 @@ public class RentalController {
         return rentals.nearby(lat, lng, radiusKm, type, seats, start, end);
     }
 
+    @GetMapping("/featured")
+    public List<ShopCard> featured(@RequestParam(defaultValue = "8") int limit) { return rentals.featured(limit); }
+
     @GetMapping("/shops/{id}")
     public ShopCard shop(@PathVariable long id, @RequestParam(required = false) String start, @RequestParam(required = false) String end) {
         return rentals.shop(id, start, end);

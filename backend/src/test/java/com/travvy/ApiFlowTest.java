@@ -23,7 +23,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -810,5 +812,69 @@ class ApiFlowTest {
         assertEquals(2, retention.runOnce());
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE recipient = 'old@example.com'", Integer.class));
         assertEquals(0, retention.runOnce());
+    }
+
+    @Test @Order(90)
+    void shopsAndHotelsRunOnTheirOwnTime() throws Exception {
+        ZoneId dubai = ZoneId.of("Asia/Dubai");
+        JsonNode shop = body(mvc.perform(get("/api/rentals/nearby").param("lat", "25.08").param("lng", "55.14"))
+                .andExpect(jsonPath("$.shops[0].timeZone").value("Asia/Dubai")).andReturn()).get("shops").get(0);
+        long car = 0;
+        for (JsonNode v : shop.get("vehicles")) if (v.get("type").asText().equals("CAR_WITH_DRIVER")) car = v.get("id").asLong();
+
+        // a wall-clock time means the shop's clock
+        LocalDateTime nine = LocalDate.now(dubai).plusDays(5).atTime(9, 0);
+        String form = "{\"vehicleId\":" + car + ",\"startAt\":\"%s\",\"endAt\":\"%s\",\"units\":1,\"phone\":\"9876543210\",\"licenceConfirmed\":true}";
+        Cookie asha = login("asha");
+        JsonNode b = body(mvc.perform(jsonPost("/api/rentals/bookings", asha, form.formatted(nine, nine.plusHours(4))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.timeZone").value("Asia/Dubai")).andReturn());
+        Assertions.assertEquals(nine.atZone(dubai).toInstant(), Instant.parse(b.get("startAt").asText()));
+        mvc.perform(post("/api/rentals/bookings/" + b.get("id").asLong() + "/cancel").cookie(asha)).andExpect(status().isOk());
+
+        // ten minutes from now in Dubai is too soon
+        LocalDateTime soon = LocalDateTime.now(dubai).plusMinutes(10).withNano(0);
+        mvc.perform(jsonPost("/api/rentals/bookings", asha, form.formatted(soon, soon.plusHours(4))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("local time at the shop")));
+
+        // hotels: "today" is the hotel's date
+        JsonNode bali = body(mvc.perform(get("/api/stays/nearby").param("lat", "-8.503").param("lng", "115.26"))
+                .andExpect(jsonPath("$.hotels[0].timeZone").value("Asia/Makassar")).andReturn()).get("hotels").get(0);
+        long room = bali.get("rooms").get(0).get("id").asLong();
+        LocalDate there = LocalDate.now(ZoneId.of("Asia/Makassar"));
+        String stay = "{\"roomId\":" + room + ",\"checkIn\":\"%s\",\"checkOut\":\"%s\",\"rooms\":1,\"guests\":1,\"phone\":\"9876543210\"}";
+        mvc.perform(jsonPost("/api/stays/bookings", asha, stay.formatted(there.minusDays(1), there.plusDays(1))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error", containsString("past")));
+        long id = body(mvc.perform(jsonPost("/api/stays/bookings", asha, stay.formatted(there, there.plusDays(1))))
+                .andExpect(status().isCreated()).andReturn()).get("id").asLong();
+        mvc.perform(post("/api/stays/bookings/" + id + "/cancel").cookie(asha));
+
+        mvc.perform(get("/api/rentals/featured")).andExpect(status().isOk()).andExpect(jsonPath("$[*].city", hasItem("Cape Town")));
+    }
+
+    @Autowired com.travvy.money.FxRates fx;
+
+    @Test @Order(91)
+    void currenciesAreOfferedOnlyWithRecentRates() throws Exception {
+        mvc.perform(get("/api/meta/currencies")).andExpect(status().isOk()).andExpect(jsonPath("$.rates", anEmptyMap()));
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        String[] date = {LocalDate.now().toString()};
+        server.createContext("/", x -> {
+            byte[] out = ("{\"base\":\"INR\",\"date\":\"" + date[0] + "\",\"rates\":{\"USD\":0.0125}}").getBytes();
+            x.sendResponseHeaders(200, out.length); x.getResponseBody().write(out); x.close();
+        });
+        server.start();
+        try {
+            var jdbc = (org.springframework.jdbc.core.JdbcTemplate) org.springframework.test.util.ReflectionTestUtils.getField(fx, "jdbc");
+            org.springframework.test.util.ReflectionTestUtils.setField(fx, "url", "http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            org.springframework.test.util.ReflectionTestUtils.invokeMethod(fx, "refresh");
+            mvc.perform(get("/api/meta/currencies")).andExpect(jsonPath("$.rates.USD").value(0.0125)).andExpect(jsonPath("$.asOf").value(date[0]));
+            Assertions.assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM fx_rates", Integer.class));
+            date[0] = LocalDate.now().minusDays(9).toString();
+            org.springframework.test.util.ReflectionTestUtils.invokeMethod(fx, "refresh");
+            mvc.perform(get("/api/meta/currencies")).andExpect(jsonPath("$.rates", anEmptyMap()));
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(fx, "url", "");
+            server.stop(0);
+        }
     }
 }

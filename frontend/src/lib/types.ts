@@ -81,13 +81,13 @@ export interface VehicleCard {
 }
 export interface ShopCard {
   id: number; name: string; city: string; address: string; lat: number; lng: number; distanceKm?: number | null; verified: boolean;
-  openHours?: string | null; phone: string; description?: string | null; fromPerDay?: number | null; vehicles: VehicleCard[];
+  openHours?: string | null; phone: string; description?: string | null; fromPerDay?: number | null; vehicles: VehicleCard[]; timeZone: string;
 }
 export interface NearbyShops { lat: number; lng: number; radiusKm: number; start?: string | null; end?: string | null; shops: ShopCard[]; }
 export interface QuoteView { vehicleId: number; quote: RentalQuote; available: number; }
 export interface RentalBooking {
   id: number; reference: string; vehicleId: number; type: VehicleType; typeLabel: string; model: string; shopId: number; shopName: string;
-  shopAddress: string; shopPhone: string; shopLat: number; shopLng: number; startAt: string; endAt: string; units: number;
+  shopAddress: string; shopPhone: string; shopLat: number; shopLng: number; timeZone: string; startAt: string; endAt: string; units: number;
   totalAmount: number; deposit: number; contactPhone: string; notes?: string | null; status: BookingStatus; cancellable: boolean;
   createdAt: string; customerName?: string | null; customerEmail?: string | null;
   payment?: PaymentState | null;
@@ -117,7 +117,7 @@ export interface RoomCard {
 export interface HotelCard {
   id: number; kind: HotelKind; kindLabel: string; name: string; city: string; stars?: number | null; address: string; lat: number; lng: number;
   distanceKm?: number | null; verified: boolean; phone: string; checkIn: string; checkOut: string; amenities: string[];
-  houseRules?: string | null; description?: string | null; imageUrl?: string | null; fromPerNight?: number | null; rooms: RoomCard[];
+  houseRules?: string | null; description?: string | null; imageUrl?: string | null; fromPerNight?: number | null; rooms: RoomCard[]; timeZone: string;
 }
 export interface NearbyStays { lat: number; lng: number; radiusKm: number; checkIn?: string | null; checkOut?: string | null; guests: number; hotels: HotelCard[]; }
 export interface StayQuoteView { roomId: number; quote: StayQuote; available: number; }

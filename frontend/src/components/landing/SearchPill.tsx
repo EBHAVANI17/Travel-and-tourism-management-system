@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { BedDouble, Bike, CalendarDays, Compass, Loader2, MapPin, Navigation, Search, Users, X, type LucideIcon } from "lucide-react";
 import { saveOrigin, type Origin } from "@/lib/explore";
-import { addDays, indiaToday, saveDates } from "@/lib/stays";
+import { addDays, saveDates } from "@/lib/stays";
+import { localToday } from "@/lib/local-time";
 import { savePeriod } from "@/lib/rentals";
 import { useMyLocation } from "../explore/OriginPicker";
 import { PlaceSearch } from "../explore/PlaceSearch";
@@ -32,7 +33,7 @@ export function SearchPill() {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  useEffect(() => setToday(indiaToday()), []);
+  useEffect(() => setToday(localToday()), []);
 
   const go = (o: Origin) => {
     saveOrigin(o);

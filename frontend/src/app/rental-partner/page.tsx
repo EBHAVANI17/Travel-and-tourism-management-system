@@ -4,7 +4,8 @@ import { useState } from "react";
 import { BadgeCheck, CalendarClock, Car, IndianRupee, Pencil, Plus, ShieldAlert, Store, Timer } from "lucide-react";
 import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
-import { VEHICLE, rates, when } from "@/lib/rentals";
+import { VEHICLE, rates } from "@/lib/rentals";
+import { when } from "@/lib/local-time";
 import type { BookingStatus, RentalBooking, RentalDashboard } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
@@ -92,7 +93,7 @@ export default function RentalPartnerPage() {
                             <span className="text-xs text-ink-muted"> · {b.customerEmail}</span>
                             {b.notes && <><br /><em className="text-xs text-ink-soft">&ldquo;{b.notes}&rdquo;</em></>}</td>
                           <td className="px-4 py-3">{b.model}{b.units > 1 ? ` × ${b.units}` : ""}<br /><span className="text-xs text-ink-muted">{b.shopName}</span></td>
-                          <td className="px-4 py-3">{when(b.startAt)}<br /><span className="text-ink-muted">→ {when(b.endAt)}</span></td>
+                          <td className="px-4 py-3">{when(b.startAt, b.timeZone)}<br /><span className="text-ink-muted">→ {when(b.endAt, b.timeZone)}</span></td>
                           <td className="px-4 py-3">{inr(b.totalAmount)}<br /><span className="text-xs text-ink-muted">{b.payment === "PAID" ? "paid online, " : ""}+ {inr(b.deposit)} deposit</span></td>
                           <td className="px-4 py-3"><div className="flex flex-col items-start gap-1.5"><StatusBadge status={b.status} /><PaymentChip payment={b.payment} /></div></td>
                           <td className="px-4 py-3">

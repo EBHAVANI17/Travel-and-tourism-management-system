@@ -45,6 +45,9 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM: ${TWILIO_FROM:-}
+      # set to nothing in .env to switch these off
+      LIVE_PLACES_URL: ${LIVE_PLACES_URL-https://overpass-api.de/api/interpreter}
+      FX_URL: ${FX_URL-https://api.frankfurter.dev/v1/latest?base=INR}
     # not published: the web container proxies /api to it
 
   frontend:

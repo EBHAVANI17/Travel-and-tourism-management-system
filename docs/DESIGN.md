@@ -78,7 +78,8 @@ With reduced motion on, parallax, sliding, the cursor arc, drifting and reveals 
 ## 7. Photos and honesty
 
 - The site's own photos are from Unsplash and listed in `frontend/src/lib/photos.ts`.
+- Converted prices always carry "≈"; totals show the rupee amount that is charged first, then the conversion. Without recent rates the currency picker is not shown.
 - Reviews show the photo of the trip, never a stock portrait. Demo reviews are marked "(sample)" and exist only in the demo profile.
-- Left out of the client's brief because nothing stands behind them yet: currency switcher, newsletter sign-up, social links and guest ratings for stays (star class is shown instead).
+- Left out of the client's brief because nothing stands behind them yet: newsletter sign-up, social links and guest ratings for stays (star class is shown instead).
 
 Screenshots: `docs/screenshots/`.

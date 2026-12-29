@@ -6,13 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { BadgeCheck, Coffee, List, Map as MapIcon, Navigation, ShieldCheck, Star, Users } from "lucide-react";
 import { api } from "@/lib/api";
-import { inr } from "@/lib/format";
 import type { HotelCard, HotelKind, NearbyStays, RoomCard } from "@/lib/types";
 import { km, loadOrigin, saveOrigin, type Origin } from "@/lib/explore";
 import { KIND, KINDS, loadDates, nightsBetween, saveDates, type StayDates } from "@/lib/stays";
 import { OriginPicker, PeopleStepper, useMyLocation } from "../explore/OriginPicker";
 import { DatesPicker } from "./DatesPicker";
 import { Alert } from "../Alert";
+import { Price, useMoney } from "../Currency";
 
 const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 const RADII = [2, 5, 10, 15, 25];
@@ -41,6 +41,7 @@ export function StaysClient() {
   }, [params]);
   const setOrigin = (o: Origin) => { setOriginState(o); saveOrigin(o); setActiveId(null); };
   const setDates = (d: StayDates) => { setDatesState(d); saveDates(d); };
+  const { price } = useMoney();
   const { locate, busy, error: geoError } = useMyLocation(setOrigin);
   const valid = dates && nightsBetween(dates.checkIn, dates.checkOut) > 0 ? dates : null;
 
@@ -87,7 +88,7 @@ export function StaysClient() {
     <section className="container relative mt-6 md:-mt-12">
       <div className="card grid grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-5">
         <OriginPicker origin={origin} onChange={setOrigin} />
-        {dates && <DatesPicker value={dates} onChange={setDates} />}
+        {dates && <DatesPicker value={dates} onChange={setDates} zone={data?.hotels[0]?.timeZone} />}
         <div className="flex flex-wrap items-center gap-3">
           <div className="-mx-1 flex min-w-0 flex-1 basis-full gap-2 overflow-x-auto px-1 pb-1 lg:basis-0" role="tablist" aria-label="Type of stay">
             <Chip active={kind === "ALL"} onClick={() => setKind("ALL")}>All stays</Chip>
@@ -132,7 +133,7 @@ export function StaysClient() {
           <ExploreMap label="Map of stays" className="h-[65vh] overflow-hidden rounded-3xl border border-line shadow-soft lg:sticky lg:top-24 lg:h-[calc(100vh-130px)]"
             origin={origin} activeId={activeId} onSelect={select}
             shops={(data?.hotels ?? []).map((h) => ({ id: h.id, name: h.name, lat: h.lat, lng: h.lng, href: `/stays/hotels/${h.id}`, emoji: KIND[h.kind].emoji,
-              linkText: "See rooms", note: `${h.kindLabel}${h.distanceKm != null ? " · " + km(h.distanceKm) : ""} · from ${inr(h.fromPerNight ?? 0)}/night` }))} />
+              linkText: "See rooms", note: `${h.kindLabel}${h.distanceKm != null ? " · " + km(h.distanceKm) : ""} · from ${price(h.fromPerNight ?? 0)}/night` }))} />
         </div>
       </div>
       <p className="mt-6 text-xs text-ink-muted">Prices are per room per night, with taxes, as set by each property. Nothing is charged when you book: pay at check-in, or online from your booking page where available. Bring a photo ID for every adult.</p>
@@ -197,7 +198,7 @@ function RoomLine({ r, hotelId, guests }: { r: RoomCard; hotelId: number; guests
       </div>
       <div className="text-right">
         {r.quote && !r.quoteError ? <>
-          <p className="font-semibold">{inr(r.quote.total)}</p>
+          <p className="font-semibold"><Price amount={r.quote.total} /></p>
           <p className="text-[11px] text-ink-muted">{full ? <span className="text-danger">Sold out for these dates</span>
             : short ? <span className="text-[#9A6A12]">Only {r.available} left</span>
             : `${r.quote.nights} night${r.quote.nights === 1 ? "" : "s"}${r.roomsNeeded > 1 ? `, ${r.roomsNeeded} rooms for ${guests}` : ""}`}</p>

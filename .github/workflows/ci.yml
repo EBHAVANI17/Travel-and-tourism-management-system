@@ -87,6 +87,7 @@ jobs:
           RATE_LIMIT_ENABLED: "false"
           # the world suite plays the part of OpenStreetMap here
           LIVE_PLACES_URL: "http://127.0.0.1:9099/"
+          FX_URL: "http://127.0.0.1:9098/"
         run: |
           nohup java -jar target/travvy-api.jar > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:9091/actuator/health/readiness && break; sleep 2; done

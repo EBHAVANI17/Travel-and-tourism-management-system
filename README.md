@@ -4,7 +4,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: all 7 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls). See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+> **Status: all 8 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls), any city in the world, and prices in the traveller's currency with bookings on each place's local time. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Features
 
@@ -16,6 +16,8 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 - **My trips**: every booking with its status and payment; cancel online before the travel date
 - **Online payment** (Razorpay: UPI, cards, netbanking) for packages, stays and rentals, or pay the partner directly. If a paid booking is cancelled, by the traveller or the partner, the refund starts automatically
 - **Email and SMS updates**: request received, confirmed, cancelled, payment receipt and refund, with partners told about new requests by email and SMS
+- **Prices in your currency**: pick one in the header to see about what everything costs. You are always charged in rupees, and totals always show the rupee amount
+- **Local time everywhere**: pick-up times, check-in dates and cancellation limits follow the clock at the shop or hotel, wherever you book from
 - Reviews and star ratings, only from people who booked
 - Traveller guide: packing checklist (saved on the device), documents, safety, seasons, etiquette
 - **Explore nearby, anywhere in the world**: use your location or type any of 23,000 cities to see sights, places of worship, malls, food, parks, markets, transport and hospitals around you on a map and in a list, with:
@@ -186,6 +188,7 @@ k6 run loadtest/browse.js               # load test (staging only), results in d
 | `SPRING_MAIL_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | none / 587 | SMTP server for email. Without a host, emails are written to the log |
 | `MAIL_FROM` | the SMTP username | Sender address, e.g. `Travvy <bookings@example.com>` |
 | `LIVE_PLACES_URL` | public Overpass server | Where live places come from. Empty turns them off. Use your own or a paid Overpass server for real traffic |
+| `FX_URL` | Frankfurter (European Central Bank rates) | Daily exchange rates for showing prices in other currencies. Must answer `{"base":"INR","date":"…","rates":{…}}`. Empty shows rupees only |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | none | SMS through Twilio. Without them, SMS are written to the log. Indian numbers need DLT-registered sender and templates |
 | `WORKERS_ENABLED` | `true` | Background senders for email, SMS and refunds. Safe to run on several servers at once |
 | `RATE_LIMIT_ENABLED` | `true` | Per-IP request limits. Needs a proxy that sets the real client address (Caddy in production) |
@@ -236,7 +239,8 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 5. ✅ Online payments (Razorpay) with automatic refunds, and email/SMS updates for travellers and partners
 6. ✅ Launch hardening: HTTPS deploy, backups and restore drill, metrics and alerts, rate limits, load tests, legal pages, account privacy, PWA
 7. ✅ Worldwide: any city as a starting point, live OpenStreetMap places, local fares, trips and stays on five continents
+8. ✅ Local money and local time: prices shown in the traveller's currency, rentals and stays on the clock of the place, rental shops abroad
 
-Next: prices in the traveller's own currency (everything is charged in ₹ today), rental shops outside India (rental times are in India time today), a traveller mobile app, and partner payouts.
+Next: charging in other currencies (everything is charged in ₹ today), a traveller mobile app, and partner payouts.
 
 Photos: [Unsplash](https://unsplash.com) (free licence). Places: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). City list: [GeoNames](https://www.geonames.org) (CC BY 4.0).

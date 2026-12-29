@@ -6,6 +6,7 @@ import type { HotelCard } from "@/lib/types";
 import { img, inr } from "@/lib/format";
 import { KIND } from "@/lib/stays";
 import { Reveal } from "../Motion";
+import { Price } from "../Currency";
 import { SaveButton } from "../SaveButton";
 import { SectionHead } from "./Featured";
 
@@ -50,7 +51,7 @@ function Stay({ h, large, wide }: { h: HotelCard; large?: boolean; wide?: boolea
           {!!h.stars && <span className="inline-flex items-center gap-1"><Star size={14} className="text-sun" fill="currentColor" /> {h.stars}-star hotel</span>}
           {h.verified && <span className="inline-flex items-center gap-1"><BadgeCheck size={15} strokeWidth={1.7} /> Verified</span>}
         </p>
-        {!!h.fromPerNight && <p className="mt-auto pt-4 text-sm text-ink-muted">from <span className="text-xl font-semibold text-ink">{inr(h.fromPerNight)}</span> a night</p>}
+        {!!h.fromPerNight && <p className="mt-auto pt-4 text-sm text-ink-muted">from <span className="text-xl font-semibold text-ink"><Price amount={h.fromPerNight} /></span> a night</p>}
       </div>
     </article>
   );

@@ -21,6 +21,7 @@ public class RentalShop {
     private String phone;
     private String openHours;
     private String description;
+    private String timeZone;
     private boolean verified;
     private boolean active = true;
     @Column(insertable = false, updatable = false)
@@ -48,6 +49,9 @@ public class RentalShop {
     public void setOpenHours(String openHours) { this.openHours = openHours; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    /** The place's own local time. */
+    public java.time.ZoneId zone() { return java.time.ZoneId.of(timeZone == null ? "Asia/Kolkata" : timeZone); }
+    public void setTimeZone(java.time.ZoneId z) { this.timeZone = z.getId(); }
     public boolean isVerified() { return verified; }
     public void setVerified(boolean verified) { this.verified = verified; }
     public boolean isActive() { return active; }

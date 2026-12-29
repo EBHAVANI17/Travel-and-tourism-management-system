@@ -2,6 +2,7 @@ package com.travvy.rental;
 
 import com.travvy.domain.*;
 import com.travvy.explore.Geo;
+import com.travvy.explore.WorldCities;
 import com.travvy.rental.RentalDto.*;
 import com.travvy.rental.RentalPricing.Quote;
 import com.travvy.repo.RentalShopRepository;
@@ -20,7 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.*;
-import java.time.format.DateTimeParseException;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -41,9 +43,11 @@ public class RentalService {
     private final Clock clock;
     private final PaymentService payments;
     private final Notifier notifier;
+    private final WorldCities cities;
 
     public RentalService(RentalShopRepository shops, VehicleRepository vehicles, VehicleBookingRepository bookings,
-                         UserRepository users, PaymentService payments, Notifier notifier) {
+                         UserRepository users, PaymentService payments, Notifier notifier, WorldCities cities) {
+        this.cities = cities;
         this.payments = payments;
         this.notifier = notifier;
         this.shops = shops;
@@ -55,21 +59,31 @@ public class RentalService {
 
     public record Period(Instant start, Instant end) {}
 
-    /** Optional period from query strings: both or neither. Only shape is checked here, not booking rules. */
-    static Period period(String start, String end) {
-        if (blank(start) && blank(end)) return null;
-        if (blank(start) || blank(end)) throw ApiException.bad("Choose both a pick-up and a return time.");
-        Instant s = instant(start), e = instant(end);
-        if (!e.isAfter(s)) throw ApiException.bad("The return time must be after the pick-up time.");
-        if (Duration.between(s, e).compareTo(MAX_LENGTH) > 0) throw ApiException.bad("Rentals can be up to 30 days long.");
-        return new Period(s, e);
+    /** Pick-up and return as typed: wall-clock times at the shop ("2026-05-01T09:00"), or exact times with an offset. */
+    record Times(String start, String end) {
+        /** Optional times from query strings: both or neither. */
+        static Times of(String start, String end) {
+            if (blank(start) && blank(end)) return null;
+            if (blank(start) || blank(end)) throw ApiException.bad("Choose both a pick-up and a return time.");
+            Times t = new Times(start, end);
+            t.at(ZoneOffset.UTC); // check the shape even when no shop is found
+            return t;
+        }
+
+        Period at(ZoneId shop) {
+            Instant s = instant(start, shop), e = instant(end, shop);
+            if (!e.isAfter(s)) throw ApiException.bad("The return time must be after the pick-up time.");
+            if (Duration.between(s, e).compareTo(MAX_LENGTH) > 0) throw ApiException.bad("Rentals can be up to 30 days long.");
+            return new Period(s, e);
+        }
     }
 
-    private static Instant instant(String v) {
+    private static Instant instant(String v, ZoneId shop) {
         try {
-            return OffsetDateTime.parse(v.trim()).toInstant();
-        } catch (DateTimeParseException ex) {
-            throw ApiException.bad("Times must look like 2026-05-01T09:00:00+05:30.");
+            TemporalAccessor t = DateTimeFormatter.ISO_DATE_TIME.parseBest(v.trim(), OffsetDateTime::from, LocalDateTime::from);
+            return t instanceof OffsetDateTime o ? o.toInstant() : ((LocalDateTime) t).atZone(shop).toInstant();
+        } catch (DateTimeException ex) {
+            throw ApiException.bad("Times must look like 2026-05-01T09:00.");
         }
     }
 
@@ -84,7 +98,7 @@ public class RentalService {
         int minSeats = seats == null ? 1 : seats;
         if (minSeats < 1 || minSeats > 20) throw ApiException.bad("Seats must be between 1 and 20.");
         VehicleType wanted = parseType(type);
-        Period p = period(start, end);
+        Times p = Times.of(start, end);
 
         List<RentalShop> found = shops.findInBox(lat - Geo.latDeg(radius), lat + Geo.latDeg(radius),
                         lng - Geo.lngDeg(radius, lat), lng + Geo.lngDeg(radius, lat)).stream()
@@ -105,23 +119,34 @@ public class RentalService {
     @Transactional(readOnly = true)
     public ShopCard shop(long id, String start, String end) {
         RentalShop s = shops.findById(id).filter(RentalShop::isActive).orElseThrow(ApiException::notFound);
-        return card(s, null, vehicles.findActiveByShops(List.of(id)), period(start, end));
+        return card(s, null, vehicles.findActiveByShops(List.of(id)), Times.of(start, end));
+    }
+
+    /** Verified shops from anywhere, newest first, for the home page. */
+    @Transactional(readOnly = true)
+    public List<ShopCard> featured(int limit) {
+        List<RentalShop> found = shops.findFeatured(org.springframework.data.domain.PageRequest.of(0, Math.max(1, Math.min(200, limit))));
+        Map<Long, List<Vehicle>> byShop = vehicles.findActiveByShops(found.stream().map(RentalShop::getId).toList()).stream()
+                .collect(Collectors.groupingBy(v -> v.getShop().getId()));
+        return found.stream().filter(s -> byShop.containsKey(s.getId())).map(s -> card(s, null, byShop.get(s.getId()), null)).toList();
     }
 
     @Transactional(readOnly = true)
     public QuoteView quote(long vehicleId, String start, String end, Integer units) {
         Vehicle v = vehicles.findById(vehicleId).filter(x -> x.isActive() && x.getShop().isActive()).orElseThrow(ApiException::notFound);
-        Period p = period(start, end);
-        if (p == null) throw ApiException.bad("Choose a pick-up and a return time.");
+        Times t = Times.of(start, end);
+        if (t == null) throw ApiException.bad("Choose a pick-up and a return time.");
+        Period p = t.at(v.getShop().zone());
         int n = units == null ? 1 : units;
         return new QuoteView(v.getId(), price(v, p, n), available(v, p));
     }
 
-    private ShopCard card(RentalShop s, Double distanceKm, List<Vehicle> list, Period p) {
+    private ShopCard card(RentalShop s, Double distanceKm, List<Vehicle> list, Times t) {
+        Period p = t == null ? null : t.at(s.zone());
         List<VehicleCard> vc = list.stream().map(v -> vehicleCard(v, p)).toList();
         BigDecimal from = list.stream().map(Vehicle::getPricePerDay).min(Comparator.naturalOrder()).orElse(null);
         return new ShopCard(s.getId(), s.getName(), s.getCity(), s.getAddress(), s.getLat(), s.getLng(), distanceKm, s.isVerified(),
-                s.getOpenHours(), s.getPhone(), s.getDescription(), from, vc);
+                s.getOpenHours(), s.getPhone(), s.getDescription(), from, vc, s.zone().getId());
     }
 
     private VehicleCard vehicleCard(Vehicle v, Period p) {
@@ -159,15 +184,12 @@ public class RentalService {
 
     @Transactional
     public RentalBookingView book(AuthUser u, BookRequest r) {
-        Instant now = clock.instant();
-        if (r.startAt().isBefore(now.plus(MIN_NOTICE))) throw ApiException.bad("Pick-up must be at least 30 minutes from now.");
-        if (r.startAt().isAfter(now.plus(MAX_AHEAD))) throw ApiException.bad("You can book up to 6 months ahead.");
-        Period p = new Period(r.startAt(), r.endAt());
-        if (!p.end().isAfter(p.start())) throw ApiException.bad("The return time must be after the pick-up time.");
-        if (Duration.between(p.start(), p.end()).compareTo(MAX_LENGTH) > 0) throw ApiException.bad("Rentals can be up to 30 days long.");
-
         Vehicle v = vehicles.findForUpdate(r.vehicleId()).filter(x -> x.isActive() && x.getShop().isActive())
                 .orElseThrow(ApiException::notFound);
+        Period p = new Times(r.startAt(), r.endAt()).at(v.getShop().zone());
+        Instant now = clock.instant();
+        if (p.start().isBefore(now.plus(MIN_NOTICE))) throw ApiException.bad("Pick-up must be at least 30 minutes from now, local time at the shop.");
+        if (p.start().isAfter(now.plus(MAX_AHEAD))) throw ApiException.bad("You can book up to 6 months ahead.");
         if (v.isLicenceRequired() && !r.licenceConfirmed())
             throw ApiException.bad("Please confirm you have a valid driving licence for this vehicle.");
         if (r.units() > v.getUnits()) throw ApiException.bad("This shop has " + v.getUnits() + " of this vehicle.");
@@ -264,13 +286,14 @@ public class RentalService {
     @Transactional
     public void updateShop(AuthUser u, long id, ShopForm f) { apply(ownShop(u, id), f, u); }
 
-    private static void apply(RentalShop s, ShopForm f, AuthUser u) {
+    private void apply(RentalShop s, ShopForm f, AuthUser u) {
         boolean moved = s.getId() != null && (Geo.km(s.getLat(), s.getLng(), f.lat(), f.lng()) > 0.05
                 || !s.getName().equals(f.name().trim()));
         s.setName(f.name().trim());
         s.setCity(f.city().trim());
         s.setLat(f.lat());
         s.setLng(f.lng());
+        s.setTimeZone(cities.zone(f.lat(), f.lng()));
         s.setAddress(f.address().trim());
         s.setPhone(f.phone().trim());
         s.setOpenHours(trimOrNull(f.openHours()));

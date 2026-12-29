@@ -1,17 +1,19 @@
 "use client";
 import { CalendarClock } from "lucide-react";
-import { duration, hoursBetween, istLocal } from "@/lib/rentals";
+import { addHours, duration, hoursBetween } from "@/lib/rentals";
+import { clockAt, localNow } from "@/lib/local-time";
 
 export type Period = { start: string; end: string };
 
-/** Pick-up and return times, entered in Indian time (IST). */
-export function PeriodPicker({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
-  const min = istLocal(new Date(Date.now() + 30 * 60000));
+/** Pick-up and return times, always as the clock at the shop shows them. */
+export function PeriodPicker({ value, onChange, zone, place }: { value: Period; onChange: (p: Period) => void; zone?: string; place?: string }) {
+  const min = localNow(zone, 30);
+  const there = clockAt(zone);
   const h = hoursBetween(value.start, value.end);
   const setStart = (start: string) => {
     // keep the same length when the pick-up moves; fall back to 9 hours
     const len = Number.isFinite(h) && h > 0 ? h : 9;
-    const end = istLocal(new Date(new Date(`${start}:00+05:30`).getTime() + len * 3600000));
+    const end = start && addHours(start, len);
     onChange({ start, end: start ? end : value.end });
   };
   return (
@@ -27,7 +29,7 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (p:
       <p className="flex basis-full items-center gap-1.5 text-sm text-ink-muted sm:basis-auto sm:pb-3" aria-live="polite">
         <CalendarClock size={15} className="text-navy" />
         {h > 0 ? duration(h) : <span className="text-danger">Return must be after pick-up</span>}
-        <span className="text-xs">· India time, where our shops are</span>
+        <span className="text-xs">· Local time {place ? `in ${place}` : "at the shop"}{there && ` (${there} there now)`}</span>
       </p>
     </div>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import type { PackageCard as P } from "@/lib/types";
 import { img, inr, nights, rating } from "@/lib/format";
+import { Price } from "./Currency";
 import { SaveButton } from "./SaveButton";
 
 /** `query` carries the searched date and group size to the trip page. */
@@ -24,7 +25,7 @@ export function PackageCard({ p, priority = false, query = "" }: { p: P; priorit
         <p className="mt-1.5 text-sm font-medium text-ink-soft">{p.durationDays} days, {nights(p.durationDays)} nights · {p.location}</p>
         <p className="mt-2 text-sm text-ink-muted">{p.summary}</p>
         <div className="mt-auto flex items-center justify-between pt-6">
-          <p className="text-sm text-ink-muted"><span className="text-xl font-semibold text-ink">{inr(p.price)}</span> per person</p>
+          <p className="text-sm text-ink-muted"><span className="text-xl font-semibold text-ink"><Price amount={p.price} /></span> per person</p>
           <Link href={href} className="grid h-11 w-11 place-items-center rounded-full border border-line text-ink transition group-hover:border-navy group-hover:bg-navy group-hover:text-paper" aria-label={`View ${p.name}`}>
             <ArrowRight size={18} strokeWidth={1.7} className="transition group-hover:translate-x-0.5" />
           </Link>

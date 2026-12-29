@@ -17,6 +17,7 @@ import { Stars } from "./StaysClient";
 import { PeopleStepper } from "../explore/OriginPicker";
 import { useAuth } from "../AuthProvider";
 import { Alert } from "../Alert";
+import { AboutTotal, Price } from "../Currency";
 
 const ExploreMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
@@ -39,7 +40,7 @@ export function HotelView({ initial }: { initial: HotelCard }) {
   const [busy, setBusy] = useState(false);
   const K = KIND[hotel.kind];
 
-  useEffect(() => { setOrigin(loadOrigin()); setDatesState(loadDates()); }, []);
+  useEffect(() => { setOrigin(loadOrigin()); setDatesState(loadDates(initial.timeZone)); }, [initial.timeZone]);
   const setDates = (d: StayDates) => { setDatesState(d); saveDates(d); };
   const valid = dates && nightsBetween(dates.checkIn, dates.checkOut) > 0 ? dates : null;
   const room = hotel.rooms.find((r) => r.id === roomId);
@@ -119,7 +120,7 @@ export function HotelView({ initial }: { initial: HotelCard }) {
         <div className="grid min-w-0 content-start gap-4">
           <div className="card grid grid-cols-[minmax(0,1fr)] gap-3 p-5">
             <h2 className="text-xl font-semibold">Your dates</h2>
-            {dates && <DatesPicker value={dates} onChange={setDates} />}
+            {dates && <DatesPicker value={dates} onChange={setDates} zone={hotel.timeZone} />}
             <div><PeopleStepper value={guests} onChange={setGuests} /></div>
           </div>
           <h2 className="mt-2 text-xl font-semibold">Rooms</h2>
@@ -161,6 +162,7 @@ export function HotelView({ initial }: { initial: HotelCard }) {
                     <span className="font-semibold">Total, taxes included</span>
                     <motion.strong key={quote.quote.total} initial={{ scale: 1.15 }} animate={{ scale: 1 }} className="text-2xl text-navy">{inr(quote.quote.total)}</motion.strong>
                   </div>
+                  <AboutTotal amount={quote.quote.total} />
                   <p className={clsx("text-xs", short ? "text-danger" : "text-navy")}>
                     {quote.available === 0 ? "Sold out for these dates. Try other dates or another room."
                       : short ? `Only ${quote.available} left for these dates.` : `${quote.available} left for these dates.`}
@@ -201,10 +203,10 @@ function RoomOption({ r, selected, onSelect }: { r: RoomCard; selected: boolean;
       <span className="min-w-0 flex-1 basis-52">
         <span className="block font-semibold">{r.name}</span>
         <span className="block text-sm text-ink-muted">{r.beds ? `${r.beds} · ` : ""}<Users size={12} className="inline" /> sleeps {r.capacity}{r.breakfastIncluded ? " · breakfast included" : ""}</span>
-        <span className="mt-1 block text-xs text-ink-muted">{inr(r.pricePerNight)}/night{r.weekendPrice && Number(r.weekendPrice) !== Number(r.pricePerNight) ? ` · ${inr(r.weekendPrice)} Fri & Sat` : ""}</span>
+        <span className="mt-1 block text-xs text-ink-muted"><Price amount={r.pricePerNight} />/night{r.weekendPrice && Number(r.weekendPrice) !== Number(r.pricePerNight) ? <> · <Price amount={r.weekendPrice} /> Fri &amp; Sat</> : ""}</span>
       </span>
       <span className="text-right">
-        {r.quote ? <><span className="block text-lg font-semibold">{inr(r.quote.perRoom)}</span>
+        {r.quote ? <><span className="block text-lg font-semibold"><Price amount={r.quote.perRoom} /></span>
           <span className={clsx("block text-xs", r.available === 0 ? "text-danger" : "text-ink-muted")}>{r.available === 0 ? "Sold out" : `per room · ${r.available} left`}</span></> : null}
       </span>
     </button>

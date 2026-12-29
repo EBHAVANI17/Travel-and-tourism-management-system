@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { IdCard, Users } from "lucide-react";
 import clsx from "clsx";
 import type { VehicleType } from "@/lib/types";
-import { inr } from "@/lib/format";
+import { Price } from "../Currency";
 import { VehicleArt } from "./VehicleArt";
 
 export interface Ride { id: number; shopId: number; shop: string; type: VehicleType; model: string; seats: number; perDay: number; licence: boolean; }
@@ -45,7 +45,7 @@ export function RentalTabs({ rides }: { rides: Ride[] }) {
                 <span className="inline-flex items-center gap-1.5"><IdCard size={15} strokeWidth={1.6} /> {r.licence ? "Licence needed" : "Driver included"}</span>
               </p>
               <div className="mt-auto flex items-center justify-between gap-2 pt-5">
-                <p className="text-sm text-ink-muted"><span className="text-lg font-semibold text-ink">{inr(r.perDay)}</span> a day</p>
+                <p className="text-sm text-ink-muted"><span className="text-lg font-semibold text-ink"><Price amount={r.perDay} /></span> a day</p>
                 <Link href={`/rentals/shops/${r.shopId}`} aria-label={`Reserve ${r.model} at ${r.shop}`} className="btn-primary min-h-11 px-5">Reserve</Link>
               </div>
             </li>

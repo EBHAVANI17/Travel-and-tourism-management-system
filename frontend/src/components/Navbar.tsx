@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Heart, Menu, X } from "lucide-react";
 import clsx from "clsx";
 import { Logo } from "./Logo";
+import { CurrencyPicker } from "./Currency";
 import { useAuth } from "./AuthProvider";
 
 const links = [
@@ -38,7 +39,7 @@ export function Navbar() {
       <div className="container flex items-center justify-between gap-6">
         <Logo />
         <nav aria-label="Main" className={clsx(
-          "items-center gap-8 text-[15px] font-medium text-ink lg:flex",
+          "items-center text-[15px] font-medium text-ink lg:flex lg:gap-8",
           open ? "absolute inset-x-4 top-[68px] flex flex-col items-stretch gap-1 rounded-3xl bg-paper p-4 shadow-lift" : "hidden",
         )}>
           {links.map((l) => (
@@ -46,6 +47,7 @@ export function Navbar() {
           ))}
           <div className="flex flex-col gap-2 lg:hidden">
             <Link href="/saved" className="px-2 py-2.5">Saved</Link>
+            <CurrencyPicker className="self-start !px-2" />
             {user ? <>
               {user.role === "ADMIN" && <Link prefetch={false} href="/admin" className="px-2 py-2.5">Admin</Link>}
               {(user.role === "AGENCY" || user.role === "ADMIN") && <Link prefetch={false} href="/partner" className="px-2 py-2.5">Partner console</Link>}
@@ -61,6 +63,7 @@ export function Navbar() {
           </div>
         </nav>
         <div className="hidden items-center gap-4 whitespace-nowrap lg:flex">
+          <CurrencyPicker className="-mr-3" />
           <Link href="/saved" aria-label="Saved trips and stays" title="Saved" className="grid h-10 w-10 place-items-center rounded-full transition hover:bg-navy-wash"><Heart size={19} strokeWidth={1.7} /></Link>
           {user ? <>
             {user.role === "ADMIN" && <Link prefetch={false} href="/admin" className="text-[15px] font-medium text-ink underline-offset-8 hover:underline">Admin</Link>}

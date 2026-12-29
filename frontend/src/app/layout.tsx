@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { CurrencyProvider } from "@/components/Currency";
 import { CursorArc } from "@/components/CursorArc";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { TestSiteNotice } from "@/components/TestSiteNotice";
@@ -34,9 +35,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">Skip to content</a>
         <AuthProvider>
-          <Navbar />
-          <main id="main">{children}</main>
-          <Footer />
+          <CurrencyProvider>
+            <Navbar />
+            <main id="main">{children}</main>
+            <Footer />
+          </CurrencyProvider>
         </AuthProvider>
         {SITE.test && <TestSiteNotice />}
         <CursorArc />

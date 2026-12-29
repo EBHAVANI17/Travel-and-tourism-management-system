@@ -60,6 +60,8 @@ travvy:
   # real places worldwide from OpenStreetMap. The default is a shared public server for light use:
   # run your own Overpass server, or pay for one, before a busy launch. Empty = our own places only.
   live-places-url: ${LIVE_PLACES_URL:https://overpass-api.de/api/interpreter}
+  # daily European Central Bank reference rates, only to show about what a rupee price is in another currency. Empty = rupees only.
+  fx-url: ${FX_URL:https://api.frankfurter.dev/v1/latest?base=INR}
   workers:
     enabled: ${WORKERS_ENABLED:true}
   rate-limit:
@@ -97,6 +99,8 @@ spring:
       on-profile: demo
   flyway:
     locations: classpath:db/migration,classpath:db/demo
+    # demo files are numbered from 1000, so new schema files always arrive "late" on an existing demo database
+    out-of-order: true
 travvy:
   payments:
     provider: ${PAYMENT_PROVIDER:demo}

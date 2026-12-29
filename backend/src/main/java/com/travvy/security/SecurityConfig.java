@@ -43,7 +43,7 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health/**", "/actuator/health", "/actuator/prometheus", "/actuator/info").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/**", "/api/inquiries").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/packages/**", "/api/meta/**", "/api/explore/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/rentals/nearby", "/api/rentals/shops/**", "/api/rentals/vehicles/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/rentals/nearby", "/api/rentals/featured", "/api/rentals/shops/**", "/api/rentals/vehicles/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/stays/nearby", "/api/stays/featured", "/api/stays/hotels/**", "/api/stays/rooms/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/payments/config").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
