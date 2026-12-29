@@ -9,7 +9,7 @@ Plain Node scripts that drive Chromium through Playwright, against the demo stac
 | `rentals.js` | Vehicle rentals end to end, rental-shop console, verification, mobile |
 | `stays.js` | Hotels and homestays end to end, hotel console, verification, mobile |
 | `payments.js` | Online payment with the demo gateway, refunds, payment status, messages, mobile checkout |
-| `design.js` | Home page search tabs, phone search sheet, trip filters, nearby ovals, saved list, review rows, reduced motion |
+| `design.js` | Home page search tabs, phone search sheet, trip filters, sliding city frames, cursor arc, saved list, review rows, reduced motion |
 | `world.js` | City search, live places (it plays OpenStreetMap on port 9099), local fares, visitor's position, long journeys |
 | `launch.js` | Legal and contact pages, PWA and offline page, account export / delete / sign out everywhere, admin operations |
 

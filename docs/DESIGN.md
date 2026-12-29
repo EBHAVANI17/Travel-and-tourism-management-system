@@ -56,10 +56,11 @@ Text on orange is always navy: white on this orange is too hard to read.
 | Parallax | Hero photo and collage | each at its own speed |
 | Fade up | Sections and page headers | 28px, once |
 | Lift, photo zoom, arrow nudge | Card hover | 6px, 105%, 300 to 500 ms |
-| Drag, swipe, buttons, arrow keys | Nearby ovals | native scrolling |
+| City frames slide right to left | Third section of the home page | the section holds still while page scroll moves the frames; a swipe row on phones |
+| Cursor arc | Whole site except the consoles, mouse only | tapered orange curve that fades at rest |
 | Drift | Review rows, opposite directions | stops on hover, on focus and with the Pause button |
 
-With reduced motion on, parallax, drifting and reveals are off and the content is simply there.
+With reduced motion on, parallax, sliding, the cursor arc, drifting and reveals are off and the content is simply there.
 
 ## 6. Home page
 
@@ -67,7 +68,7 @@ With reduced motion on, parallax, drifting and reveals are off and the content i
 2. **Hero and search**: sunset beach, two-line headline, three overlapping photos. The search pill has four tabs, and each one carries its place, dates and group size into that page. On phones it is one field that opens a full-screen form.
 3. **Benefits**: four, split by thin lines.
 4. **Featured packages**: style filters and three cards.
-5. **Explore nearby**: sky panel, "Use my location", and a type-any-city box, and ovals of world cities that open Explore there.
+5. **Explore nearby**: "Use my location", a type-any-city box, and large frames of world cities that slide right to left and open Explore there.
 6. **Stays**: one large card and up to four more.
 7. **Rentals**: All, Scooters, Bikes, Cars; four cards.
 8. **Reviews**: two drifting rows once there are six reviews, a plain row before that.

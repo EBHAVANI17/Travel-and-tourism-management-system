@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { CursorArc } from "@/components/CursorArc";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { TestSiteNotice } from "@/components/TestSiteNotice";
 import { SITE } from "@/lib/site";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Footer />
         </AuthProvider>
         {SITE.test && <TestSiteNotice />}
+        <CursorArc />
         <ServiceWorker />
       </body>
     </html>

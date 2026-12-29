@@ -58,14 +58,14 @@ const osm = http.createServer((req, res) => {
   await page.goto(B + '/explore?lat=64.147&lng=-21.942&from=Reykjavik', { waitUntil: 'networkidle' });
   await page.getByText('The live map service is busy').waitFor(); check('busy map service is reported', true);
 
-  // home page: city, own position, and a city oval
+  // home page: city, own position, and a city frame
   await page.goto(B + '/', { waitUntil: 'networkidle' });
   await page.getByRole('tab', { name: 'Nearby' }).click();
   await page.locator('main').getByRole('button', { name: 'Search', exact: true }).click();
   check('search asks for a place', await page.getByText('Pick a place from the list').isVisible());
-  await page.getByRole('group', { name: 'Cities to explore, scrollable' }).getByRole('link', { name: /Paris/ }).evaluate(e => e.click());
+  await page.getByRole('group', { name: 'Cities to explore' }).getByRole('link', { name: /Paris/ }).evaluate(e => e.click());
   await page.getByText(/places within 3 km of Paris/).waitFor();
-  check('a city oval opens that city', await page.getByRole('link', { name: 'Eiffel Tower' }).first().isVisible());
+  check('a city frame opens that city', await page.getByRole('link', { name: 'Eiffel Tower' }).first().isVisible());
 
   // from the visitor in Nairobi to a trip in Bali
   const gps = await browser.newContext({ ...devices['iPhone 13'], geolocation: { latitude: -1.2921, longitude: 36.8219 }, permissions: ['geolocation'] });

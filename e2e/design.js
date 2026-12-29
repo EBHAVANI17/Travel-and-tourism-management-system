@@ -85,21 +85,34 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
   await page.getByRole('button', { name: 'Save Royal Rajasthan Circuit' }).click();
   check('saved after reload, and removable', await cards.count() === 1);
 
-  // ovals: arrow button, keyboard, mouse drag (a drag must not open the place)
+  // city frames: scrolling down slides them right to left while the section holds still
   await home();
-  const row = page.getByRole('group', { name: 'Cities to explore, scrollable' });
-  await row.scrollIntoViewIfNeeded();
-  const left = () => row.evaluate(e => e.scrollLeft);
-  await page.getByRole('button', { name: 'Next cities' }).click(); await page.waitForTimeout(700);
-  const a = await left(); check('ovals: arrow button', a > 100);
-  await row.focus(); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(700);
-  const b = await left(); check('ovals: arrow keys', b < a);
-  const box = await row.boundingBox();
-  await page.mouse.move(box.x + 500, box.y + 150); await page.mouse.down(); await page.mouse.move(box.x + 250, box.y + 150, { steps: 8 }); await page.mouse.up();
-  await page.waitForTimeout(300);
-  check('ovals: mouse drag scrolls and stays on the page', await left() > b + 150 && new URL(page.url()).pathname === '/');
-  await row.getByRole('link', { name: /Kyoto/ }).evaluate(e => e.click());
-  await page.waitForURL(/\/explore\?lat=.*Kyoto/); check('ovals: click opens the city', true);
+  const frames = page.getByRole('group', { name: 'Cities to explore' });
+  const paris = frames.getByRole('link', { name: /Paris/ }), lastCity = frames.getByRole('link').last();
+  const at = (l) => l.evaluate(e => e.getBoundingClientRect().left);
+  const goTo = (px) => page.evaluate(px => scrollTo({ top: document.querySelector('#explore').getBoundingClientRect().top + scrollY + px, behavior: 'instant' }), px).then(() => page.waitForTimeout(250));
+  await goTo(0); const x0 = await at(paris);
+  await goTo(600); const x1 = await at(paris);
+  check('frames: scrolling slides them to the left', x0 > 200 && Math.abs(x0 - x1 - 600) < 20);
+  check('frames: section holds still', Math.abs(await page.locator('#explore > div').evaluate(e => e.getBoundingClientRect().top)) < 2);
+  await page.screenshot({ path: OUT + '/city-frames.png' });
+  await goTo(100000); await page.evaluate(() => { const s = document.querySelector('#explore'); scrollTo({ top: s.offsetTop + s.offsetHeight - innerHeight, behavior: 'instant' }); }); await page.waitForTimeout(250);
+  const box = await lastCity.boundingBox();
+  check('frames: the last one ends fully in view', box.x > 0 && box.x + box.width <= 1440);
+  await goTo(0); await frames.getByRole('combobox').focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+  await page.waitForTimeout(250);
+  const f = await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return { city: document.activeElement.innerText, l: r.left, r: r.right }; });
+  check('frames: Tab brings a frame into view', /Cape Town/.test(f.city) && f.l >= 0 && f.r <= 1440);
+
+  // cursor arc: drawn while the mouse moves, gone when it rests
+  const ink = () => page.locator('canvas[data-cursor-arc]').evaluate(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(v => v > 0));
+  await page.mouse.move(200, 300); await page.mouse.move(700, 450, { steps: 12 }); await page.mouse.move(900, 250, { steps: 8 });
+  check('cursor arc follows the mouse', await ink());
+  await page.screenshot({ path: OUT + '/cursor-arc.png' });
+  await page.waitForTimeout(1800); check('cursor arc fades at rest', !(await ink()));
+  await goTo(0); await frames.getByRole('link', { name: /Kyoto/ }).click();
+  await page.waitForURL(/\/explore\?lat=.*Kyoto/); check('frames: click opens the city (the arc is not in the way)', true);
 
   // rentals tabs, reviews
   await home();
@@ -119,6 +132,9 @@ const plus = (n) => new Date(Date.now() + 330 * 60000 + n * 86400000).toISOStrin
   await calm.goto(B + '/', { waitUntil: 'networkidle' });
   const opacity = await calm.locator('#stays h2').evaluate(e => { let o = 1; for (let n = e; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; });
   check('reduced motion: content is simply there', opacity === 1 && !(await calm.getByRole('button', { name: 'Pause' }).isVisible()));
+
+  await calm.mouse.move(100, 100); await calm.mouse.move(500, 300, { steps: 6 });
+  check('reduced motion: no pinning, no cursor arc', await calm.evaluate(() => document.querySelector('#explore').offsetHeight < innerHeight * 1.5 && !document.querySelector('canvas[data-cursor-arc]').getContext('2d').getImageData(0, 0, innerWidth, innerHeight).data.some(v => v > 0)));
 
   // phone: one field opens a full-screen form
   const m = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage(); watch(m);
