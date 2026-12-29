@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/target
+**/.next
+**/.env*
+**/*.log
+docs
+e2e
+backups

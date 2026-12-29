@@ -5,6 +5,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { TestSiteNotice } from "@/components/TestSiteNotice";
 import { SITE } from "@/lib/site";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: "Travvy · Plan, book and explore India", template: "%s · Travvy" },
   description,
+  ...(SITE.test && { robots: { index: false, follow: false } }),
   applicationName: "Travvy",
   appleWebApp: { capable: true, title: "Travvy", statusBarStyle: "default" },
   formatDetection: { telephone: false },
@@ -35,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main">{children}</main>
           <Footer />
         </AuthProvider>
+        {SITE.test && <TestSiteNotice />}
         <ServiceWorker />
       </body>
     </html>

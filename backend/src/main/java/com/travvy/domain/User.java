@@ -39,6 +39,7 @@ public class User {
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
     public String getPasswordHash() { return passwordHash; }
+    public void setPasswordHash(String hash) { this.passwordHash = hash; }
     public Role getRole() { return role; }
     public String getCompanyName() { return companyName; }
     public Instant getCreatedAt() { return createdAt; }

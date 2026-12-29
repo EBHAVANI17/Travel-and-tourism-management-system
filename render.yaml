@@ -1,0 +1,31 @@
+# Public test copy with demo data, on Render's free plan. Production uses docker-compose.prod.yml.
+databases:
+  - name: travvy-test-db
+    plan: free
+    region: singapore
+    databaseName: travvy
+    user: travvy
+    postgresMajorVersion: "16"
+    ipAllowList: [] # reachable only from inside Render
+
+services:
+  - type: web
+    name: travvy-test
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: claude/inspiring-ride-2qim20
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    envVars:
+      - { key: SPRING_PROFILES_ACTIVE, value: demo }
+      - { key: DB_HOST, fromDatabase: { name: travvy-test-db, property: host } }
+      - { key: DB_PORT, fromDatabase: { name: travvy-test-db, property: port } }
+      - { key: DB_NAME, fromDatabase: { name: travvy-test-db, property: database } }
+      - { key: DB_USER, fromDatabase: { name: travvy-test-db, property: user } }
+      - { key: DB_PASSWORD, fromDatabase: { name: travvy-test-db, property: password } }
+      - { key: JWT_SECRET, generateValue: true }
+      # the demo admin's published password is replaced with this generated one (see the Environment page on Render)
+      - { key: ADMIN_EMAIL, value: admin@travvy.example }
+      - { key: ADMIN_PASSWORD, generateValue: true }
