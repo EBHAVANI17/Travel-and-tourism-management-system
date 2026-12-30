@@ -44,7 +44,7 @@ export function Outlook({ rows }: { rows: Row[] }) {
   const next = rows.filter((r) => r.day >= today && (r.status === "PENDING" || r.status === "CONFIRMED")).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 4);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <section className="card p-5 sm:p-6" aria-label="Booking value by month">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 className="text-xl">Booking value</h2>
