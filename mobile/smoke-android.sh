@@ -32,8 +32,11 @@ PY
 "$adb" shell input tap "$x" "$y"
 wait_for "Username or email|Welcome back" 15 || fail "Trips did not ask to sign in"
 "$adb" exec-out screencap -p > "$shots/sign-in.png"
+# the sign-in field opens the keyboard, and the first Back only closes that
+keyboard=$("$adb" shell dumpsys input_method | grep -o "mInputShown=[a-z]*" | head -1)
+[ "$keyboard" = "mInputShown=true" ] && { "$adb" shell input keyevent BACK; sleep 2; }
 "$adb" shell input keyevent BACK
-wait_for "Take me there" 10 || fail "Back did not return to the app home"
+wait_for "Take me there" 10 || fail "Back did not return to the app home ($keyboard)"
 "$adb" shell input keyevent BACK; sleep 3
 "$adb" shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q com.travvy.app && fail "Back did not leave the app"
 echo "::notice::Tabs and the back button work"
