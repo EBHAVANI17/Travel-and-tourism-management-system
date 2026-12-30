@@ -55,7 +55,8 @@
 .leaflet-popup-content a { color: #03233A; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .travvy-origin span { animation: none; } }
 
-/* business pages have their own sidebar on wide screens */
+/* business pages: wide tables scroll inside their card, and wide screens get a sidebar */
+[data-console] .container.grid { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) {
   body:has([data-console]) > header, body:has([data-console]) > footer { display: none; }
   [data-console] .container { max-width: 1320px; padding-inline: 2rem; }

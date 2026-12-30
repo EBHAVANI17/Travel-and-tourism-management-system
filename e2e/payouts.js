@@ -117,11 +117,11 @@ const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); ok = ok && !
   check('no cursor trail on signed-in pages', !(await asha.locator('[data-cursor-arc]').count()));
 
   // 6. phones
-  for (const [user, paths] of [['asha', ['/trips', `/trips/${made.id}`, '/account']], ['stays', ['/payouts', '/hotel-partner']]]) {
+  for (const [user, paths] of [['asha', ['/trips', `/trips/${made.id}`, '/account']], ['stays', ['/payouts', '/hotel-partner']], ['coastal', ['/partner']], ['wheels', ['/rental-partner']], ['admin', ['/admin', '/partner']]]) {
     const m = await open(user, devices['iPhone 13']);
     for (const p of paths) {
       await m.goto(B + p, { waitUntil: 'networkidle' });
-      check(`fits a phone: ${p.replace(/\d+/, 'id')}`, await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      check(`fits a phone: ${p.replace(/\d+/, 'id')}`, await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth && innerWidth < 500));
     }
   }
 
