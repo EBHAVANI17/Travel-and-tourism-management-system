@@ -16,7 +16,7 @@ until wget -q -O /dev/null http://127.0.0.1:9091/actuator/health/readiness 2>/de
   sleep 2
 done
 
-(cd web && PORT="$WEB_PORT" HOSTNAME=0.0.0.0 API_URL=http://127.0.0.1:8081 NODE_ENV=production exec node --max-old-space-size=110 server.js) &
+(cd web && PORT="$WEB_PORT" HOSTNAME=0.0.0.0 API_URL=http://127.0.0.1:8081 NODE_ENV=production exec node --max-old-space-size=110 --network-family-autoselection-attempt-timeout=3000 server.js) &
 WEB=$!
 
 while kill -0 $API 2>/dev/null && kill -0 $WEB 2>/dev/null; do sleep 5; done

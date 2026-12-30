@@ -39,4 +39,5 @@ COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 USER travvy
 EXPOSE 3000
-CMD ["node", "server.js"]
+# wait up to 3 s for photo hosts; the default of 0.25 s fails on a busy server
+CMD ["node", "--network-family-autoselection-attempt-timeout=3000", "server.js"]
