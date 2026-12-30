@@ -12,7 +12,7 @@ const cols = [
 export function Footer() {
   const link = "inline-flex min-h-8 items-center text-paper/75 underline-offset-4 hover:text-paper hover:underline";
   return (
-    <footer className="mt-24 overflow-hidden text-paper lg:mt-32">
+    <footer className="app:hidden mt-24 overflow-hidden text-paper lg:mt-32">
       <div className="h-10 rounded-t-[50%] bg-navy sm:h-16 lg:h-20" aria-hidden />
       <div className="-mt-px bg-navy">
         <div className="container grid grid-cols-2 gap-x-6 gap-y-10 pb-12 pt-6 text-sm lg:grid-cols-[1.5fr_1fr_1.1fr_1fr_1fr]">

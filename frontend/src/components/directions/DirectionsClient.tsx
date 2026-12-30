@@ -97,7 +97,8 @@ export function DirectionsClient({ to, name, by }: { to: LngLat; name: string; b
     let lock: { release: () => Promise<void> } | undefined, over = false;
     (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen")
       .then((l) => { if (over) l.release().catch(() => {}); else lock = l; }).catch(() => { /* the screen may switch off */ });
-    return () => { over = true; navigator.geolocation.clearWatch(id); lock?.release().catch(() => {}); setMe(null); };
+    window.TravvyAndroid?.keepAwake(true); // the Android app keeps the screen on itself
+    return () => { over = true; window.TravvyAndroid?.keepAwake(false); navigator.geolocation.clearWatch(id); lock?.release().catch(() => {}); setMe(null); };
   }, [going]);
 
   const ok = route?.state === "OK" ? route : null;

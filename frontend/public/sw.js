@@ -1,6 +1,6 @@
 /* Travvy service worker: makes the app installable and shows a friendly page when offline.
    It never caches API calls or signed-in pages, so nobody sees stale or someone else's data. */
-const VERSION = "travvy-v3";
+const VERSION = "travvy-v4";
 const OFFLINE = "/offline.html";
 const PRECACHE = [OFFLINE, "/icons/icon-192.png", "/icons/icon-512.png", "/logo.svg"];
 

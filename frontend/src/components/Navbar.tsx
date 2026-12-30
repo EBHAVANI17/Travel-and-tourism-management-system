@@ -15,7 +15,7 @@ const links = [
   { href: "/rentals", label: "Rentals" },
   // only in the phone menu (both are in the footer too)
   { href: "/guide", label: "Travel guide", small: true },
-  { href: "/#partners", label: "For partners", small: true },
+  { href: "/#partners", label: "For partners", small: true, web: true },
 ];
 
 export function Navbar() {
@@ -35,15 +35,15 @@ export function Navbar() {
   const signOut = async () => { await logout(); window.location.assign("/"); };
 
   return (
-    <header className={clsx("fixed inset-x-0 top-0 z-50 transition-all", scrolled || open ? "bg-paper py-2.5 shadow-soft" : "py-4")}>
+    <header className={clsx("fixed inset-x-0 top-0 z-50 transition-all", scrolled || open ? "bg-paper py-2.5 shadow-soft" : "py-4", "app:pt-[calc(10px+env(safe-area-inset-top))]")}>
       <div className="container flex items-center justify-between gap-6">
         <Logo />
         <nav aria-label="Main" className={clsx(
           "items-center text-[15px] font-medium text-ink lg:flex lg:gap-8",
-          open ? "absolute inset-x-4 top-[68px] flex flex-col items-stretch gap-1 rounded-3xl bg-paper p-4 shadow-lift" : "hidden",
+          open ? "absolute inset-x-4 top-full mt-1 max-h-[calc(100dvh-160px)] overflow-y-auto flex flex-col items-stretch gap-1 rounded-3xl bg-paper p-4 shadow-lift" : "hidden",
         )}>
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className={clsx("whitespace-nowrap rounded-xl px-2 py-2 transition underline-offset-8 hover:underline lg:p-0", pathname === l.href && "underline decoration-orange decoration-2 underline-offset-8", "small" in l && "lg:hidden")}>{l.label}</Link>
+            <Link key={l.href} href={l.href} className={clsx("whitespace-nowrap rounded-xl px-2 py-2 transition underline-offset-8 hover:underline lg:p-0", pathname === l.href && "underline decoration-orange decoration-2 underline-offset-8", "small" in l && "lg:hidden", "web" in l && "app:hidden")}>{l.label}</Link>
           ))}
           <div className="flex flex-col gap-2 lg:hidden">
             <Link href="/saved" className="px-2 py-2.5">Saved</Link>

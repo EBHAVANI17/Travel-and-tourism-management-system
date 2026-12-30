@@ -1,0 +1,23 @@
+{
+  "name": "travvy-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sync": "node prepare.mjs && cap sync",
+    "android": "npm run sync && cap run android",
+    "ios": "npm run sync && cap run ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "typescript": "^7.1.2"
+  }
+}

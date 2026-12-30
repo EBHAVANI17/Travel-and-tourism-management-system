@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Travvy</string>
+    <string name="title_activity_main">Travvy</string>
+    <string name="package_name">com.travvy.app</string>
+    <string name="custom_url_scheme">com.travvy.app</string>
+    <string name="downloading">Downloading. You\'ll find it in your notifications.</string>
+</resources>

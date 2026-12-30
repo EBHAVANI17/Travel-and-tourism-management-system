@@ -13,6 +13,7 @@ Plain Node scripts that drive Chromium through Playwright, against the demo stac
 | `design.js` | Home page search tabs, phone search sheet, trip filters, sliding city frames, cursor arc, saved list, review rows, reduced motion |
 | `world.js` | City search, live places (it plays OpenStreetMap on port 9099 and the exchange-rate service on 9098), local fares, prices in dollars, a rental on Dubai time, visitor's position, long journeys |
 | `directions.js` | 3D map (Google's too, if the web app was built with any `NEXT_PUBLIC_GOOGLE_MAPS_KEY`; it plays the route service on port 9097 and the map tiles), turns, live guidance on a phone, hotels and restaurants from OpenStreetMap, what happens when a service is down |
+| `app.js` | The phone app: tab bar, app home, next trip, downloads, and the opening screens in `mobile/` |
 | `launch.js` | Legal and contact pages, PWA and offline page, account export / delete / sign out everywhere, admin operations |
 
 Run them in order on a **fresh** demo database (some count bookings):

@@ -263,7 +263,9 @@ Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · 
 7. ✅ Worldwide: any city as a starting point, live OpenStreetMap places, local fares, trips and stays on five continents
 8. ✅ Local money and local time: prices shown in the traveller's currency, rentals and stays on the clock of the place, rental shops abroad
 9. ✅ Partner payouts: your fee, what each partner is owed, encrypted bank details, payouts with statements; redesigned traveller pages
+10. ✅ Directions: street routes on a 3D map, turn by turn, with live guidance; real hotels and restaurants worldwide
+11. ✅ Phone app for Android and iPhone, on the free map: see [mobile/README.md](mobile/README.md)
 
-Next: charging in other currencies (everything is charged in ₹ today) and a traveller mobile app.
+Next: charging in other currencies (everything is charged in ₹ today).
 
 Photos: [Unsplash](https://unsplash.com) (free licence). Places: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). City list: [GeoNames](https://www.geonames.org) (CC BY 4.0).

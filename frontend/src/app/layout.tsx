@@ -6,6 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CurrencyProvider } from "@/components/Currency";
 import { CursorArc } from "@/components/CursorArc";
+import { AppScript, TabBar } from "@/components/app/AppMode";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { TestSiteNotice } from "@/components/TestSiteNotice";
 import { SITE } from "@/lib/site";
@@ -27,18 +28,20 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#03233A" };
+export const viewport: Viewport = { themeColor: "#03233A", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
-      <body className="font-sans">
+    <html lang="en" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
+      <body className="font-sans app:pb-[calc(64px+env(safe-area-inset-bottom))]">
+        <AppScript />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">Skip to content</a>
         <AuthProvider>
           <CurrencyProvider>
             <Navbar />
             <main id="main">{children}</main>
             <Footer />
+            <TabBar />
           </CurrencyProvider>
         </AuthProvider>
         {SITE.test && <TestSiteNotice />}

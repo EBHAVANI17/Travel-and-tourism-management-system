@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Travvy: plan, book and explore the world",
     short_name: "Travvy",
     description: "Verified trips, stays and rentals, with local guidance around you.",
-    start_url: "/?source=pwa",
+    start_url: "/app?source=pwa",
     scope: "/",
     display: "standalone",
     background_color: "#FFFFFF",

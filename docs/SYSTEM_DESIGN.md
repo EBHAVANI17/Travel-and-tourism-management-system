@@ -56,7 +56,7 @@ Every partner gets the same partner console (v1 already has one for agencies), e
 flowchart LR
   subgraph Clients
     W[Web app - responsive, PWA]
-    M[Mobile app - later]
+    M[Phone app: Android and iPhone]
   end
   W & M --> GW[API]
   GW --> ID[Identity and roles]
@@ -266,7 +266,7 @@ Keep Java servlets + JSP; add JSON endpoints and a Leaflet map page.
 | Notifications | Email (SES / SendGrid), SMS / WhatsApp (MSG91 / Gupshup) | Booking updates |
 | Images | S3 or Cloudflare R2 + CDN | Partner uploads, fast photos |
 | Auth | Spring Security, JWT for the API, OTP login by phone (later) | Works for web and mobile |
-| Mobile | PWA first; React Native later | One codebase grows into an app |
+| Mobile | PWA, and a Capacitor app around the same site | One codebase; the app gets new features without a store update |
 | DevOps | Docker, GitHub Actions, a cloud host (AWS / GCP / DigitalOcean), HTTPS | Already started in v1 |
 | Monitoring | Sentry (errors), Grafana / Prometheus or a cloud dashboard | Know when something breaks |
 
@@ -297,5 +297,6 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 8. Local money and time ✅ | Prices shown in the traveller's currency, rentals and stays on local time, sample rental shops abroad |
 | 9. Partner payouts ✅ | Fee per booking, what each partner is owed, encrypted bank details, admin payouts with bank references, statements; My trips, booking and account pages redesigned |
 | 10. Directions ✅ | Street routes on a 3D map, turn by turn, with live guidance; real hotels and restaurants worldwide |
+| 11. Phone app ✅ | Android and iPhone app with its own home screen and tab bar, on the free map. See [mobile/README.md](../mobile/README.md) |
 
 Each phase ends with working, tested software that can be demoed to clients.

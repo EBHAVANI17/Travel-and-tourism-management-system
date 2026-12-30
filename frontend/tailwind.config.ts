@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
@@ -40,6 +41,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  // `app:` applies inside the phone app and the installed web app (see components/app/AppMode.tsx), below the desktop width
+  plugins: [plugin(({ addVariant }) => addVariant("app", "@media (max-width: 1023px) { html[data-app] & }"))],
 };
 export default config;

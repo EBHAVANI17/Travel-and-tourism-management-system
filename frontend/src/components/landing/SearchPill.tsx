@@ -147,7 +147,7 @@ export function SearchPill() {
         <span className="grid h-12 w-12 place-items-center rounded-full bg-orange text-ink"><Search size={20} /></span>
       </button>
       {open && createPortal(
-        <div ref={sheet} role="dialog" aria-modal="true" aria-label="Plan your search" className="fixed inset-0 z-[70] overflow-y-auto bg-cream p-5 lg:hidden">
+        <div ref={sheet} role="dialog" aria-modal="true" aria-label="Plan your search" className="fixed inset-0 z-[70] overflow-y-auto bg-cream p-5 app:pb-[calc(20px+env(safe-area-inset-bottom))] app:pt-[calc(20px+env(safe-area-inset-top))] lg:hidden">
           <div className="flex items-center justify-between">
             <h2 className="text-3xl">Where to?</h2>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full border border-line bg-paper"><X size={20} /></button>

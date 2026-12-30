@@ -35,13 +35,23 @@ export default function AccountPage() {
   }
 
   async function download() {
+    // the Android app saves the file itself; pages can't save files there
+    if (window.TravvyAndroid) { window.location.assign("/api/account/export"); return; }
     setBusy("export"); setMsg({});
     try {
       const res = await fetch("/api/account/export", { credentials: "same-origin", cache: "no-store" });
       if (!res.ok) throw new Error("Couldn't prepare your data. Please try again.");
-      const url = URL.createObjectURL(await res.blob());
+      const name = `travvy-my-data-${new Date().toISOString().slice(0, 10)}.json`, blob = await res.blob();
+      if (document.documentElement.dataset.app && navigator.canShare) { // the iPhone app: save or send it from the share sheet
+        const files = [new File([blob], name, { type: "application/json" })];
+        if (navigator.canShare({ files })) {
+          await navigator.share({ files }).catch((e: Error) => { if (e.name !== "AbortError") throw e; });
+          setBusy(""); return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = `travvy-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.href = url; a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMsg({ ok: "Your data is downloading as a JSON file." });

@@ -56,7 +56,7 @@ function Confirmation({ id }: { id: string }) {
         <Link href={goUrl({ lat: b.hotelLat, lng: b.hotelLng }, b.hotelName, "CAB")} className="btn-soft"><Building2 size={16} /> See the way in 3D</Link>
         <a href={directionsUrl(null, { lat: b.hotelLat, lng: b.hotelLng }, "CAB")} target="_blank" rel="noopener noreferrer" className="btn-soft"><Navigation size={16} /> Directions <ArrowUpRight size={14} /></a>
         <a href={`tel:${b.hotelPhone.replace(/\s/g, "")}`} className="btn-ghost"><Phone size={16} /> Call {b.hotelPhone}</a>
-        <button onClick={() => window.print()} className="btn-ghost"><Printer size={16} /> Print</button>
+        <button onClick={() => window.print()} className="btn-ghost app:hidden"><Printer size={16} /> Print</button>
         {b.cancellable && <button onClick={cancel} className="btn-danger">Cancel stay</button>}
       </>} />
   );

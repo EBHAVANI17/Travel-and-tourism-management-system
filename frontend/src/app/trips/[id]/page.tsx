@@ -37,7 +37,7 @@ function Confirmation({ id }: { id: string }) {
         <p className="text-4xl font-semibold tracking-tight">{inr(b.totalAmount)}</p>
         <PaymentPanel kind="PACKAGE" bookingId={b.id} amount={b.totalAmount} payment={b.payment} open={b.cancellable} onChange={reload} />
       </>}
-      actions={<button onClick={() => window.print()} className="btn-ghost"><Printer size={16} /> Print confirmation</button>} />
+      actions={<button onClick={() => window.print()} className="btn-ghost app:hidden"><Printer size={16} /> Print confirmation</button>} />
   );
 }
 
