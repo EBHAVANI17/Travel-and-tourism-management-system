@@ -1,0 +1,65 @@
+name: Phone app
+on:
+  push:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds the app, then opens it on an emulator and waits for the live site's app home.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - run: npm ci && npm run sync
+      - name: Build and lint
+        run: |
+          (cd android && ./gradlew --no-daemon assembleDebug :app:lintDebug) 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+            grep -E "error:|Error:|went wrong" -A2 "$RUNNER_TEMP/build.log" | head -20 | sed 's/^/::error::/'; exit 1; }
+        shell: bash -eo pipefail {0}
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/travvy.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: travvy-android, path: "${{ runner.temp }}/travvy.apk", retention-days: 90 }
+      - name: Open it on an emulator
+        run: ./smoke-android.sh "$RUNNER_TEMP/travvy.apk" "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-screens, path: "${{ runner.temp }}/shots", retention-days: 7, if-no-files-found: ignore }
+
+  # Unsigned simulator build: proves the iPhone app compiles and starts.
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci && npm run sync
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -E "error:" "$RUNNER_TEMP/build.log" | head -20 | sed 's/^/::error::/'; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Start it in the simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if 'iPhone' in d['name']][-1])")
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun simctl launch "$id" com.travvy.app
+          sleep 90
+          xcrun simctl io "$id" screenshot "$RUNNER_TEMP/ios.png"
+          xcrun simctl spawn "$id" launchctl list | grep com.travvy.app || { echo "::error::The app is not running any more"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-screen, path: "${{ runner.temp }}/ios.png", retention-days: 7, if-no-files-found: ignore }
