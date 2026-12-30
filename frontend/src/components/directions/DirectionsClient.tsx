@@ -11,12 +11,14 @@ import { api } from "@/lib/api";
 import type { TravelPlan } from "@/lib/types";
 import { directionsUrl, exploreUrl, loadOrigin, mins, roundCoord, saveOrigin, type Origin } from "@/lib/explore";
 import { dist, googleEarthUrl, progress, streetViewUrl, type GoMode, type LngLat, type StreetRoute } from "@/lib/navigate";
+import { GOOGLE_KEY } from "@/lib/map";
 import { OriginPicker } from "../explore/OriginPicker";
 import { Alert } from "../Alert";
 import type { View } from "./Map3D";
 
 const Blank = () => <div className="h-full w-full animate-pulse bg-navy-wash" />;
 const Map3D = dynamic(() => import("./Map3D"), { ssr: false, loading: Blank });
+const Google3D = dynamic(() => import("./Google3D"), { ssr: false, loading: Blank });
 const FlatMap = dynamic(() => import("../explore/ExploreMap"), { ssr: false, loading: Blank });
 
 const MODES: { id: GoMode; label: string; icon: LucideIcon; google: "CAB" | "WALK" | "SCOOTER" }[] = [
@@ -33,6 +35,7 @@ const NOTE: Partial<Record<StreetRoute["state"], string>> = {
   UNAVAILABLE: "The route service is busy. Try again in a minute, or use Google Maps.",
   NO_ROUTE: "There's no route by street for this way of travelling. Try another one.",
 };
+const PREFERS = "travvy:google3d";
 const OFF_ROUTE = 60, ARRIVED = 30;
 
 export function DirectionsClient({ to, name, by }: { to: LngLat; name: string; by: GoMode }) {
@@ -44,6 +47,8 @@ export function DirectionsClient({ to, name, by }: { to: LngLat; name: string; b
   const [error, setError] = useState("");
   const [tries, setTries] = useState(0);
   const [view, setView] = useState<View>("3d");
+  const [google3d, setGoogle3d] = useState(false);
+  const [googleDown, setGoogleDown] = useState(false);
   const [flatOnly, setFlatOnly] = useState(false);
   const [stepNo, setStepNo] = useState<number | null>(null);
   const [me, setMe] = useState<(LngLat & { accuracy: number }) | null>(null);
@@ -51,7 +56,15 @@ export function DirectionsClient({ to, name, by }: { to: LngLat; name: string; b
   const [geoError, setGeoError] = useState("");
   const top = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { setOriginState(loadOrigin()); }, []);
+  useEffect(() => {
+    setOriginState(loadOrigin());
+    try { setGoogle3d(!!GOOGLE_KEY && localStorage.getItem(PREFERS) === "1"); } catch { /* private mode */ }
+  }, []);
+  const pickMap = (g: boolean) => {
+    setGoogle3d(g); setGoogleDown(false);
+    try { if (g) localStorage.setItem(PREFERS, "1"); else localStorage.removeItem(PREFERS); } catch { /* private mode */ }
+  };
+  const noGoogle = useCallback(() => { setGoogle3d(false); setGoogleDown(true); }, []);
   const setOrigin = useCallback((o: Origin) => { setOriginState(o); saveOrigin(o); setStepNo(null); }, []);
   const lat = to.lat, lng = to.lng;
 
@@ -105,17 +118,25 @@ export function DirectionsClient({ to, name, by }: { to: LngLat; name: string; b
   return (
     <section ref={top} className="container grid gap-5 pb-4 pt-24 lg:grid-cols-[400px_minmax(0,1fr)]">
       <div className="relative order-1 h-[58vh] overflow-hidden rounded-3xl border border-line shadow-soft lg:sticky lg:top-24 lg:order-2 lg:h-[calc(100vh-120px)]">
-        {flatOnly
+        {google3d
+          ? <Google3D from={from} to={target} name={name} line={line} me={going ? me : null} heading={at?.heading ?? 0} view={view} step={step} onFail={noGoogle} />
+          : flatOnly
           ? <FlatMap label="Map of the way there" className="h-full" origin={going && me ? { ...me, label: "You" } : origin} path={line}
               shops={[{ id: 0, name, ...target, href: exploreUrl({ name, ...target }), emoji: "📍", linkText: "What's around" }]} />
           : <Map3D from={from} to={target} line={line} me={going ? me : null} heading={at?.heading ?? 0} view={view} step={step} onFail={() => setFlatOnly(true)} />}
-        {!flatOnly && !going && (
+        {(google3d || !flatOnly) && !going && (
           <div className="absolute left-3 top-3 z-[500] flex gap-1 rounded-full bg-white/95 p-1 shadow-soft" role="group" aria-label="Map view">
             {([["3d", "3D", Building2], ["flat", "Flat", Layers], ["around", "Look around", Eye]] as [View, string, LucideIcon][]).map(([v, label, Icon]) => (
               <button key={v} type="button" aria-pressed={view === v && !step} onClick={() => { setStepNo(null); setView(v); }}
                 className={clsx("inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold", view === v && !step ? "bg-ink text-paper" : "hover:bg-mist")}><Icon size={14} /> {label}</button>
             ))}
           </div>
+        )}
+        {GOOGLE_KEY && !going && (
+          <button type="button" aria-pressed={google3d} onClick={() => pickMap(!google3d)}
+            className="absolute left-3 top-[4.25rem] z-[500] inline-flex min-h-10 items-center gap-2 rounded-full bg-white/95 px-4 text-xs font-semibold text-ink shadow-soft hover:bg-white">
+            <Globe2 size={15} /> {google3d ? "Back to the simple map" : "See it in Google 3D"}
+          </button>
         )}
         {going && (
           <div className="absolute inset-x-3 top-3 z-[500] rounded-3xl bg-navy p-4 text-paper shadow-lift" role="status">
@@ -149,7 +170,8 @@ export function DirectionsClient({ to, name, by }: { to: LngLat; name: string; b
         {geoError && <p role="alert" className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{geoError}</p>}
         {!origin && <p className="mt-4 rounded-2xl bg-peach-wash px-4 py-3 text-sm text-ink-soft">Share your location or type where you&rsquo;re starting from to see the way there.</p>}
         {origin && loading && !route && <div className="mt-4 h-28 animate-pulse rounded-3xl bg-navy-wash" aria-hidden />}
-        {flatOnly && <p className="mt-4 rounded-2xl bg-peach-wash px-4 py-3 text-sm text-ink-soft">The 3D map can&rsquo;t be shown right now, so here is the flat one.</p>}
+        {googleDown && <p role="status" className="mt-4 rounded-2xl bg-peach-wash px-4 py-3 text-sm text-ink-soft">Google&rsquo;s 3D map can&rsquo;t be shown right now, so here is ours.</p>}
+        {flatOnly && !google3d && <p className="mt-4 rounded-2xl bg-peach-wash px-4 py-3 text-sm text-ink-soft">The 3D map can&rsquo;t be shown right now, so here is the flat one.</p>}
 
         <div aria-busy={loading} className={clsx("transition", loading && "opacity-60")}>
           {ok && (
@@ -184,7 +206,7 @@ export function DirectionsClient({ to, name, by }: { to: LngLat; name: string; b
               const now = going ? at?.next === i : stepNo === i;
               return (
                 <li key={i} className="border-b border-line last:border-0">
-                  <button type="button" disabled={going || flatOnly} onClick={() => { setStepNo(i); if (window.innerWidth < 1024) top.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }} aria-current={now ? "step" : undefined}
+                  <button type="button" disabled={going || (flatOnly && !google3d)} onClick={() => { setStepNo(i); if (window.innerWidth < 1024) top.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }} aria-current={now ? "step" : undefined}
                     className={clsx("flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left text-sm", now ? "bg-navy-wash" : "enabled:hover:bg-mist")}>
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-mist text-navy"><Icon size={17} /></span>
                     <span className="min-w-0 flex-1 font-medium">{s.text}</span>

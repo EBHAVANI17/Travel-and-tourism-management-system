@@ -122,6 +122,34 @@ const mapTiles = async (ctx, up = true) => {
   const d = await down.newPage(); await d.goto(B + '/directions?to=12.98,77.6&name=Cubbon%20Park');
   await d.getByText('here is the flat one').waitFor({ timeout: 30000 }); await d.locator('.leaflet-container').waitFor(); check('no 3D: flat map instead', true);
 
+  // Google's 3D map, with a stand-in for Google's library that writes down what it is asked to do
+  const FAKE = `window.calls = []; class E extends HTMLElement { constructor(o = {}) { super(); Object.assign(this, o); } }
+    class M extends E { flyCameraTo(o) { calls.push(['to', o]); } flyCameraAround(o) { calls.push(['around', o]); } stopCameraAnimation() { calls.push(['stop']); } connectedCallback() { setTimeout(() => this.dispatchEvent(new Event('gmp-steadychange')), 50); } }
+    class P extends E {} class K extends E {} customElements.define('gmp-map-3d', M); customElements.define('gmp-polyline-3d', P); customElements.define('gmp-marker-3d', K);
+    window.google = { maps: { importLibrary: async () => ({ Map3DElement: M, Polyline3DElement: P, Marker3DElement: K }) } }; __travvyGoogle();`;
+  const gctx = await browser.newContext({ ...devices['iPhone 13'], geolocation: { ...START, accuracy: 10 }, permissions: ['geolocation'] }); await mapTiles(gctx);
+  let asks = 0; await gctx.route('https://maps.googleapis.com/**', r => { asks++; return r.fulfill({ body: FAKE, contentType: 'text/javascript' }); });
+  const g = await gctx.newPage(); watch(g);
+  const way = B + `/directions?to=${GOAL[1]},${GOAL[0]}&name=Stephansdom&by=walk`;
+  await g.goto(way, { waitUntil: 'networkidle' });
+  const sw = g.getByRole('button', { name: 'See it in Google 3D' });
+  if (!(await sw.count())) console.log('SKIP Google 3D: the web app was built without a key');
+  else {
+    check('Google is not contacted until asked', asks === 0);
+    await g.getByRole('button', { name: 'Use my location' }).click(); await g.getByText('Turn left onto').waitFor();
+    await sw.click(); await g.locator('gmp-polyline-3d').waitFor({ state: 'attached' });
+    check('Google 3D: route, start and finish', await g.evaluate(() => document.querySelector('gmp-polyline-3d').path.length === 3 && [...document.querySelectorAll('gmp-marker-3d')].map(m => m.label).join() === 'Stephansdom,Start'));
+    await g.getByRole('button', { name: 'Look around' }).click(); await g.waitForFunction(() => calls.some(c => c[0] === 'around')); check('Google 3D: circles the place', true);
+    await g.getByRole('button', { name: 'Guide me live' }).click();
+    await g.waitForFunction(() => { const c = calls.filter(x => x[0] === 'to').at(-1)[1].endCamera; return Math.abs(c.heading - 90) < 2 && Math.abs(c.center.lng - 16.369) < 1e-6 && c.range < 300; });
+    check('Google 3D: guides along the road', await g.evaluate(() => [...document.querySelectorAll('gmp-marker-3d')].some(m => m.label === 'You')));
+    await g.getByRole('status').getByRole('button', { name: 'Stop' }).click();
+    await g.reload({ waitUntil: 'networkidle' }); await g.locator('gmp-map-3d').waitFor(); check('Google 3D: the choice is remembered', true);
+    await g.evaluate(() => window.gm_authFailure()); await g.getByText('so here is ours').waitFor(); await g.locator('[data-ready=true]').waitFor({ timeout: 30000 });
+    check('Google 3D: a refused key goes back to our map', true);
+    await g.getByRole('button', { name: 'See it in Google 3D' }).click(); await g.getByText('so here is ours').waitFor(); check('Google 3D: still refused, still our map', true);
+  }
+
   const bad = errors.filter(e => !/openstreetmap|ERR_|Failed to load resource/.test(e));
   check('no console errors', bad.length === 0); if (bad.length) console.log(bad.slice(0, 5));
   await browser.close(); osrm.close(); osm.close();

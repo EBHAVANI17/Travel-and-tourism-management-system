@@ -34,7 +34,7 @@ const sections: LegalSection[] = [
       <li><strong>The partner you book with</strong> (agency, hotel, homestay or rental shop) gets your name, phone, email and the booking details, so they can serve you.</li>
       <li><strong>Razorpay</strong> processes online payments and refunds.</li>
       <li><strong>Email and SMS providers</strong> deliver our messages to you.</li>
-      <li><strong>OpenStreetMap services</strong> supply the map and places around a point. We ask for a 5 km square, without your name or exact position. The map pictures load straight to your browser, so that service sees your IP address. The 3D map loads the same way from OpenFreeMap, with heights of hills from Amazon Web Services.</li>
+      <li><strong>OpenStreetMap services</strong> supply the map and places around a point. We ask for a 5 km square, without your name or exact position. The map pictures load straight to your browser, so that service sees your IP address. The 3D map loads the same way from OpenFreeMap, with heights of hills from Amazon Web Services. Google&rsquo;s 3D map loads only when you switch it on; Google then sees your IP address and the area you look at, which follows you while you are guided live.</li>
       <li><strong>Our hosting provider</strong> stores the data on servers we control.</li>
       <li><strong>Authorities</strong>, only when Indian law requires it.</li>
     </ul>

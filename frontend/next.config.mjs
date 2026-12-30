@@ -11,15 +11,18 @@ const MAP_HOSTS = [...new Set([
   ...(process.env.NEXT_PUBLIC_MAP_HOSTS || "").split(/\s+/).filter(Boolean), // for a style whose tiles are on other hosts
   ...(process.env.NEXT_PUBLIC_TERRAIN_URL === "off" ? [] : [origin(process.env.NEXT_PUBLIC_TERRAIN_URL || "https://s3.amazonaws.com")]),
 ])].join(" ");
+// Google's 3D map: only allowed when a key is set (see src/components/directions/Google3D.tsx)
+const google = !!process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
+const G = (hosts) => (google ? ` ${hosts}` : "");
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${dev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${G("https://maps.googleapis.com https://maps.gstatic.com 'wasm-unsafe-eval' blob:")}${dev ? " 'unsafe-eval'" : ""}`,
+  `style-src 'self' 'unsafe-inline'${G("https://fonts.googleapis.com")}`,
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  `connect-src 'self' https://*.razorpay.com ${MAP_HOSTS}${dev ? " ws:" : ""}`,
+  `font-src 'self' data:${G("https://fonts.gstatic.com")}`,
+  `connect-src 'self' https://*.razorpay.com ${MAP_HOSTS}${G("https://*.googleapis.com https://*.gstatic.com https://*.google.com data: blob:")}${dev ? " ws:" : ""}`,
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",
-  "worker-src 'self'",
+  `worker-src 'self'${G("blob:")}`,
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

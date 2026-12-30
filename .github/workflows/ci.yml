@@ -72,6 +72,8 @@ jobs:
         run: mvn -B -q package -DskipTests
         working-directory: backend
       - name: Build web
+        # any key will do: the browser tests stand in for Google's library
+        env: { NEXT_PUBLIC_GOOGLE_MAPS_KEY: not-a-real-key }
         run: npm ci && npm run build
         working-directory: frontend
       - name: Start API (demo data)

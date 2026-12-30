@@ -209,7 +209,7 @@ sequenceDiagram
 * **Stays** use the date at the property for "today": earliest check-in, cancellation limit and account deletion.
 * **Hotels and restaurants:** the live lookup also brings hotels, guest houses and restaurants with their contact details. Hotels from OpenStreetMap are shown as "not on Travvy yet", without prices. Only plain `http(s)` website addresses are kept.
 * **Directions (`/directions`):** `Directions` asks an OSRM server (`ROUTING_URL`) for the street route and writes the turns. The start is rounded to about 100 m, answers are kept in memory for an hour, and calls are capped at 50 a minute. The page draws the route with MapLibre on 3D buildings and hills. Live guidance runs in the browser: the exact position never leaves it. Without WebGL or the map service, the flat map is shown.
-* **Google 3D:** the page links to Google Earth and Street View for the same spot. Google's photo-real 3D tiles inside our own page would need a paid Google Maps key.
+* **Google 3D:** with a browser key set, a button switches the map to Google's photographic 3D city (`Google3D.tsx`), with our route, live guidance and the same controls. It loads on request only, because loads are billed, and falls back to the free map. Links to Google Earth and Street View work without a key.
 * **Exchange rates:** `FxRates` reads one daily table (`FX_URL`), keeps the last one in `fx_rates`, and refreshes it in the background at most twice a day. Rates older than 7 days are not used: the picker disappears and prices are in rupees. `GET /api/meta/currencies`. Nothing about the visitor is sent.
 * **Display only:** the browser converts and remembers the choice on the device. Prices, bookings, payments and refunds stay in rupees.
 

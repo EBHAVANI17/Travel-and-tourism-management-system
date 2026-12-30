@@ -51,6 +51,7 @@ Fill in `.env`:
 | `LIVE_PLACES_URL` | Your own or a paid Overpass server. The default public one is shared and slows down or refuses when busy. Empty turns live places off |
 | `ROUTING_URL` | Your own OSRM server or a paid one. The default public one allows light use only. Empty turns street routes off |
 | `MAP_STYLE_URL` | Leave unset for OpenFreeMap (free, no key), or a MapLibre style of your own. Put any other hosts it loads from in `MAP_HOSTS` |
+| `GOOGLE_MAPS_KEY` | Optional. Google's 3D map; see "Google 3D map" below |
 | `FX_URL` | Leave unset for daily European Central Bank rates from Frankfurter, or your own copy. Empty shows prices in rupees only. The server needs outbound HTTPS to it |
 | `MAP_TILE_URL` | A tile provider or self-hosted tiles. OpenStreetMap's public servers are not for production traffic |
 
@@ -190,3 +191,14 @@ Results on one 4-vCPU, 15 GB machine running everything, the load generator incl
 * The demo admin's password is replaced by a generated one: Render dashboard > travvy-test > Environment > `ADMIN_PASSWORD`.
 * Anyone can use the shared sample accounts, so never enter real personal details. Payments are simulated.
 * Render deletes free databases after a while; check the date on the database's page.
+
+## Google 3D map
+
+The directions page shows "See it in Google 3D" when a key is set at build time.
+
+1. In Google Cloud, create a project, turn on billing and enable the **Maps JavaScript API**.
+2. Create an API key. Under application restrictions choose **Websites** and add your address, such as `https://travvy.example/*`. Under API restrictions allow only the Maps JavaScript API. The key is visible in the browser, so these restrictions are what protect it. Never use a server key here.
+3. Set a daily quota for map loads and a budget alert, so a busy day can't surprise you.
+4. Set `GOOGLE_MAPS_KEY` (compose) or `NEXT_PUBLIC_GOOGLE_MAPS_KEY` (Render, in the service's Environment page) and build again.
+
+Google's script loads only when a traveller switches to that map. If the key is refused or over its limit, the free 3D map is shown instead. The security policy allows Google's hosts only when a key is set.

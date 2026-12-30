@@ -195,6 +195,7 @@ k6 run loadtest/browse.js               # load test (staging only), results in d
 | `LIVE_PLACES_URL` | public Overpass server | Where live places come from. Empty turns them off. Use your own or a paid Overpass server for real traffic |
 | `ROUTING_URL` | OpenStreetMap Germany's public OSRM server | Street routes and turns. `PROFILE` becomes `car`, `bike` or `foot`. Empty turns them off. Run your own OSRM server or use a paid one for real traffic |
 | `NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_MAP_HOSTS`, `NEXT_PUBLIC_TERRAIN_URL` (web, at build time; `MAP_STYLE_URL`, `MAP_HOSTS`, `MAP_TERRAIN_URL` in compose) | OpenFreeMap and AWS Terrain Tiles | The 3D map. Any MapLibre style; list extra hosts it loads from; `off` for flat ground |
+| `NEXT_PUBLIC_GOOGLE_MAPS_KEY` (web, at build time; `GOOGLE_MAPS_KEY` in compose) | none | Google's photographic 3D map on the directions page. Google may charge for it; see docs/DEPLOYMENT.md |
 | `FX_URL` | Frankfurter (European Central Bank rates) | Daily exchange rates for showing prices in other currencies. Must answer `{"base":"INR","date":"…","rates":{…}}`. Empty shows rupees only |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM` | none | SMS through Twilio. Without them, SMS are written to the log. Indian numbers need DLT-registered sender and templates |
 | `WORKERS_ENABLED` | `true` | Background senders for email, SMS and refunds. Safe to run on several servers at once |
