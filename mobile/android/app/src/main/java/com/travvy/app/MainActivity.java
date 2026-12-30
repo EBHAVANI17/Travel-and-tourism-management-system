@@ -9,6 +9,8 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
+import android.webkit.WebBackForwardList;
+import android.webkit.WebHistoryItem;
 import android.webkit.WebView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
@@ -27,8 +29,12 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (web.canGoBack()) web.goBack();
-                else moveTaskToBack(true);
+                WebBackForwardList pages = web.copyBackForwardList();
+                WebHistoryItem previous = pages.getCurrentIndex() > 0 ? pages.getItemAtIndex(pages.getCurrentIndex() - 1) : null;
+                // the opening screen would only open the site again
+                boolean opening = previous == null || bridge.getHost().equals(Uri.parse(previous.getUrl()).getHost());
+                if (opening) moveTaskToBack(true);
+                else web.goBack();
             }
         });
 

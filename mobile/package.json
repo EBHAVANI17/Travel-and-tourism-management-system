@@ -7,9 +7,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "sync": "node prepare.mjs && cap sync",
-    "android": "npm run sync && cap run android",
-    "ios": "npm run sync && cap run ios"
+    "sync": "node prepare.mjs && cap sync && node ios-package.mjs",
+    "android": "npm run sync && cap run android --no-sync",
+    "ios": "npm run sync && cap run ios --no-sync"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

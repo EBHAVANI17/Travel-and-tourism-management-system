@@ -11,7 +11,7 @@ let package = Package(
             targets: ["CapApp-SPM"])
     ],
     dependencies: [
-        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "9.2.1")
+        .package(name: "capacitor-swift-pm", path: "../../../node_modules/@capacitor/ios")
     ],
     targets: [
         .target(
