@@ -21,6 +21,12 @@ const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); ok = ok && !
   // 1. a hotel sees what it is owed: two finished sample stays, 12,000 less 10%
   const hotel = await open('stays');
   await hotel.goto(B + '/hotel-partner', { waitUntil: 'networkidle' });
+  check('business pages have a sidebar, not the site menu', await hotel.getByRole('navigation', { name: 'Console' }).isVisible() && !(await hotel.locator('body > header').isVisible()) && !(await hotel.locator('body > footer').isVisible()));
+  check('booking value by month', /12,000/.test(await hotel.getByRole('table', { name: 'Booking value by month' }).innerText()));
+  await hotel.getByRole('button', { name: /^Cancelled \d/ }).click();
+  check('bookings can be filtered', await hotel.locator('tr', { hasText: 'TRV-H000001' }).count() === 0);
+  await hotel.getByRole('button', { name: /^Completed \d/ }).click();
+  check('completed bookings shown', await hotel.locator('tr', { hasText: 'TRV-H000001' }).count() === 1);
   await hotel.getByRole('link', { name: 'Payouts' }).click();
   await hotel.waitForURL(/\/payouts$/);
   const tile = (p, l) => p.locator('.card', { has: p.getByText(l, { exact: true }) }).first().innerText();
@@ -111,7 +117,7 @@ const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); ok = ok && !
   check('no cursor trail on signed-in pages', !(await asha.locator('[data-cursor-arc]').count()));
 
   // 6. phones
-  for (const [user, paths] of [['asha', ['/trips', `/trips/${made.id}`, '/account']], ['stays', ['/payouts']]]) {
+  for (const [user, paths] of [['asha', ['/trips', `/trips/${made.id}`, '/account']], ['stays', ['/payouts', '/hotel-partner']]]) {
     const m = await open(user, devices['iPhone 13']);
     for (const p of paths) {
       await m.goto(B + p, { waitUntil: 'networkidle' });

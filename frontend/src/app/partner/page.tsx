@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { PaymentChip } from "@/components/PaymentChip";
 import { Loading } from "@/components/Loading";
 import { Alert } from "@/components/Alert";
+import { Kpis, Outlook, StatusFilter } from "@/components/console/Panels";
 import { useApiData } from "@/components/useApiData";
 
 const STATUSES: BookingStatus[] = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"];
@@ -18,6 +19,7 @@ const STATUSES: BookingStatus[] = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELL
 export default function PartnerPage() {
   const { user } = useAuth();
   const { data, error, reload } = useApiData<Dashboard>("/partner/dashboard");
+  const [show, setShow] = useState<BookingStatus | null>(null);
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
 
   async function setStatus(b: Booking, status: string) {
@@ -39,31 +41,24 @@ export default function PartnerPage() {
     <>
       <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Partner"} title={<>Partner <em>console</em></>}>
         <div className="flex flex-wrap gap-3">
-          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost">Payouts</Link>}
+          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost lg:hidden">Payouts</Link>}
           <Link href="/partner/packages/new" className="btn-primary"><Plus size={16} /> New package</Link>
         </div>
       </PageHeader>
-      <section className="container mt-8 grid gap-8">
+      <section className="container mt-6 grid gap-6">
         <Alert kind="success">{msg.ok}</Alert>
         <Alert>{msg.err ?? (error && error.status !== 403 ? error.message : "")}</Alert>
         {!data ? <Loading /> : <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[
-              { icon: IndianRupee, label: "Confirmed revenue", value: inr(data.revenue) },
-              { icon: Timer, label: "Pending requests", value: data.pending },
-              { icon: Users, label: "Travellers booked", value: data.travellers },
-              { icon: Package, label: "Packages", value: data.packages.length },
-            ].map((k) => (
-              <div key={k.label} className="card p-5">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-peach"><k.icon size={18} /></span>
-                <p className="mt-4 text-sm text-ink-muted">{k.label}</p>
-                <p className="text-2xl font-semibold">{k.value}</p>
-              </div>
-            ))}
-          </div>
+          <Kpis items={[
+            { icon: IndianRupee, label: "Confirmed revenue", value: inr(data.revenue) },
+            { icon: Timer, label: "Pending requests", value: data.pending, alert: data.pending > 0 },
+            { icon: Users, label: "Travellers booked", value: data.travellers },
+            { icon: Package, label: "Packages", value: data.packages.length },
+          ]} />
+          {data.bookings.length > 0 && <Outlook rows={data.bookings.map((b) => ({ key: b.reference, day: b.travelDate, total: b.totalAmount, status: b.status, who: b.customerName ?? "Traveller", what: b.packageName }))} />}
 
           <div>
-            <h2 className="mb-3 text-xl font-semibold">Bookings</h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Bookings</h2>{data.bookings.length > 0 && <StatusFilter rows={data.bookings} value={show} onChange={setShow} />}</div>
             {data.bookings.length === 0 ? <p className="card p-8 text-center text-ink-muted">No bookings yet. Share your package links to get started.</p> : (
               <div className="card overflow-x-auto">
                 <table className="w-full min-w-[860px] text-left text-sm">
@@ -71,13 +66,13 @@ export default function PartnerPage() {
                     <tr>{["Ref", "Traveller", "Package", "Date", "Pax", "Total", "Status", "Update"].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                   </thead>
                   <tbody>
-                    {data.bookings.map((b) => (
+                    {data.bookings.filter((b) => !show || b.status === show).map((b) => (
                       <tr key={b.id} className="border-t border-line align-top hover:bg-mist/50">
-                        <td className="px-4 py-3 font-medium">{b.reference}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-medium">{b.reference}</td>
                         <td className="px-4 py-3"><strong>{b.customerName}</strong><br /><span className="text-xs text-ink-muted">{b.customerEmail} · {b.contactPhone}</span>
                           {b.specialRequests && <><br /><em className="text-xs text-ink-soft">&ldquo;{b.specialRequests}&rdquo;</em></>}</td>
                         <td className="px-4 py-3">{b.packageName}</td>
-                        <td className="px-4 py-3">{date(b.travelDate)}</td>
+                        <td className="whitespace-nowrap px-4 py-3">{date(b.travelDate)}</td>
                         <td className="px-4 py-3">{b.travelers}</td>
                         <td className="px-4 py-3">{inr(b.totalAmount)}</td>
                         <td className="px-4 py-3"><div className="flex flex-col items-start gap-1.5"><StatusBadge status={b.status} /><PaymentChip payment={b.payment} /></div></td>

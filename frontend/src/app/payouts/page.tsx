@@ -4,6 +4,7 @@ import { Building2, CheckCircle2, Clock3, Hourglass, Landmark, Printer, Send, Sm
 import { api } from "@/lib/api";
 import { date, paise } from "@/lib/format";
 import type { EarningLine, EarningState, MyPayouts, Payout, PayoutAccount, PayoutDetail, PayoutMethod } from "@/lib/types";
+import { Kpis } from "@/components/console/Panels";
 import { useApiData } from "@/components/useApiData";
 import { PageHeader } from "@/components/PageHeader";
 import { Loading } from "@/components/Loading";
@@ -39,11 +40,7 @@ export default function PayoutsPage() {
         <Alert>{error?.message}</Alert>
         {!data || !n ? !error && <Loading /> : <>
           {data.demo && <p className="rounded-2xl bg-sun/15 px-5 py-3 text-sm font-semibold text-[#7A5410]">Demo mode: these amounts come from the test checkout. No real money moves.</p>}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {([[Clock3, "Coming up", n.UPCOMING + n.TO_COMPLETE + n.WAITING + n.ON_HOLD], [Hourglass, "Due now", n.READY], [Send, "Being sent", n.SENDING], [CheckCircle2, "Paid to you", n.PAID_OUT]] as [LucideIcon, string, number][]).map(([Icon, l, v]) => (
-              <div key={l} className="card p-5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-peach"><Icon size={18} /></span><p className="mt-4 text-sm text-ink-muted">{l}</p><p className="text-2xl font-semibold">{paise(v)}</p></div>
-            ))}
-          </div>
+          <Kpis items={([[Clock3, "Coming up", n.UPCOMING + n.TO_COMPLETE + n.WAITING + n.ON_HOLD], [Hourglass, "Due now", n.READY], [Send, "Being sent", n.SENDING], [CheckCircle2, "Paid to you", n.PAID_OUT]] as [LucideIcon, string, number][]).map(([icon, label, v]) => ({ icon, label, value: paise(v), alert: label === "Due now" && v > 0 }))} />
 
           <div className="card p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">

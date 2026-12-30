@@ -66,7 +66,7 @@ With reduced motion on, parallax, sliding, the cursor arc, drifting and reveals 
 
 1. **Navbar**: transparent, turning white on scroll. Packages, Nearby, Stays, Rentals; saved, sign in, "Plan a trip".
 2. **Hero and search**: sunset beach, two-line headline, three overlapping photos. The search pill has four tabs, and each one carries its place, dates and group size into that page. On phones it is one field that opens a full-screen form.
-3. **Benefits**: four, split by thin lines.
+3. **Benefits**: four short labels. The hero itself holds only the headline, photos and search.
 4. **Featured packages**: style filters and three cards.
 5. **Explore nearby**: "Use my location", a type-any-city box, and large frames of world cities that slide right to left and open Explore there.
 6. **Stays**: one large card and up to four more.
@@ -75,7 +75,13 @@ With reduced motion on, parallax, sliding, the cursor arc, drifting and reveals 
 9. **Partners**, then **FAQ** with the planning form.
 10. **Footer**: navy with a curved top edge.
 
-## 7. Photos and honesty
+## 7. Business pages
+
+Admin, agency, hotel, rental and payout pages share one frame (`components/console/`): a navy sidebar on wide screens (the site menu on phones), four key numbers with a peach icon on the ones that need action, booking value by month (one navy series, value on hover, a table for screen readers), "Next up", and status filters above the bookings.
+
+The pattern follows travel and hotel dashboards on Pinterest and Dribbble; the colours and type are Travvy's own.
+
+## 8. Photos and honesty
 
 - The site's own photos are from Unsplash and listed in `frontend/src/lib/photos.ts`.
 - Converted prices always carry "≈"; totals show the rupee amount that is charged first, then the conversion. Without recent rates the currency picker is not shown.

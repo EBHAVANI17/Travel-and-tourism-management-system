@@ -42,6 +42,10 @@ const config: Config = {
     },
   },
   // `app:` applies inside the phone app and the installed web app (see components/app/AppMode.tsx), below the desktop width
-  plugins: [plugin(({ addVariant }) => addVariant("app", "@media (max-width: 1023px) { html[data-app] & }"))],
+  // `console:` applies inside the business pages' sidebar frame (components/console/ConsoleShell.tsx)
+  plugins: [plugin(({ addVariant }) => {
+    addVariant("app", "@media (max-width: 1023px) { html[data-app] & }");
+    addVariant("console", "@media (min-width: 1024px) { [data-console] & }");
+  })],
 };
 export default config;

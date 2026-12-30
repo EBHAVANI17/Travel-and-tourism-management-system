@@ -2,17 +2,19 @@
 import Link from "next/link";
 import { useState } from "react";
 import clsx from "clsx";
-import { BadgeCheck, Plus, Save } from "lucide-react";
+import { BadgeCheck, CreditCard, MailWarning, Plus, Save, ShieldCheck, Wallet } from "lucide-react";
 import { api } from "@/lib/api";
 import type { AdminPayouts, AdminHotel, AdminPlace, AdminShop, FareRule, OpsOverview } from "@/lib/types";
 import { PayoutsPanel } from "@/components/admin/PayoutsPanel";
 import { OpsPanel } from "@/components/admin/OpsPanel";
+import { paise } from "@/lib/format";
 import { KIND } from "@/lib/stays";
 import { CATEGORY } from "@/lib/explore";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Loading } from "@/components/Loading";
 import { Alert } from "@/components/Alert";
+import { Kpis } from "@/components/console/Panels";
 import { useApiData } from "@/components/useApiData";
 
 export default function AdminPage() {
@@ -57,10 +59,16 @@ export default function AdminPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Admin" title={<>Admin <em>console</em></>} text="Curate the places travellers see, the fares behind every travel estimate, and the rental shops and hotels on Travvy.">
+      <PageHeader eyebrow="Admin" title={<>Admin <em>console</em></>}>
         <Link href="/admin/places/new" className="btn-primary"><Plus size={16} /> Add place</Link>
       </PageHeader>
-      <section className="container mt-8 grid gap-5">
+      <section className="container mt-6 grid gap-5">
+        {ops.data && shops.data && hotels.data && payouts.data && <Kpis items={[
+          { icon: CreditCard, label: "Paid online, last 24 h", value: paise(ops.data.counts.paidPaise24h) },
+          { icon: ShieldCheck, label: "Partners to verify", value: unverified + hotelsToVerify, alert: unverified + hotelsToVerify > 0 },
+          { icon: Wallet, label: "Payouts to handle", value: payoutsDue, alert: payoutsDue > 0 },
+          { icon: MailWarning, label: "Failed messages and refunds", value: opsIssues, alert: opsIssues > 0 },
+        ]} />}
         <div className="flex gap-1 overflow-x-auto rounded-full bg-paper p-1 shadow-soft sm:w-fit" role="tablist">
           {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"], ["shops", `Rental shops${unverified ? ` (${unverified} to verify)` : ""}`], ["hotels", `Hotels${hotelsToVerify ? ` (${hotelsToVerify} to verify)` : ""}`], ["payouts", `Payouts${payoutsDue ? ` (${payoutsDue} due)` : ""}`], ["ops", `Operations${opsIssues ? ` (${opsIssues})` : ""}`]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -83,9 +91,9 @@ export default function AdminPage() {
                   {list.map((p) => (
                     <tr key={p.id} className="border-t border-line hover:bg-mist/50">
                       <td className="px-4 py-3 font-semibold">{p.active ? <Link href={`/explore/${p.id}`} className="hover:text-navy">{p.name}</Link> : p.name}</td>
-                      <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY[p.category].color }} />{CATEGORY[p.category].label}</span></td>
+                      <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: CATEGORY[p.category].color }} />{CATEGORY[p.category].label}</span></td>
                       <td className="px-4 py-3">{p.city}</td>
-                      <td className="px-4 py-3 font-mono text-xs">{p.lat.toFixed(4)}, {p.lng.toFixed(4)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{p.lat.toFixed(4)}, {p.lng.toFixed(4)}</td>
                       <td className="px-4 py-3">{p.startPoint ? "Yes" : ""}</td>
                       <td className="px-4 py-3"><StatusBadge status={p.active ? "LIVE" : "HIDDEN"} /></td>
                       <td className="flex gap-2 px-4 py-3">

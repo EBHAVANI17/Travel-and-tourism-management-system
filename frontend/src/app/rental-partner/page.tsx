@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { PaymentChip } from "@/components/PaymentChip";
 import { Loading } from "@/components/Loading";
 import { Alert } from "@/components/Alert";
+import { Kpis, Outlook, StatusFilter } from "@/components/console/Panels";
 import { useApiData } from "@/components/useApiData";
 
 const ACTIONS: Partial<Record<BookingStatus, { to: BookingStatus; label: string; danger?: boolean }[]>> = {
@@ -23,6 +24,7 @@ const ACTIONS: Partial<Record<BookingStatus, { to: BookingStatus; label: string;
 export default function RentalPartnerPage() {
   const { user } = useAuth();
   const { data, error, reload } = useApiData<RentalDashboard>("/rental-partner/dashboard");
+  const [show, setShow] = useState<BookingStatus | null>(null);
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
 
   async function setStatus(b: RentalBooking, status: BookingStatus) {
@@ -43,31 +45,23 @@ export default function RentalPartnerPage() {
 
   return (
     <>
-      <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Rental partner"} title={<>Rental <em>console</em></>}
-        text="Your shops, vehicles and booking requests.">
+      <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Rental partner"} title={<>Rental <em>console</em></>}>
         <div className="flex flex-wrap gap-3">
-          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost">Payouts</Link>}
+          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost lg:hidden">Payouts</Link>}
           <Link href="/rental-partner/shops/new" className="btn-primary"><Plus size={16} /> Add shop</Link>
         </div>
       </PageHeader>
-      <section className="container mt-8 grid gap-8">
+      <section className="container mt-6 grid gap-6">
         <Alert kind="success">{msg.ok}</Alert>
         <Alert>{msg.err ?? (error && error.status !== 403 ? error.message : "")}</Alert>
         {!data ? <Loading /> : <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[
-              { icon: Timer, label: "New requests", value: data.stats.pending },
-              { icon: CalendarClock, label: "Upcoming pick-ups", value: data.stats.upcoming },
-              { icon: Car, label: "Vehicles listed", value: data.stats.vehicles },
-              { icon: IndianRupee, label: "Earned (returned rentals)", value: inr(data.stats.earned) },
-            ].map((k) => (
-              <div key={k.label} className="card p-5">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-peach"><k.icon size={18} /></span>
-                <p className="mt-4 text-sm text-ink-muted">{k.label}</p>
-                <p className="text-2xl font-semibold">{k.value}</p>
-              </div>
-            ))}
-          </div>
+          <Kpis items={[
+            { icon: Timer, label: "New requests", value: data.stats.pending, alert: data.stats.pending > 0 },
+            { icon: CalendarClock, label: "Upcoming pick-ups", value: data.stats.upcoming },
+            { icon: Car, label: "Vehicles listed", value: data.stats.vehicles },
+            { icon: IndianRupee, label: "Earned (returned rentals)", value: inr(data.stats.earned) },
+          ]} />
+          {data.bookings.length > 0 && <Outlook rows={data.bookings.map((b) => ({ key: b.reference, day: new Intl.DateTimeFormat("en-CA", { timeZone: b.timeZone }).format(new Date(b.startAt)), total: b.totalAmount, status: b.status, who: b.customerName ?? "Traveller", what: b.model }))} />}
 
           {data.shops.length === 0 && (
             <div className="card p-10 text-center">
@@ -80,7 +74,7 @@ export default function RentalPartnerPage() {
 
           {data.shops.length > 0 && (
             <div>
-              <h2 className="mb-3 text-xl font-semibold">Booking requests</h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Booking requests</h2>{data.bookings.length > 0 && <StatusFilter rows={data.bookings} value={show} onChange={setShow} />}</div>
               {data.bookings.length === 0 ? <p className="card p-8 text-center text-ink-muted">No bookings yet. Travellers near your shops will find you under Rentals.</p> : (
                 <div className="card overflow-x-auto">
                   <table className="w-full min-w-[900px] text-left text-sm">
@@ -88,15 +82,15 @@ export default function RentalPartnerPage() {
                       <tr>{["Ref", "Traveller", "Vehicle", "Pick-up → return", "Total", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                     </thead>
                     <tbody>
-                      {data.bookings.map((b) => (
+                      {data.bookings.filter((b) => !show || b.status === show).map((b) => (
                         <tr key={b.id} className="border-t border-line align-top hover:bg-mist/50">
-                          <td className="px-4 py-3 font-medium">{b.reference}</td>
+                          <td className="whitespace-nowrap px-4 py-3 font-medium">{b.reference}</td>
                           <td className="px-4 py-3"><strong>{b.customerName}</strong><br />
                             <a href={`tel:${b.contactPhone.replace(/\s/g, "")}`} className="text-xs text-navy hover:underline">{b.contactPhone}</a>
                             <span className="text-xs text-ink-muted"> · {b.customerEmail}</span>
                             {b.notes && <><br /><em className="text-xs text-ink-soft">&ldquo;{b.notes}&rdquo;</em></>}</td>
                           <td className="px-4 py-3">{b.model}{b.units > 1 ? ` × ${b.units}` : ""}<br /><span className="text-xs text-ink-muted">{b.shopName}</span></td>
-                          <td className="px-4 py-3">{when(b.startAt, b.timeZone)}<br /><span className="text-ink-muted">→ {when(b.endAt, b.timeZone)}</span></td>
+                          <td className="whitespace-nowrap px-4 py-3">{when(b.startAt, b.timeZone)}<br /><span className="text-ink-muted">→ {when(b.endAt, b.timeZone)}</span></td>
                           <td className="px-4 py-3">{inr(b.totalAmount)}<br /><span className="text-xs text-ink-muted">{b.payment === "PAID" ? "paid online, " : ""}+ {inr(b.deposit)} deposit</span></td>
                           <td className="px-4 py-3"><div className="flex flex-col items-start gap-1.5"><StatusBadge status={b.status} /><PaymentChip payment={b.payment} /></div></td>
                           <td className="px-4 py-3">

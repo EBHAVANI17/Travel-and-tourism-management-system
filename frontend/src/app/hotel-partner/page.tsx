@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { PaymentChip } from "@/components/PaymentChip";
 import { Loading } from "@/components/Loading";
 import { Alert } from "@/components/Alert";
+import { Kpis, Outlook, StatusFilter } from "@/components/console/Panels";
 import { useApiData } from "@/components/useApiData";
 
 const ACTIONS: Partial<Record<BookingStatus, { to: BookingStatus; label: string; danger?: boolean }[]>> = {
@@ -22,6 +23,7 @@ const ACTIONS: Partial<Record<BookingStatus, { to: BookingStatus; label: string;
 export default function HotelPartnerPage() {
   const { user } = useAuth();
   const { data, error, reload } = useApiData<HotelDashboard>("/hotel-partner/dashboard");
+  const [show, setShow] = useState<BookingStatus | null>(null);
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
 
   async function setStatus(b: StayBooking, status: BookingStatus) {
@@ -42,31 +44,23 @@ export default function HotelPartnerPage() {
 
   return (
     <>
-      <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Hotel partner"} title={<>Hotel <em>console</em></>}
-        text="Your properties, rooms and booking requests.">
+      <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Hotel partner"} title={<>Hotel <em>console</em></>}>
         <div className="flex flex-wrap gap-3">
-          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost">Payouts</Link>}
+          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost lg:hidden">Payouts</Link>}
           <Link href="/hotel-partner/hotels/new" className="btn-primary"><Plus size={16} /> Add property</Link>
         </div>
       </PageHeader>
-      <section className="container mt-8 grid gap-8">
+      <section className="container mt-6 grid gap-6">
         <Alert kind="success">{msg.ok}</Alert>
         <Alert>{msg.err ?? (error && error.status !== 403 ? error.message : "")}</Alert>
         {!data ? <Loading /> : <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[
-              { icon: Timer, label: "New requests", value: data.stats.pending },
-              { icon: CalendarCheck, label: "Arriving in 7 days", value: data.stats.arrivingSoon },
-              { icon: BedDouble, label: "Rooms listed", value: data.stats.rooms },
-              { icon: IndianRupee, label: "Earned (completed stays)", value: inr(data.stats.earned) },
-            ].map((k) => (
-              <div key={k.label} className="card p-5">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-peach"><k.icon size={18} /></span>
-                <p className="mt-4 text-sm text-ink-muted">{k.label}</p>
-                <p className="text-2xl font-semibold">{k.value}</p>
-              </div>
-            ))}
-          </div>
+          <Kpis items={[
+            { icon: Timer, label: "New requests", value: data.stats.pending, alert: data.stats.pending > 0 },
+            { icon: CalendarCheck, label: "Arriving in 7 days", value: data.stats.arrivingSoon },
+            { icon: BedDouble, label: "Rooms listed", value: data.stats.rooms },
+            { icon: IndianRupee, label: "Earned (completed stays)", value: inr(data.stats.earned) },
+          ]} />
+          {data.bookings.length > 0 && <Outlook rows={data.bookings.map((b) => ({ key: b.reference, day: b.checkIn, total: b.totalAmount, status: b.status, who: b.customerName ?? "Guest", what: `${b.roomName}, ${b.hotelName}` }))} />}
 
           {data.hotels.length === 0 && (
             <div className="card p-10 text-center">
@@ -79,7 +73,7 @@ export default function HotelPartnerPage() {
 
           {data.hotels.length > 0 && (
             <div>
-              <h2 className="mb-3 text-xl font-semibold">Booking requests</h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Booking requests</h2>{data.bookings.length > 0 && <StatusFilter rows={data.bookings} value={show} onChange={setShow} />}</div>
               {data.bookings.length === 0 ? <p className="card p-8 text-center text-ink-muted">No bookings yet. Travellers near your property will find you under Stays.</p> : (
                 <div className="card overflow-x-auto">
                   <table className="w-full min-w-[900px] text-left text-sm">
@@ -87,15 +81,15 @@ export default function HotelPartnerPage() {
                       <tr>{["Ref", "Guest", "Room", "Check-in → out", "Total", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                     </thead>
                     <tbody>
-                      {data.bookings.map((b) => (
+                      {data.bookings.filter((b) => !show || b.status === show).map((b) => (
                         <tr key={b.id} className="border-t border-line align-top hover:bg-mist/50">
-                          <td className="px-4 py-3 font-medium">{b.reference}</td>
+                          <td className="whitespace-nowrap px-4 py-3 font-medium">{b.reference}</td>
                           <td className="px-4 py-3"><strong>{b.customerName}</strong> <span className="text-xs text-ink-muted">· {b.guests} guest{b.guests === 1 ? "" : "s"}</span><br />
                             <a href={`tel:${b.contactPhone.replace(/\s/g, "")}`} className="text-xs text-navy hover:underline">{b.contactPhone}</a>
                             <span className="text-xs text-ink-muted"> · {b.customerEmail}</span>
                             {b.notes && <><br /><em className="text-xs text-ink-soft">&ldquo;{b.notes}&rdquo;</em></>}</td>
                           <td className="px-4 py-3">{b.roomName}{b.rooms > 1 ? ` × ${b.rooms}` : ""}<br /><span className="text-xs text-ink-muted">{b.hotelName}</span></td>
-                          <td className="px-4 py-3">{day(b.checkIn)}<br /><span className="text-ink-muted">→ {day(b.checkOut)} · {b.nights} night{b.nights === 1 ? "" : "s"}</span></td>
+                          <td className="whitespace-nowrap px-4 py-3">{day(b.checkIn)}<br /><span className="text-ink-muted">→ {day(b.checkOut)} · {b.nights} night{b.nights === 1 ? "" : "s"}</span></td>
                           <td className="px-4 py-3">{inr(b.totalAmount)}<br /><span className="text-xs text-ink-muted">{b.payment === "PAID" ? "paid online" : "at check-in"}</span></td>
                           <td className="px-4 py-3"><div className="flex flex-col items-start gap-1.5"><StatusBadge status={b.status} /><PaymentChip payment={b.payment} /></div></td>
                           <td className="px-4 py-3">
