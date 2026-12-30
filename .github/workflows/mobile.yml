@@ -37,7 +37,7 @@ jobs:
 
   # Unsigned simulator build: proves the iPhone app compiles and starts.
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     defaults: { run: { working-directory: mobile } }
     steps:
@@ -50,7 +50,7 @@ jobs:
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1 || {
-            grep -E "error:" "$RUNNER_TEMP/build.log" | head -20 | sed 's/^/::error::/'; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+            grep -E "error:" -A4 "$RUNNER_TEMP/build.log" | head -9 | sed 's/^/::error::/'; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
       - name: Start it in the simulator
         run: |
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if 'iPhone' in d['name']][-1])")

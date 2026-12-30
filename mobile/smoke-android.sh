@@ -5,6 +5,7 @@ set -uo pipefail
 apk=$1; shots=$2; mkdir -p "$shots"
 sdk=${ANDROID_HOME:?}; bin=$sdk/cmdline-tools/latest/bin; adb=$sdk/platform-tools/adb
 image="system-images;android-35;google_apis;x86_64"
+export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
 fail() { "$adb" exec-out screencap -p > "$shots/failed.png"; echo "::error::$1 | on screen: $(screen | grep -o 'text="[^"]\+"' | head -12 | tr '\n' ' ')"; "$adb" logcat -d | grep -E "AndroidRuntime|Capacitor|chromium" | tail -40; exit 1; }
 screen() { "$adb" shell uiautomator dump /sdcard/w.xml > /dev/null 2>&1; "$adb" shell cat /sdcard/w.xml 2>/dev/null; }
 wait_for() { for _ in $(seq 1 "$2"); do screen | grep -qE "$1" && return 0; sleep 3; done; return 1; }
