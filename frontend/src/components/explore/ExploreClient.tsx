@@ -4,12 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { ArrowUpRight, ChevronRight, List, Map as MapIcon, Navigation, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { ChevronRight, List, Map as MapIcon, Navigation, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import type { ExploreMeta, NearbyPlace, NearbyResult, PlaceCategory } from "@/lib/types";
 import { CITIES } from "@/lib/photos";
 import { img } from "@/lib/format";
-import { CATEGORY, MODE, directionsUrl, fare, km, loadOrigin, mins, saveOrigin, type Origin } from "@/lib/explore";
+import { CATEGORY, MODE, fare, km, loadOrigin, mins, saveOrigin, type Origin } from "@/lib/explore";
+import { goUrl } from "@/lib/navigate";
 import { OriginPicker, PeopleStepper, useMyLocation } from "./OriginPicker";
 import { PlaceSearch } from "./PlaceSearch";
 import { Alert } from "../Alert";
@@ -17,6 +18,7 @@ import { Alert } from "../Alert";
 const ExploreMap = dynamic(() => import("./ExploreMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-navy-wash" /> });
 
 const RADII = [1, 2, 3, 5, 10, 15];
+const PAGE = 40;
 
 export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   const [origin, setOriginState] = useState<Origin | null>(null);
@@ -29,12 +31,15 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
   const [error, setError] = useState("");
   const [activeId, setActiveId] = useState<number | null>(null);
   const [showMap, setShowMap] = useState(false);
+  const [show, setShow] = useState(PAGE);
   const listRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     const url = new URLSearchParams(window.location.search);
     const n = Number(url.get("people")); // from the home page search
     if (n >= 1 && n <= 20) setPeople(Math.floor(n));
+    const c = url.get("show")?.toUpperCase(); // e.g. /explore?show=food
+    if (c && c in CATEGORY) setCat(c as PlaceCategory);
     // a link can carry the starting point: /explore?lat=48.858&lng=2.295&from=Paris
     const lat = Number(url.get("lat")), lng = Number(url.get("lng"));
     if (url.get("lat") && url.get("lng") && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) setOrigin({ lat, lng, label: (url.get("from") || "this point").slice(0, 80) });
@@ -47,7 +52,7 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
     if (!origin) return;
     let cancelled = false;
     setLoading(true); setError("");
-    api<NearbyResult>(`/explore/nearby?lat=${origin.lat}&lng=${origin.lng}&radiusKm=${radius}&people=${people}&limit=100`)
+    api<NearbyResult>(`/explore/nearby?lat=${origin.lat}&lng=${origin.lng}&radiusKm=${radius}&people=${people}&limit=300`)
       .then((r) => { if (!cancelled) setData(r); })
       .catch((e) => { if (!cancelled) setError((e as Error).message); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -66,8 +71,12 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
       && (!term || `${r.place.name} ${r.place.summary} ${r.place.address ?? ""}`.toLowerCase().includes(term)));
   }, [data, cat, q]);
 
+  useEffect(() => { setShow(PAGE); }, [data, cat, q]);
+
   const select = (id: number) => {
     setActiveId(id);
+    const i = shown.findIndex((r) => r.place.id === id);
+    if (i >= show) { setShow(i + 1); setTimeout(() => listRef.current?.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: "nearest" }), 60); return; }
     listRef.current?.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
@@ -77,7 +86,7 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
         <div className="card grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div>
             <h2 className="text-3xl font-semibold">Where are you starting from?</h2>
-            <p className="mt-3 text-ink-soft">Share your location, or type any city in the world, to see sights, food, markets, parks and transport around it, how far each one is and the best way to get there.</p>
+            <p className="mt-3 text-ink-soft">Share your location, or type any city in the world, to see sights, restaurants, hotels, markets, parks and transport around it, how far each one is and the best way to get there.</p>
             <button onClick={locate} disabled={busy} className="btn-primary mt-6 py-3.5 text-base"><Navigation size={18} /> {busy ? "Finding you..." : "Use my location"}</button>
             {geoError && <p role="alert" className="mt-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{geoError}</p>}
             <p className="mt-5 flex items-start gap-2 text-sm text-ink-muted"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-navy" /> Your position stays on this device. Only a point rounded to about 100 m is used for the search, and it is never saved with your name or account.</p>
@@ -152,7 +161,8 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
             </div>
           )}
           <ol ref={listRef} className="grid gap-3 lg:max-h-[calc(100vh-150px)] lg:overflow-y-auto lg:pr-1">
-            {shown.map((r) => <PlaceRow key={r.place.id} r={r} origin={origin} active={r.place.id === activeId} onHover={() => setActiveId(r.place.id)} />)}
+            {shown.slice(0, show).map((r) => <PlaceRow key={r.place.id} r={r} active={r.place.id === activeId} onHover={() => setActiveId(r.place.id)} />)}
+            {shown.length > show && <li><button type="button" onClick={() => setShow(show + PAGE)} className="btn-ghost w-full">Show {Math.min(PAGE, shown.length - show)} more</button></li>}
           </ol>
         </div>
         <div className={clsx("min-w-0", !showMap && "hidden lg:block")}>
@@ -161,7 +171,7 @@ export function ExploreClient({ meta }: { meta: ExploreMeta }) {
         </div>
       </div>
       <p className="mt-6 flex items-start gap-2 text-xs text-ink-muted"><Sparkles size={14} className="mt-0.5 shrink-0" />
-        Distances are by road (estimated). Times and fares are estimates from local rates and change with traffic, time of day and demand. Directions open in Google Maps. Live places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a>; city list from <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer" className="underline">GeoNames</a> (CC BY 4.0).</p>
+        Distances are by road (estimated). Times and fares are estimates from local rates and change with traffic, time of day and demand. Live places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a>; city list from <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer" className="underline">GeoNames</a> (CC BY 4.0).</p>
     </section>
   );
 }
@@ -177,7 +187,7 @@ function CatChip({ active, onClick, label, count, color, Icon }: { active: boole
   );
 }
 
-function PlaceRow({ r, origin, active, onHover }: { r: NearbyPlace; origin: Origin; active: boolean; onHover: () => void }) {
+function PlaceRow({ r, active, onHover }: { r: NearbyPlace; active: boolean; onHover: () => void }) {
   const C = CATEGORY[r.place.category];
   const best = r.best;
   const M = best ? MODE[best.mode] : null;
@@ -200,9 +210,9 @@ function PlaceRow({ r, origin, active, onHover }: { r: NearbyPlace; origin: Orig
               <M.icon size={14} className="text-navy" /> {best.label} · {mins(best.minutes)}{fare(best, r.currency) && ` · ${fare(best, r.currency)}`}
             </span>
           )}
-          <a href={directionsUrl(origin, r.place, best?.mode)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-navy hover:text-navy">
-            <Navigation size={13} /> Directions <ArrowUpRight size={12} />
-          </a>
+          <Link href={goUrl(r.place, r.place.name, best?.mode)} className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-navy hover:text-navy">
+            <Navigation size={13} /> Directions
+          </Link>
           <Link href={`/explore/${r.place.id}`} className="inline-flex items-center gap-1 px-1 text-xs font-semibold text-navy hover:underline">All ways to go <ChevronRight size={13} /></Link>
         </div>
       </div>

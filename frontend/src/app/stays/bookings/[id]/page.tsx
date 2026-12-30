@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { ArrowUpRight, BedDouble, LogIn, LogOut, MapPin, MessageSquareText, Navigation, Phone, Printer, Users } from "lucide-react";
+import { ArrowUpRight, BedDouble, LogIn, LogOut, MapPin, MessageSquareText, Navigation, Phone, Printer, Users, Building2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
 import { directionsUrl } from "@/lib/explore";
+import { goUrl } from "@/lib/navigate";
 import { KIND, clock, day } from "@/lib/stays";
 import type { StayBooking } from "@/lib/types";
 import { Loading } from "@/components/Loading";
@@ -52,6 +53,7 @@ function Confirmation({ id }: { id: string }) {
         <Alert>{msg}</Alert>
       </>}
       actions={<>
+        <Link href={goUrl({ lat: b.hotelLat, lng: b.hotelLng }, b.hotelName, "CAB")} className="btn-soft"><Building2 size={16} /> See the way in 3D</Link>
         <a href={directionsUrl(null, { lat: b.hotelLat, lng: b.hotelLng }, "CAB")} target="_blank" rel="noopener noreferrer" className="btn-soft"><Navigation size={16} /> Directions <ArrowUpRight size={14} /></a>
         <a href={`tel:${b.hotelPhone.replace(/\s/g, "")}`} className="btn-ghost"><Phone size={16} /> Call {b.hotelPhone}</a>
         <button onClick={() => window.print()} className="btn-ghost"><Printer size={16} /> Print</button>

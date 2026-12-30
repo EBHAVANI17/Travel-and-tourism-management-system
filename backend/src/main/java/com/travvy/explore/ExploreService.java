@@ -43,7 +43,7 @@ public class ExploreService {
         double radius = query.radiusKm() == null ? DEFAULT_RADIUS_KM : query.radiusKm();
         if (!(radius >= 0.2 && radius <= MAX_RADIUS_KM)) throw ApiException.bad("Radius must be between 0.2 and 25 km.");
         int people = people(query.people());
-        int limit = query.limit() == null ? 60 : Math.max(1, Math.min(100, query.limit()));
+        int limit = query.limit() == null ? 60 : Math.max(1, Math.min(300, query.limit()));
         Set<PlaceCategory> cats = categories(query.categories());
         String q = query.q() == null ? "" : query.q().trim().toLowerCase(Locale.ROOT);
         if (q.length() > 80) throw ApiException.bad("Search text is too long.");
@@ -172,7 +172,7 @@ public class ExploreService {
                 || p.getCategory().name().toLowerCase(Locale.ROOT).contains(q);
     }
 
-    private static double coordinate(Double v, double max, String name) {
+    static double coordinate(Double v, double max, String name) {
         if (v == null || v.isNaN() || v < -max || v > max)
             throw ApiException.bad("Please share a valid location (" + name + ").");
         return v;

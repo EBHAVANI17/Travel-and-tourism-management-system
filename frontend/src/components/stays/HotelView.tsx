@@ -5,11 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowUpRight, BadgeCheck, Check, Coffee, LogIn, LogOut, MapPin, Minus, Navigation, Phone, Plus, ShieldAlert, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BadgeCheck, Check, Coffee, LogIn, LogOut, MapPin, Minus, Navigation, Phone, Plus, ShieldAlert, Users, Building2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
 import type { HotelCard, RoomCard, StayBooking, StayQuoteView } from "@/lib/types";
 import { directionsUrl, km, loadOrigin, type Origin } from "@/lib/explore";
+import { goUrl } from "@/lib/navigate";
 import { KIND, clock, day, loadDates, nightsBetween, saveDates, type StayDates } from "@/lib/stays";
 import { Geo } from "../rentals/geo";
 import { DatesPicker } from "./DatesPicker";
@@ -187,7 +188,8 @@ export function HotelView({ initial }: { initial: HotelCard }) {
           )}
           <ExploreMap label="Property location" className="h-64 overflow-hidden rounded-3xl border border-line shadow-soft" origin={origin}
             shops={[{ id: hotel.id, name: hotel.name, lat: hotel.lat, lng: hotel.lng, href: `/stays/hotels/${hotel.id}`, emoji: K.emoji, linkText: "See rooms" }]} />
-          <a href={directionsUrl(origin, hotel, "CAB")} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
+          <Link href={goUrl(hotel, hotel.name, "CAB")} className="btn-primary w-full"><Building2 size={16} /> See the way in 3D</Link>
+          <a href={directionsUrl(origin, hotel, "CAB")} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full">
             <Navigation size={16} /> Directions <ArrowUpRight size={14} />
           </a>
         </div>

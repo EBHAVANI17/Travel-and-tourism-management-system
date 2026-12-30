@@ -68,7 +68,7 @@ function Fit({ points, focus }: { points: [number, number][]; focus?: [number, n
   return null;
 }
 
-export default function ExploreMap({ origin, pins = [], shops = [], activeId, onSelect, route, className, label = "Map of nearby places" }: {
+export default function ExploreMap({ origin, pins = [], shops = [], activeId, onSelect, route, path, className, label = "Map of nearby places" }: {
   origin: { lat: number; lng: number; label: string } | null;
   pins?: Pin[];
   /** rental shops, shown with their own pin; activeId/onSelect refer to shop ids when only shops are given */
@@ -78,6 +78,8 @@ export default function ExploreMap({ origin, pins = [], shops = [], activeId, on
   onSelect?: (id: number) => void;
   /** draw a dashed line from the origin to this place */
   route?: PlaceCard | null;
+  /** a street route as [lng, lat] points */
+  path?: [number, number][];
   className?: string;
 }) {
   const points = useMemo(() => {
@@ -103,6 +105,7 @@ export default function ExploreMap({ origin, pins = [], shops = [], activeId, on
         {origin && route && (
           <Polyline positions={[[origin.lat, origin.lng], [route.lat, route.lng]]} pathOptions={{ color: "#03233A", weight: 3, dashArray: "6 8" }} />
         )}
+        {path && path.length > 1 && <Polyline positions={path.map(([x, y]) => [y, x] as [number, number])} pathOptions={{ color: "#E8703A", weight: 6 }} />}
         {pins.map(({ place, distanceKm }) => (
           <Marker key={place.id} position={[place.lat, place.lng]} icon={pinIcon(place, place.id === activeId)}
             zIndexOffset={place.id === activeId ? 500 : 0}

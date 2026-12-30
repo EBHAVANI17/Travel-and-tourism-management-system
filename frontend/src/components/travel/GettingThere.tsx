@@ -5,6 +5,7 @@ import { Compass } from "lucide-react";
 import { api } from "@/lib/api";
 import type { TravelPlan } from "@/lib/types";
 import { directionsUrl, exploreUrl, km, loadOrigin, saveOrigin, type Origin } from "@/lib/explore";
+import { goUrl } from "@/lib/navigate";
 import { OriginPicker } from "../explore/OriginPicker";
 import { Alert } from "../Alert";
 import { OptionCard } from "./OptionCard";
@@ -39,6 +40,7 @@ export function GettingThere({ name, lat, lng }: { name: string; lat: number; ln
             {[...plan.options].sort((a, b) => Number(b.mode === plan.recommended) - Number(a.mode === plan.recommended))
               .map((o) => <OptionCard key={o.mode} o={o} best={o.mode === plan.recommended} why={plan.why} currency={plan.currency} href={directionsUrl(origin, { lat, lng }, o.mode)} />)}
           </ul>
+          {plan.straightKm <= 600 && <Link href={goUrl({ lat, lng }, name.split(",")[0])} className="btn-soft mt-3"><Compass size={16} /> See the way in 3D</Link>}
           <p className="mt-3 text-xs text-ink-muted">Times are estimates from the distance, not a timetable. Travel to the starting point is not part of the trip price unless it says so.</p>
         </>
       )}

@@ -283,6 +283,10 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.results[*].place.name", hasItem("Louvre Museum")));
         mvc.perform(get("/api/explore/route?fromLat=12.97&fromLng=77.59&toLat=48.86&toLng=2.30")).andExpect(jsonPath("$.recommended").value("FLIGHT"));
         mvc.perform(get("/api/explore/route?fromLat=12.97&fromLng=77.59")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/explore/directions?fromLat=12.97&fromLng=77.59&toLat=12.98&toLng=77.60")).andExpect(jsonPath("$.state").value("OFF"));
+        mvc.perform(get("/api/explore/directions?fromLat=12.97&fromLng=77.59&toLat=48.86&toLng=2.30")).andExpect(jsonPath("$.state").value("TOO_FAR"));
+        mvc.perform(get("/api/explore/directions?fromLat=12.97&fromLng=77.59&toLat=12.98&toLng=77.60&mode=ROCKET")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/explore/directions?fromLat=NaN&fromLng=77.59&toLat=12.98&toLng=77.60")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/explore/search?q=orion mall")).andExpect(jsonPath("$[0].area").value("Bengaluru"));
         mvc.perform(get("/api/explore/search?q=nairobi")).andExpect(jsonPath("$[0].area").value("Kenya"));
         mvc.perform(get("/api/packages?q=kyoto")).andExpect(jsonPath("$", hasSize(1)));

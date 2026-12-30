@@ -15,7 +15,7 @@ const sections: LegalSection[] = [
       <li><strong>Payments:</strong> amount, status and the payment and refund IDs from Razorpay. The card, UPI or bank details you pay with go straight to Razorpay; we never see or store them.</li>
       <li><strong>Partners&rsquo; bank details:</strong> the account or UPI ID a business wants to be paid to, stored encrypted and used only to pay it.</li>
       <li><strong>Reviews and messages</strong> you write, and the contact form.</li>
-      <li><strong>Location, only when you allow it:</strong> in Explore nearby, Stays and Rentals your browser&rsquo;s location is rounded to about 100 m, used for that search and not stored with your name or account. To find places in a new area we remember only that a 5 km square was looked up, not who asked.</li>
+      <li><strong>Location, only when you allow it:</strong> in Explore nearby, Stays and Rentals your browser&rsquo;s location is rounded to about 100 m, used for that search and not stored with your name or account. To find places in a new area we remember only that a 5 km square was looked up, not who asked. For directions, our server passes the rounded start and the destination to a route service, without your name or your IP address. While you are guided live, your exact position is used only inside your browser.</li>
       <li><strong>Technical logs:</strong> IP address, pages requested and errors, kept for security and to fix problems.</li>
     </ul>
   </> },
@@ -34,7 +34,7 @@ const sections: LegalSection[] = [
       <li><strong>The partner you book with</strong> (agency, hotel, homestay or rental shop) gets your name, phone, email and the booking details, so they can serve you.</li>
       <li><strong>Razorpay</strong> processes online payments and refunds.</li>
       <li><strong>Email and SMS providers</strong> deliver our messages to you.</li>
-      <li><strong>OpenStreetMap services</strong> supply the map and places around a point. We ask for a 5 km square, without your name or exact position. The map pictures load straight to your browser, so that service sees your IP address.</li>
+      <li><strong>OpenStreetMap services</strong> supply the map and places around a point. We ask for a 5 km square, without your name or exact position. The map pictures load straight to your browser, so that service sees your IP address. The 3D map loads the same way from OpenFreeMap, with heights of hills from Amazon Web Services.</li>
       <li><strong>Our hosting provider</strong> stores the data on servers we control.</li>
       <li><strong>Authorities</strong>, only when Indian law requires it.</li>
     </ul>

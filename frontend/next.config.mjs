@@ -4,13 +4,20 @@ const API_URL = process.env.API_URL || "http://localhost:8081";
 // Content-Security-Policy. Next.js needs inline scripts for hydration; everything else is locked down to
 // this site plus Razorpay Checkout. Images may come from any HTTPS host (photos, map tiles).
 const dev = process.env.NODE_ENV !== "production";
+// the 3D map loads its style, tiles and terrain heights from these (see src/lib/map.ts)
+const origin = (u) => new URL(u.replace(/[{}]/g, "")).origin;
+const MAP_HOSTS = [...new Set([
+  origin(process.env.NEXT_PUBLIC_MAP_STYLE_URL || "https://tiles.openfreemap.org"),
+  ...(process.env.NEXT_PUBLIC_MAP_HOSTS || "").split(/\s+/).filter(Boolean), // for a style whose tiles are on other hosts
+  ...(process.env.NEXT_PUBLIC_TERRAIN_URL === "off" ? [] : [origin(process.env.NEXT_PUBLIC_TERRAIN_URL || "https://s3.amazonaws.com")]),
+])].join(" ");
 const CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://*.razorpay.com${dev ? " ws:" : ""}`,
+  `connect-src 'self' https://*.razorpay.com ${MAP_HOSTS}${dev ? " ws:" : ""}`,
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",
   "worker-src 'self'",
   "manifest-src 'self'",

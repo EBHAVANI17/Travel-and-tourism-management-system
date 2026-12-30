@@ -1,4 +1,4 @@
-import { Bike, Building2, Car, CarFront, CarTaxiFront, Footprints, HeartPulse, Landmark, Plane, ShoppingBag, Store, Train, Trees, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BedDouble, Bike, Building2, Car, CarFront, CarTaxiFront, Footprints, HeartPulse, Landmark, Plane, ShoppingBag, Store, Train, Trees, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import type { PlaceCategory, TravelMode, TravelOption } from "./types";
 import { inr } from "./format";
 
@@ -7,6 +7,7 @@ const money = (v: number, currency: string) => (currency === "INR" ? inr(v)
   : new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 0 }).format(v));
 
 export const CATEGORY: Record<PlaceCategory, { label: string; plural: string; icon: LucideIcon; color: string; emoji: string }> = {
+  STAY:    { label: "Hotel",      plural: "Hotels",      icon: BedDouble,       color: "#8A5A83", emoji: "🛏️" },
   TEMPLE:  { label: "Place of worship", plural: "Worship",     icon: Landmark,        color: "#C9783A", emoji: "🛕" },
   MALL:    { label: "Mall",       plural: "Malls",       icon: ShoppingBag,     color: "#6C5CB8", emoji: "🛍️" },
   FOOD:    { label: "Food",       plural: "Food",        icon: UtensilsCrossed, color: "#C2453B", emoji: "🍽️" },

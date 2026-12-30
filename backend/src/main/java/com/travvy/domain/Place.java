@@ -30,6 +30,8 @@ public class Place {
     /** TRAVVY: added by us. OSM: looked up from OpenStreetMap. */
     private String source = "TRAVVY";
     private String osmRef;
+    private String website;
+    private String phone;
     private boolean active = true;
     private Instant updatedAt = Instant.now();
 
@@ -69,6 +71,10 @@ public class Place {
     public void setSource(String source) { this.source = source; }
     public String getOsmRef() { return osmRef; }
     public void setOsmRef(String osmRef) { this.osmRef = osmRef; }
+    public String getWebsite() { return website; }
+    public void setWebsite(String website) { this.website = website; }
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
     public boolean isStartPoint() { return startPoint; }
     public void setStartPoint(boolean startPoint) { this.startPoint = startPoint; }
     public boolean isActive() { return active; }

@@ -43,7 +43,7 @@ public class LivePlaces {
     static final String METRO = "Metro station";
     private static final Logger LOG = LoggerFactory.getLogger(LivePlaces.class);
     private static final double CELL = 0.05;
-    private static final int KEEP_DAYS = 30, ENOUGH_OF_OUR_OWN = 12, MAX_LOOKUPS_PER_10_MIN = 40;
+    private static final int KEEP_DAYS = 30, MAX_LOOKUPS_PER_10_MIN = 40;
     private static final Duration RETRY = Duration.ofMinutes(5);
 
     private final PlaceRepository places;
@@ -73,7 +73,6 @@ public class LivePlaces {
         String cell = row + ":" + col;
         if (known(cell)) return State.OK;
         double cLat = row * CELL, cLng = col * CELL;
-        if (curatedAround(lat, lng) >= ENOUGH_OF_OUR_OWN) return State.OFF;
         Instant last = failed.get(cell);
         if (last != null && last.isAfter(Instant.now().minus(RETRY))) return State.UNAVAILABLE;
         try {
@@ -101,11 +100,6 @@ public class LivePlaces {
         return n != null && n > 0;
     }
 
-    private long curatedAround(double lat, double lng) {
-        return places.findInBox(lat - Geo.latDeg(4), lat + Geo.latDeg(4), lng - Geo.lngDeg(4, lat), lng + Geo.lngDeg(4, lat))
-                .stream().filter(p -> p.getSource().equals("TRAVVY")).count();
-    }
-
     /** A shared public service sits behind this, so there is a ceiling on how often we call it. */
     private boolean allowed() {
         synchronized (recent) {
@@ -128,7 +122,8 @@ public class LivePlaces {
                 + "nwr[leisure=park][name][wikidata]" + near + ";out center 12;"
                 + "nwr[railway=station][name]" + near + ";out center 30;"
                 + "nwr[amenity=hospital][name]" + near + ";out center 10;"
-                + "node[amenity~\"^(restaurant|cafe)$\"][name][cuisine]" + close + ";out 30;";
+                + "nwr[amenity~\"^(restaurant|cafe)$\"][name][cuisine]" + close + ";out center 80;"
+                + "nwr[tourism~\"^(hotel|guest_house|hostel|motel|apartment)$\"][name]" + close + ";out center 60;";
         HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(18))
                 .header("Content-Type", "application/x-www-form-urlencoded").header("User-Agent", "travel-web-app/1.0")
                 .POST(HttpRequest.BodyPublishers.ofString("data=" + URLEncoder.encode(q, StandardCharsets.UTF_8))).build();
@@ -161,6 +156,8 @@ public class LivePlaces {
             p.setAddress(cut(address(t), 255));
             p.setOpenHours(cut(first(t, "opening_hours"), 160));
             p.setEntryFee(switch (t.path("fee").asText("")) { case "no" -> "Free entry"; case "yes" -> "Ticket needed"; default -> null; });
+            p.setWebsite(website(first(t, "website", "contact:website")));
+            p.setPhone(phone(first(t, "phone", "contact:phone")));
             WorldCities.City c = cities.nearest(p.getLat(), p.getLng());
             p.setCity(c == null ? "Elsewhere" : cut(c.name(), 80));
             p.setCountry(c == null ? null : c.countryCode());
@@ -183,13 +180,37 @@ public class LivePlaces {
         } else if (amenity.equals("restaurant") || amenity.equals("cafe")) {
             String cuisine = t.path("cuisine").asText("").split(";")[0].replace('_', ' ').trim();
             String kind = amenity.equals("cafe") ? "café" : "restaurant";
-            set(p, PlaceCategory.FOOD, cuisine.isEmpty() ? upper(kind) : upper(cuisine) + " " + kind);
+            String diet = switch (t.path("diet:vegetarian").asText("")) { case "only" -> ", vegetarian only"; case "yes" -> ", vegetarian dishes"; default -> ""; };
+            set(p, PlaceCategory.FOOD, (cuisine.isEmpty() ? upper(kind) : upper(cuisine) + " " + kind) + diet);
+        } else if (STAYS.containsKey(tourism)) {
+            String stars = t.path("stars").asText("").trim();
+            set(p, PlaceCategory.STAY, stars.matches("[1-5]") ? stars + "-star " + STAYS.get(tourism).toLowerCase(Locale.ROOT) : STAYS.get(tourism));
         } else if (t.path("shop").asText("").equals("mall")) set(p, PlaceCategory.MALL, "Shopping mall");
         else if (amenity.equals("marketplace")) set(p, PlaceCategory.MARKET, "Market");
         else if (amenity.equals("hospital")) set(p, PlaceCategory.HEALTH, t.path("emergency").asText("").equals("yes") ? "Hospital with emergency care" : "Hospital");
         else if (t.path("leisure").asText("").equals("park") && tourism.isEmpty()) set(p, PlaceCategory.PARK, "Park");
         else set(p, PlaceCategory.SIGHT, tourism.isEmpty() || tourism.equals("attraction")
                     ? t.has("historic") ? upper(t.path("historic").asText().replace('_', ' ').replace("yes", "historic place")) : "Attraction" : upper(tourism.replace('_', ' ')));
+    }
+
+    private static final Map<String, String> STAYS = Map.of("hotel", "Hotel", "guest_house", "Guest house", "hostel", "Hostel", "motel", "Motel", "apartment", "Holiday apartment");
+
+    /** Anyone can edit OpenStreetMap, so only plain web addresses are let through to our links. */
+    static String website(String s) {
+        if (s == null) return null;
+        String u = s.split(";")[0].trim();
+        if (!u.contains("://") && u.matches("[\\w-]+(\\.[\\w-]+)+(/.*)?")) u = "https://" + u;
+        try {
+            URI uri = URI.create(u);
+            boolean web = "https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme());
+            return web && uri.getHost() != null && uri.getUserInfo() == null && u.length() <= 300 ? u : null;
+        } catch (IllegalArgumentException e) { return null; }
+    }
+
+    static String phone(String s) {
+        if (s == null) return null;
+        String n = s.split("[;,]")[0].trim();
+        return n.matches("\\+?[\\d ()./-]{5,40}") ? n : null;
     }
 
     private static void set(Place p, PlaceCategory c, String summary) { p.setCategory(c); p.setSummary(cut(summary, 255)); }
@@ -205,7 +226,7 @@ public class LivePlaces {
             if (known.containsKey(p.getOsmRef())) {
                 Place old = known.get(p.getOsmRef());
                 old.setName(p.getName()); old.setCategory(p.getCategory()); old.setSummary(p.getSummary());
-                old.setOpenHours(p.getOpenHours()); old.setLat(p.getLat()); old.setLng(p.getLng());
+                old.setOpenHours(p.getOpenHours()); old.setWebsite(p.getWebsite()); old.setPhone(p.getPhone()); old.setLat(p.getLat()); old.setLng(p.getLng());
                 continue;
             }
             if (same(p, ours) || same(p, kept)) continue;

@@ -66,6 +66,8 @@ travvy:
   # run your own Overpass server, or pay for one, before a busy launch. Empty = our own places only.
   live-places-url: ${LIVE_PLACES_URL:https://overpass-api.de/api/interpreter}
   # daily European Central Bank reference rates, only to show about what a rupee price is in another currency. Empty = rupees only.
+  # street routes; PROFILE becomes car, bike or foot
+  routing-url: ${ROUTING_URL:https://routing.openstreetmap.de/routed-PROFILE/route/v1/driving/}
   fx-url: ${FX_URL:https://api.frankfurter.dev/v1/latest?base=INR}
   workers:
     enabled: ${WORKERS_ENABLED:true}

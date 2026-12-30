@@ -14,8 +14,13 @@ public class ExploreController {
     private final ExploreService explore;
 
     private final LivePlaces live;
+    private final Directions directions;
 
-    public ExploreController(ExploreService explore, LivePlaces live) { this.explore = explore; this.live = live; }
+    public ExploreController(ExploreService explore, LivePlaces live, Directions directions) {
+        this.explore = explore;
+        this.live = live;
+        this.directions = directions;
+    }
 
     @GetMapping("/meta")
     public Meta meta() { return explore.meta(); }
@@ -37,6 +42,14 @@ public class ExploreController {
                                     @RequestParam(required = false) Double toLat, @RequestParam(required = false) Double toLng,
                                     @RequestParam(required = false) Integer people) {
         return explore.route(fromLat, fromLng, toLat, toLng, people);
+    }
+
+    /** The street route and its turns, for the directions page. */
+    @GetMapping("/directions")
+    public Directions.Route directions(@RequestParam(required = false) Double fromLat, @RequestParam(required = false) Double fromLng,
+                                       @RequestParam(required = false) Double toLat, @RequestParam(required = false) Double toLng,
+                                       @RequestParam(defaultValue = "CAR") String mode) {
+        return directions.route(fromLat, fromLng, toLat, toLng, mode);
     }
 
     @GetMapping("/places/{id}")

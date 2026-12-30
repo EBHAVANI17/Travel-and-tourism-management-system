@@ -207,6 +207,9 @@ sequenceDiagram
 * **Time zones:** every hotel and rental shop has a `time_zone`, taken from the nearest city in the GeoNames list whenever its position is saved (`WorldCities.zone`). Rows from before phase 8 are filled in at start-up.
 * **Rental times** travel as the clock on the shop's wall (`2026-05-01T09:00`, no offset) and the API turns them into an exact moment. Times with an offset still work. Emails, booking pages and the partner console show the shop's time.
 * **Stays** use the date at the property for "today": earliest check-in, cancellation limit and account deletion.
+* **Hotels and restaurants:** the live lookup also brings hotels, guest houses and restaurants with their contact details. Hotels from OpenStreetMap are shown as "not on Travvy yet", without prices. Only plain `http(s)` website addresses are kept.
+* **Directions (`/directions`):** `Directions` asks an OSRM server (`ROUTING_URL`) for the street route and writes the turns. The start is rounded to about 100 m, answers are kept in memory for an hour, and calls are capped at 50 a minute. The page draws the route with MapLibre on 3D buildings and hills. Live guidance runs in the browser: the exact position never leaves it. Without WebGL or the map service, the flat map is shown.
+* **Google 3D:** the page links to Google Earth and Street View for the same spot. Google's photo-real 3D tiles inside our own page would need a paid Google Maps key.
 * **Exchange rates:** `FxRates` reads one daily table (`FX_URL`), keeps the last one in `fx_rates`, and refreshes it in the background at most twice a day. Rates older than 7 days are not used: the picker disappears and prices are in rupees. `GET /api/meta/currencies`. Nothing about the visitor is sent.
 * **Display only:** the browser converts and remembers the choice on the device. Prices, bookings, payments and refunds stay in rupees.
 
@@ -293,5 +296,6 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 7. Worldwide ✅ | City search, live OpenStreetMap places, local fares, routes between cities, trips and stays abroad |
 | 8. Local money and time ✅ | Prices shown in the traveller's currency, rentals and stays on local time, sample rental shops abroad |
 | 9. Partner payouts ✅ | Fee per booking, what each partner is owed, encrypted bank details, admin payouts with bank references, statements; My trips, booking and account pages redesigned |
+| 10 | 3D directions with live guidance; real hotels and restaurants worldwide |
 
 Each phase ends with working, tested software that can be demoed to clients.

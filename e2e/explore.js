@@ -28,7 +28,7 @@ const NEW_PLACE = 'Rajajinagar Darshini ' + (Date.now() % 100000);
   check('Mahalakshmi Temple listed', await page.getByRole('link', { name: 'Sri Mahalakshmi Temple' }).first().isVisible());
   check('privacy note', await page.getByText(/rounded to ~100 m and never stored/).isVisible());
   const dir = await page.locator('li[data-id] a', { hasText: 'Directions' }).first().getAttribute('href');
-  check('directions link uses rounded origin', dir.startsWith('https://www.google.com/maps/dir/?') && dir.includes('origin=13.015%2C77.554'));
+  check('directions open our own page, without the start in the address', dir.startsWith('/directions?to=') && !dir.includes('13.015'));
   await page.locator('.travvy-pin').nth(5).waitFor({ timeout: 15000 }).catch(() => {});
   check('map rendered with pins', (await page.locator('.travvy-pin').count()) > 5 && (await page.locator('.travvy-origin').count()) === 1);
   await page.waitForTimeout(800);

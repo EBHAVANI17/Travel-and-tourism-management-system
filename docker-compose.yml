@@ -51,6 +51,7 @@ services:
       # set to nothing in .env to switch these off
       LIVE_PLACES_URL: ${LIVE_PLACES_URL-https://overpass-api.de/api/interpreter}
       FX_URL: ${FX_URL-https://api.frankfurter.dev/v1/latest?base=INR}
+      ROUTING_URL: ${ROUTING_URL-https://routing.openstreetmap.de/routed-PROFILE/route/v1/driving/}
     # not published: the web container proxies /api to it
 
   frontend:
@@ -60,6 +61,9 @@ services:
         API_URL: http://backend:8081
         NEXT_PUBLIC_TILE_URL: ${MAP_TILE_URL:-}
         NEXT_PUBLIC_TILE_ATTRIBUTION: ${MAP_TILE_ATTRIBUTION:-}
+        NEXT_PUBLIC_MAP_STYLE_URL: ${MAP_STYLE_URL:-}
+        NEXT_PUBLIC_MAP_HOSTS: ${MAP_HOSTS:-}
+        NEXT_PUBLIC_TERRAIN_URL: ${MAP_TERRAIN_URL:-}
         NEXT_PUBLIC_SITE_URL: ${PUBLIC_URL:-http://localhost:3000}
         NEXT_PUBLIC_LEGAL_NAME: ${LEGAL_NAME:-}
         NEXT_PUBLIC_LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}

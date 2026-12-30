@@ -5,11 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowUpRight, BadgeCheck, Check, Clock, IdCard, MapPin, Minus, Navigation, Phone, Plus, ShieldAlert, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BadgeCheck, Check, Clock, IdCard, MapPin, Minus, Navigation, Phone, Plus, ShieldAlert, Users, Building2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
 import type { QuoteView, RentalBooking, ShopCard, VehicleCard } from "@/lib/types";
 import { directionsUrl, km, loadOrigin, type Origin } from "@/lib/explore";
+import { goUrl } from "@/lib/navigate";
 import { VEHICLE, hoursBetween, loadPeriod, rates, savePeriod } from "@/lib/rentals";
 import { whenTyped } from "@/lib/local-time";
 import { Geo } from "./geo";
@@ -176,7 +177,8 @@ export function ShopView({ initial }: { initial: ShopCard }) {
           )}
           <ExploreMap label="Shop location" className="h-64 overflow-hidden rounded-3xl border border-line shadow-soft" origin={origin}
             shops={[{ id: shop.id, name: shop.name, lat: shop.lat, lng: shop.lng, href: `/rentals/shops/${shop.id}` }]} />
-          <a href={directionsUrl(origin, shop, "WALK")} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
+          <Link href={goUrl(shop, shop.name, "WALK")} className="btn-primary w-full"><Building2 size={16} /> See the way in 3D</Link>
+          <a href={directionsUrl(origin, shop, "WALK")} target="_blank" rel="noopener noreferrer" className="btn-ghost w-full">
             <Navigation size={16} /> Directions to the shop <ArrowUpRight size={14} />
           </a>
         </div>

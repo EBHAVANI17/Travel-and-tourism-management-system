@@ -4,7 +4,7 @@ import { Logo } from "./Logo";
 
 const PRIVATE = ["/trips", "/account", "/partner"];
 const cols = [
-  { title: "Explore", links: [["All packages", "/packages"], ["Explore nearby", "/explore"], ["Hotels & homestays", "/stays"], ["Scooters, bikes & cars", "/rentals"], ["Traveller guide", "/guide"], ["Saved", "/saved"]] },
+  { title: "Explore", links: [["All packages", "/packages"], ["Explore nearby", "/explore"], ["Restaurants & cafés", "/explore?show=food"], ["Hotels & homestays", "/stays"], ["Scooters, bikes & cars", "/rentals"], ["Traveller guide", "/guide"], ["Saved", "/saved"]] },
   { title: "Partners", links: [["List your agency", "/register?type=agency"], ["List your hotel or homestay", "/register?type=hotel"], ["List your rental shop", "/register?type=rental"], ["Partner console", "/partner"]] },
   { title: "Support", links: [["My trips", "/trips"], ["Your account", "/account"], ["FAQs", "/#faq"], ["Cancellations & refunds", "/refunds"]] },
 ];

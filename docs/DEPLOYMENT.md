@@ -49,6 +49,8 @@ Fill in `.env`:
 | `TWILIO_*` | For SMS. Indian numbers need a DLT-registered sender ID and templates |
 | `LEGAL_NAME`, `LEGAL_ADDRESS`, `SUPPORT_*`, `GRIEVANCE_*` | Your company details, shown on the legal and contact pages |
 | `LIVE_PLACES_URL` | Your own or a paid Overpass server. The default public one is shared and slows down or refuses when busy. Empty turns live places off |
+| `ROUTING_URL` | Your own OSRM server or a paid one. The default public one allows light use only. Empty turns street routes off |
+| `MAP_STYLE_URL` | Leave unset for OpenFreeMap (free, no key), or a MapLibre style of your own. Put any other hosts it loads from in `MAP_HOSTS` |
 | `FX_URL` | Leave unset for daily European Central Bank rates from Frankfurter, or your own copy. Empty shows prices in rupees only. The server needs outbound HTTPS to it |
 | `MAP_TILE_URL` | A tile provider or self-hosted tiles. OpenStreetMap's public servers are not for production traffic |
 

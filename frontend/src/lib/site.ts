@@ -13,5 +13,5 @@ export const SITE = {
   supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE || "",
   grievanceOfficer: process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER || "Grievance Officer",
   grievanceEmail: process.env.NEXT_PUBLIC_GRIEVANCE_EMAIL || process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "grievance@travvy.example",
-  policiesUpdated: "27 December 2026",
+  policiesUpdated: "30 December 2026",
 };

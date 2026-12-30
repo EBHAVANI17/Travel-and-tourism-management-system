@@ -41,12 +41,12 @@ export interface PartnerPackage { id: number; name: string; location: string; ca
 export interface Dashboard { revenue: number; pending: number; travellers: number; packages: PartnerPackage[]; bookings: Booking[]; }
 
 // ---------- Explore nearby ----------
-export type PlaceCategory = "SIGHT" | "TEMPLE" | "MALL" | "FOOD" | "PARK" | "MARKET" | "TRANSIT" | "HEALTH";
+export type PlaceCategory = "SIGHT" | "FOOD" | "STAY" | "TEMPLE" | "MALL" | "PARK" | "MARKET" | "TRANSIT" | "HEALTH";
 export type TravelMode = "WALK" | "METRO" | "AUTO" | "CAB" | "SCOOTER" | "CAR" | "TRAIN" | "FLIGHT";
 
 export interface PlaceCard {
   id: number; city: string; name: string; category: PlaceCategory; summary: string;
-  lat: number; lng: number; address?: string; openHours?: string; entryFee?: string; source?: "TRAVVY" | "OSM";
+  lat: number; lng: number; address?: string; openHours?: string; entryFee?: string; source?: "TRAVVY" | "OSM"; website?: string; phone?: string;
 }
 export interface TravelOption {
   mode: TravelMode; label: string; minutes: number; fareMin: number; fareMax: number; perDay: boolean;

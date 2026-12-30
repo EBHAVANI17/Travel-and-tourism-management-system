@@ -3,10 +3,11 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { ArrowLeft, ArrowUpRight, Clock, Info, Lightbulb, MapPin, Navigation, Ticket, Timer } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Clock, Globe2, Info, Lightbulb, MapPin, Navigation, Phone, Ticket, Timer } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PlaceDetail } from "@/lib/types";
 import { CATEGORY, directionsUrl, km, loadOrigin, mins, saveOrigin, type Origin } from "@/lib/explore";
+import { goUrl } from "@/lib/navigate";
 import { OptionCard } from "../travel/OptionCard";
 import { OriginPicker, PeopleStepper } from "./OriginPicker";
 import { RentalsNearby } from "../rentals/RentalsNearby";
@@ -61,6 +62,13 @@ export function PlaceView({ initial }: { initial: PlaceDetail }) {
               <ul className="mt-5 flex flex-wrap gap-2">
                 {facts.map((f) => <li key={f.label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm"><f.icon size={14} className="text-navy" />{f.label}</li>)}
               </ul>
+              {(p.website || p.phone) && (
+                <p className="mt-4 flex flex-wrap gap-2 text-sm">
+                  {p.website && <a href={p.website} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost py-2 text-sm"><Globe2 size={15} /> Website <ArrowUpRight size={13} /></a>}
+                  {p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className="btn-ghost py-2 text-sm"><Phone size={15} /> {p.phone}</a>}
+                </p>
+              )}
+              {p.category === "STAY" && p.source === "OSM" && <p className="mt-3 text-sm text-ink-muted">This hotel doesn&rsquo;t sell rooms on Travvy yet. Contact it directly, or see <Link className="font-semibold text-navy underline" href={`/stays?lat=${p.lat}&lng=${p.lng}&near=${encodeURIComponent(p.name)}`}>stays you can book nearby</Link>.</p>}
             </div>
           </div>
         </div>
@@ -123,8 +131,9 @@ export function PlaceView({ initial }: { initial: PlaceDetail }) {
           <div className="lg:sticky lg:top-24">
             <ExploreMap className="h-80 overflow-hidden rounded-3xl border border-line shadow-soft lg:h-[460px]" origin={origin}
               pins={[{ place: p }, ...detail.around.map((a) => ({ place: a.place, distanceKm: a.distanceKm }))]} activeId={p.id} route={origin ? p : null} />
-            <a href={directionsUrl(origin, p, travel?.recommended)} target="_blank" rel="noopener noreferrer" className="btn-primary mt-4 w-full py-3.5">
-              <Navigation size={17} /> Open directions in Google Maps <ArrowUpRight size={15} />
+            <Link href={goUrl(p, p.name, travel?.recommended)} className="btn-primary mt-4 w-full py-3.5"><Navigation size={17} /> Go there on the 3D map</Link>
+            <a href={directionsUrl(origin, p, travel?.recommended)} target="_blank" rel="noopener noreferrer" className="btn-ghost mt-2 w-full">
+              Open directions in Google Maps <ArrowUpRight size={15} />
             </a>
             <p className="mt-2 text-center text-xs text-ink-muted">{p.lat.toFixed(4)}, {p.lng.toFixed(4)} · location is approximate{p.source === "OSM" && <><br />Details © OpenStreetMap contributors. Check opening times before you go.</>}</p>
           </div>

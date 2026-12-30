@@ -11,6 +11,7 @@ import { km, loadOrigin, saveOrigin, type Origin } from "@/lib/explore";
 import { KIND, KINDS, loadDates, nightsBetween, saveDates, type StayDates } from "@/lib/stays";
 import { OriginPicker, PeopleStepper, useMyLocation } from "../explore/OriginPicker";
 import { DatesPicker } from "./DatesPicker";
+import { MoreHotels } from "./MoreHotels";
 import { Alert } from "../Alert";
 import { Price, useMoney } from "../Currency";
 
@@ -120,11 +121,12 @@ export function StaysClient() {
           <Alert>{error}</Alert>
           {!loading && data && data.hotels.length === 0 && (
             <div className="card p-8 text-center">
-              <h3 className="text-lg font-semibold">No stays listed here yet</h3>
-              <p className="mt-2 text-sm text-ink-muted">We&rsquo;re adding hotels and homestays every week. Try a wider area or another type of stay.</p>
+              <h3 className="text-lg font-semibold">Nothing to book here yet</h3>
+              <p className="mt-2 text-sm text-ink-muted">No hotel or homestay sells rooms on Travvy here yet. Try a wider area or another type of stay.</p>
               {radius < 25 && <button onClick={() => setRadius(RADII.find((r) => r > radius) ?? 25)} className="btn-ghost mt-4">Search a wider area</button>}
             </div>
           )}
+          {data?.hotels.length === 0 && <MoreHotels narrow lat={origin.lat} lng={origin.lng} label={origin.label} />}
           <ol ref={listRef} className="grid gap-4 lg:max-h-[calc(100vh-150px)] lg:overflow-y-auto lg:pr-1">
             {data?.hotels.map((h) => <HotelRow key={h.id} h={h} guests={guests} active={h.id === activeId} onHover={() => setActiveId(h.id)} />)}
           </ol>
@@ -136,6 +138,7 @@ export function StaysClient() {
               linkText: "See rooms", note: `${h.kindLabel}${h.distanceKm != null ? " · " + km(h.distanceKm) : ""} · from ${price(h.fromPerNight ?? 0)}/night` }))} />
         </div>
       </div>
+      {!!data?.hotels.length && <MoreHotels lat={origin.lat} lng={origin.lng} label={origin.label} />}
       <p className="mt-6 text-xs text-ink-muted">Prices are per room per night, with taxes, as set by each property. Nothing is charged when you book: pay at check-in, or online from your booking page where available. Bring a photo ID for every adult.</p>
     </section>
   );

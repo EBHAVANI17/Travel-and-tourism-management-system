@@ -13,10 +13,12 @@ public final class ExploreDto {
     private ExploreDto() {}
 
     public record PlaceCard(long id, String city, String name, PlaceCategory category, String summary,
-                            double lat, double lng, String address, String openHours, String entryFee, String source) {
+                            double lat, double lng, String address, String openHours, String entryFee, String source,
+                            String website, String phone) {
         static PlaceCard of(Place p) {
             return new PlaceCard(p.getId(), p.getCity(), p.getName(), p.getCategory(), p.getSummary(),
-                    p.getLat(), p.getLng(), p.getAddress(), p.getOpenHours(), p.getEntryFee(), p.getSource());
+                    p.getLat(), p.getLng(), p.getAddress(), p.getOpenHours(), p.getEntryFee(), p.getSource(),
+                    p.getWebsite(), p.getPhone());
         }
     }
 
