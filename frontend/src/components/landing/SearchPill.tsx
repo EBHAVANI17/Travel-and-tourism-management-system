@@ -143,7 +143,7 @@ export function SearchPill() {
 
       <button ref={trigger} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
         className="flex w-full items-center gap-3 rounded-full border border-line bg-paper p-2 pl-5 text-left shadow-lift lg:hidden">
-        <span className="min-w-0 flex-1"><strong className="block text-[15px]">Where to?</strong><span className="block truncate text-sm text-ink-muted">Packages, stays, rentals, nearby</span></span>
+        <strong className="min-w-0 flex-1 text-base">Where to?</strong>
         <span className="grid h-12 w-12 place-items-center rounded-full bg-orange text-ink"><Search size={20} /></span>
       </button>
       {open && createPortal(

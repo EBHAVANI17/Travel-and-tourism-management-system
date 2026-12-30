@@ -44,7 +44,6 @@ export function AppHome() {
 
       <section className="mt-8 rounded-3xl bg-navy p-5 text-paper">
         <h2 className="flex items-center gap-2.5 text-2xl"><Navigation size={20} aria-hidden /> Take me there</h2>
-        <p className="mt-1.5 text-sm text-paper/80">Street directions on a 3D map, with live guidance.</p>
         <PlaceSearch label="Where do you want to go?" value="" className="mt-4" inputClassName="input py-3 pl-10 text-ink"
           onPick={(o) => router.push(`/directions?to=${o.lat},${o.lng}&name=${encodeURIComponent(o.label)}`)} />
       </section>

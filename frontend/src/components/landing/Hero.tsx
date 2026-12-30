@@ -19,7 +19,6 @@ export function Hero() {
   const b = useTransform(scrollYProgress, [0, 1], [0, -95 * still]);
   const c = useTransform(scrollYProgress, [0, 1], [0, -60 * still]);
   const rise = (delay: number) => (reduce ? {} : { initial: { y: "110%" }, animate: { y: 0 }, transition: { duration: 0.55, delay, ease: EASE } });
-  const fade = (delay: number, y = 16) => (reduce ? {} : { initial: { opacity: 0, y }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, delay, ease: EASE } });
 
   return (
     <>
@@ -30,18 +29,12 @@ export function Hero() {
         <div className="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/80 to-cream/45 lg:via-cream/45 lg:to-transparent" aria-hidden />
         <div className="container relative grid items-center gap-5 pb-16 pt-24 lg:h-[760px] lg:grid-cols-[1.05fr_1fr] lg:pb-32 lg:pt-20">
           <div>
-            <motion.p {...fade(0)} className="text-[13px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Trips, stays and local know-how worldwide</motion.p>
-            <h1 className="mt-5 text-[2.5rem] leading-[1.06] sm:whitespace-nowrap sm:text-6xl lg:text-[3.25rem] xl:text-[4.5rem]">
+            <h1 className="text-[2.5rem] leading-[1.06] sm:whitespace-nowrap sm:text-6xl lg:text-[3.25rem] xl:text-[4.5rem]">
               <span className="block overflow-hidden pb-1"><motion.span className="block" {...rise(0.05)}>Explore the world,</motion.span></span>{" "}
               <span className="block overflow-hidden pb-2"><motion.span className="block" {...rise(0.15)}><em>one sunset</em> at a time.</motion.span></span>
             </h1>
-            <motion.p {...fade(0.3)} className="mt-5 max-w-md text-lg text-ink-soft">Book a hand-picked trip, a room near where you&rsquo;re going, and the best way to get there from wherever you are.</motion.p>
-            <motion.p {...fade(0.35)} className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink">
-              <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} strokeWidth={1.6} /> Checked local partners</span>
-              <span className="inline-flex items-center gap-1.5"><RotateCcw size={16} strokeWidth={1.6} /> Free cancellation before you travel</span>
-            </motion.p>
           </div>
-          <div className="relative h-32 w-full sm:h-64 lg:h-[520px] lg:max-w-none" aria-hidden>
+          <div className="relative h-60 w-full sm:h-64 lg:h-[520px] lg:max-w-none" aria-hidden>
             <Shot y={a} src={PHOTO.kyoto} className="inset-0 lg:left-[4%] lg:right-auto lg:top-4 lg:h-[340px] lg:w-[290px] xl:left-[13%]" delay={0.2} reduce={!!reduce} sizes="(max-width: 1024px) 90vw, 400px" />
             <Shot y={b} src={PHOTO.paris} className="right-0 top-24 hidden h-[260px] w-[250px] lg:block" delay={0.3} reduce={!!reduce} sizes="400px" />
             <Shot y={c} src={PHOTO.santorini} className="bottom-0 left-[24%] hidden h-[210px] w-[290px] lg:block" delay={0.4} reduce={!!reduce} sizes="320px" />
@@ -69,21 +62,18 @@ function Shot({ y, src, className, delay, reduce, sizes }: { y: ReturnType<typeo
 }
 
 const BENEFITS = [
-  { icon: IndianRupee, title: "The full price, first", text: "What's included is listed. No surprises at checkout." },
-  { icon: BadgeCheck, title: "Partners we check", text: "Agencies, hotels and rental shops are reviewed." },
-  { icon: RotateCcw, title: "Plans can change", text: "Cancel online yourself, before you travel." },
-  { icon: MessageSquareQuote, title: "Reviews you can trust", text: "Only people who booked a trip can review it." },
+  { icon: IndianRupee, title: "Full price upfront" },
+  { icon: BadgeCheck, title: "Checked partners" },
+  { icon: RotateCcw, title: "Cancel before you travel" },
+  { icon: MessageSquareQuote, title: "Reviews from real trips" },
 ];
 
 function Benefits() {
   return (
-    <section aria-label="Why Travvy" className="container pt-14 lg:pt-16">
-      <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-line">
+    <section aria-label="Why Travvy" className="container pt-10 lg:pt-12">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-4">
         {BENEFITS.map((b) => (
-          <li key={b.title} className="flex gap-4 lg:px-7 lg:first:pl-0 lg:last:pr-0">
-            <b.icon size={26} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden />
-            <div><h2 className="!font-sans text-[15px] !font-semibold">{b.title}</h2><p className="mt-1 text-sm text-ink-muted">{b.text}</p></div>
-          </li>
+          <li key={b.title} className="flex items-center gap-2.5 text-sm font-medium lg:justify-center lg:text-[15px]"><b.icon size={20} strokeWidth={1.6} className="shrink-0" aria-hidden /> {b.title}</li>
         ))}
       </ul>
     </section>
