@@ -296,6 +296,6 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 7. Worldwide ✅ | City search, live OpenStreetMap places, local fares, routes between cities, trips and stays abroad |
 | 8. Local money and time ✅ | Prices shown in the traveller's currency, rentals and stays on local time, sample rental shops abroad |
 | 9. Partner payouts ✅ | Fee per booking, what each partner is owed, encrypted bank details, admin payouts with bank references, statements; My trips, booking and account pages redesigned |
-| 10 | 3D directions with live guidance; real hotels and restaurants worldwide |
+| 10. Directions ✅ | Street routes on a 3D map, turn by turn, with live guidance; real hotels and restaurants worldwide |
 
 Each phase ends with working, tested software that can be demoed to clients.
