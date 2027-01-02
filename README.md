@@ -250,7 +250,7 @@ Travvy keeps the accounts; it does not move the money itself. You can hold back 
 |---|---|---|
 | ![](docs/screenshots/search.jpg) | ![](docs/screenshots/package.jpg) | ![](docs/screenshots/partner.jpg) |
 
-Full home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · Mobile: [docs/screenshots/mobile.jpg](docs/screenshots/mobile.jpg)
+Home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · Mobile: [docs/screenshots/mobile.jpg](docs/screenshots/mobile.jpg)
 
 ## Roadmap
 

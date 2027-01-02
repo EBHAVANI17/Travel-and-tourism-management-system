@@ -65,7 +65,7 @@ export function Outlook({ rows }: { rows: Row[] }) {
       <section className="card p-5 sm:p-6" aria-label="Next up">
         <h2 className="text-xl">Next up</h2>
         {next.length === 0 ? <p className="mt-3 text-sm text-ink-muted">Nothing coming up yet.</p> : (
-          <ul className="mt-3 grid">
+          <ul className="mt-3 grid grid-cols-1">
             {next.map((r) => (
               <li key={r.key} className="flex items-center gap-3.5 border-t border-line py-2.5 first:border-0">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-navy-wash text-center leading-none"><span><span className="block text-base font-semibold">{Number(r.day.slice(8))}</span><span className="text-[11px] text-ink-soft">{monthName(r.day.slice(0, 7), "short")}</span></span></span>

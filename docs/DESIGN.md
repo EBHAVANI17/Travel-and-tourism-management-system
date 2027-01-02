@@ -4,6 +4,8 @@ The live source of truth is `frontend/tailwind.config.ts` (tokens) and `frontend
 
 The look combines five references chosen by the client: a sunset hero, serif headings and a search pill; a navy base with package cards; an orange accent with an overlapping photo collage; tall ovals and moving reviews; and calm tinted panels. The feeling to aim for: warm, elegant, effortless.
 
+The logo is `brand/travvy-logo.png`; `python3 brand/make.py` makes every size from it: the full logo, a version for dark backgrounds (dark blue letters turn white), and the T alone for app icons and browser tabs.
+
 ## 1. Colour
 
 | Token | Hex | Use |

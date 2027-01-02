@@ -1,8 +1,8 @@
 /* Travvy service worker: makes the app installable and shows a friendly page when offline.
    It never caches API calls or signed-in pages, so nobody sees stale or someone else's data. */
-const VERSION = "travvy-v4";
+const VERSION = "travvy-v5";
 const OFFLINE = "/offline.html";
-const PRECACHE = [OFFLINE, "/icons/icon-192.png", "/icons/icon-512.png", "/logo.svg"];
+const PRECACHE = [OFFLINE, "/icons/icon-192.png", "/icons/icon-512.png", "/brand/logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // build assets have content hashes in their names, so a cached copy is always right
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/images/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/") || url.pathname.startsWith("/images/")) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }

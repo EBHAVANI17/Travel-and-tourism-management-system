@@ -8,7 +8,7 @@ One Android and iPhone app, built with [Capacitor](https://capacitorjs.com). It 
 | Opening and "can't be opened" screens | `prepare.mjs` writes them to `www/` |
 | Android: back button, screen stays on while guiding, downloads | `android/app/src/main/java/com/travvy/app/MainActivity.java` |
 | iPhone: swipe back | `ios/App/App/AppDelegate.swift` |
-| Icons | `icons.cjs` redraws them |
+| Icons | `brand/make.py` draws them from `brand/travvy-logo.png` |
 
 <img src="../docs/screenshots/phone-app.png" width="280" alt="The app home with the next trip">
 

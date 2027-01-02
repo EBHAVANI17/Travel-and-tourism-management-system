@@ -24,7 +24,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   return (
     <div data-console className="lg:grid lg:min-h-screen lg:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-8 overflow-y-auto bg-navy p-5 text-paper lg:flex">
-        <div className="pl-1 pt-1"><Logo light /></div>
+        <div className="pl-1 pt-1"><Logo light className="h-16" /></div>
         {user && <>
           <nav aria-label="Console">
             <ul className="grid gap-1">
