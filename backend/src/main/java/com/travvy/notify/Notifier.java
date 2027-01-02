@@ -94,6 +94,14 @@ public class Notifier {
                         + "Refund ID: " + refundId + "\nBanks usually take 5-7 working days to show it.\n\n" + SIGN);
     }
 
+    // ------------------------------------------------------------------ messages
+
+    /** The text itself stays on Travvy. */
+    public void newMessage(long chatId, String to, String name, String from) {
+        email(to, "New message from " + from, "Hello " + name + ",\n\n" + from + " has written to you on Travvy. Read it and reply here:\n"
+                + props.publicUrl() + "/messages/" + chatId + "\n" + SIGN);
+    }
+
     // ------------------------------------------------------------------ payouts to partners
 
     public void payoutAccountChanged(String to, String name, String masked) {

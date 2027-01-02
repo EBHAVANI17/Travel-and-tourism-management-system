@@ -220,6 +220,13 @@ sequenceDiagram
 * **Travvy doesn't move money:** an admin creates the payout, sends it from the company's bank, and records the bank's reference. A payout that wasn't sent can be cancelled, and its bookings are due again.
 * **Bank details** are encrypted with AES-256-GCM and tied to the partner's id. Changing them needs the password, sends an email, and shows a warning to the admin for 7 days. Partners only see them masked; an admin can open them for a payout that still has to be sent, which is logged. The copy in the payout is deleted once it is closed.
 
+## 5g. Agencies and messages (built in phase 10)
+
+* **Who is listed:** every agency account with a trip, or with its page filled in. `agencies` holds the public page (address, phone, WhatsApp, website, position); the name stays in `users` and trips in `tour_packages`.
+* **Search:** `from` matches a trip's `start_from`, or its destination when it has none; `to` matches the destination or trip name. Without `to`, an agency based at `from` also counts.
+* **Messages:** one conversation per traveller and agency (`chats`, `chat_messages`). Only those two can read it; anyone else gets "not found", admins included. The email says who wrote and links to Travvy, once per batch of unread messages. A person can write to 20 new agencies a day. Conversations go when the traveller deletes their account, or after 2 quiet years.
+* **Verified:** set by an admin under Admin > Agencies. Changing the address removes it until an admin looks again.
+
 ## 6. Data model additions
 
 ```
@@ -296,6 +303,7 @@ Google Maps Platform is optional; it is easy to use but costs more per request.
 | 7. Worldwide ✅ | City search, live OpenStreetMap places, local fares, routes between cities, trips and stays abroad |
 | 8. Local money and time ✅ | Prices shown in the traveller's currency, rentals and stays on local time, sample rental shops abroad |
 | 9. Partner payouts ✅ | Fee per booking, what each partner is owed, encrypted bank details, admin payouts with bank references, statements; My trips, booking and account pages redesigned |
+| 10. Agencies ✅ | Agencies worldwide by route, public pages with address and contact, messages, admin check |
 | 10. Directions ✅ | Street routes on a 3D map, turn by turn, with live guidance; real hotels and restaurants worldwide |
 | 11. Phone app ✅ | Android and iPhone app with its own home screen and tab bar, on the free map. See [mobile/README.md](../mobile/README.md) |
 

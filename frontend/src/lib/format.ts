@@ -18,3 +18,9 @@ export const nights = (days: number) => Math.max(days - 1, 0);
 
 /** Only local paths are allowed as a post-login destination (prevents open redirects). */
 export const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\") ? n : null);
+
+/** When a message was sent: the time today, else the day. Browser only (local time). */
+export const when = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+};

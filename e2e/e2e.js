@@ -107,7 +107,7 @@ const day = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
   // create package
   await page.getByRole('link', { name: 'New package' }).click();
   await page.getByLabel('Package name').fill('Hampi Ruins Walk');
-  await page.getByLabel('Location (state / region)').fill('Karnataka');
+  await page.getByLabel('Goes to').fill('Karnataka');
   await page.getByLabel('Category').selectOption('Heritage');
   await page.getByLabel('One-line summary').fill('Boulders, temples and coracle rides.');
   await page.getByLabel('Description').fill('Explore the UNESCO-listed ruins of Vijayanagara with an expert historian guide.');

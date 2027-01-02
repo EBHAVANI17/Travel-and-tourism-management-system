@@ -8,7 +8,7 @@ export interface User { id: number; fullName: string; username: string; email: s
 
 export interface PackageCard {
   id: number; name: string; location: string; category: string; summary: string; price: number;
-  durationDays: number; imageUrl: string; featured: boolean; ratingAvg: number; ratingCount: number;
+  durationDays: number; imageUrl: string; featured: boolean; ratingAvg: number; ratingCount: number; startFrom?: string | null;
 }
 
 export interface Review { id: number; authorName: string; packageId: number; packageName: string; rating: number; comment: string; createdAt: string; }
@@ -17,7 +17,7 @@ export interface PackageDetail extends PackageCard {
   lat?: number; lng?: number;
   description: string; itinerary: string[]; inclusions: string[]; exclusions: string[]; travelTips: string[];
   bestSeason?: string; maxGroup: number; availableFrom: string; availableTo: string; active: boolean;
-  agencyName: string; reviews: Review[]; canReview?: boolean;
+  agencyName: string; agencyId?: number | null; reviews: Review[]; canReview?: boolean;
 }
 
 export interface Booking {
@@ -32,7 +32,7 @@ export interface Stats { packages: number; destinations: number; travellers: num
 export interface Home { featured: PackageCard[]; categories: string[]; stats: Stats; testimonials: Review[]; }
 
 export interface PackageForm {
-  name: string; location: string; category: string; summary: string; description: string; itinerary?: string;
+  name: string; location: string; startFrom?: string | null; category: string; summary: string; description: string; itinerary?: string;
   inclusions?: string; exclusions?: string; travelTips?: string; bestSeason?: string; price: number | string;
   durationDays: number | string; maxGroup: number | string; availableFrom: string; availableTo: string; imageUrl: string; featured: boolean;
 }
@@ -181,3 +181,14 @@ export interface AdminPayouts {
   demo: boolean; toSend: AdminPayout[]; recent: AdminPayout[];
   due: { partnerId: number; name: string; email: string; account?: PayoutAccount | null; netPaise: number; lines: EarningLine[] }[];
 }
+
+// ---------- travel agencies and messages ----------
+export interface AgencyForm { about?: string | null; address: string; city: string; country: string; phone: string; whatsapp?: string | null; website?: string | null; languages?: string | null; sinceYear?: number | null; lat?: number | null; lng?: number | null; }
+export interface AgencyCard {
+  id: number; name: string; city?: string | null; country?: string | null; about?: string | null; verified: boolean; imageUrl?: string | null;
+  trips: number; goesTo: string[]; startsFrom: string[]; fromPrice?: number | null; ratingAvg: number; ratingCount: number;
+}
+export interface AgencyPage { id: number; name: string; contact?: AgencyForm | null; verified: boolean; ratingAvg: number; ratingCount: number; trips: PackageCard[]; reviews: Review[]; }
+export interface AdminAgency { id: number; name: string; address: string; city: string; country: string; phone: string; ownerName: string; ownerEmail: string; trips: number; verified: boolean; }
+export interface ChatCard { id: number; with: string; agencyId?: number | null; last: string; lastMine: boolean; lastAt: string; unread: number; }
+export interface Chat { id: number; with: string; agencyId?: number | null; lines: { id: number; mine: boolean; body: string; packageId?: number | null; packageName?: string | null; at: string }[]; }

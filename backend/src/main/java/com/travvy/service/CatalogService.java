@@ -35,7 +35,7 @@ public class CatalogService {
         this.users = users;
     }
 
-    public record Search(String q, String category, BigDecimal maxPrice, Integer maxDays, LocalDate date, Integer people, String sort) {}
+    public record Search(String q, String from, String category, BigDecimal maxPrice, Integer maxDays, LocalDate date, Integer people, String sort) {}
 
     @Transactional(readOnly = true)
     public List<PackageCard> search(Search s) {
@@ -46,6 +46,10 @@ public class CatalogService {
                     cb.like(cb.lower(root.get("name")), like),
                     cb.like(cb.lower(root.get("location")), like),
                     cb.like(cb.lower(root.get("summary")), like)));
+        }
+        if (s.from() != null && !s.from().isBlank()) { // a trip without a starting place starts where it goes
+            String like = "%" + s.from().trim().toLowerCase().replace("%", "").replace("_", "") + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(cb.coalesce(root.get("startFrom"), root.get("location"))), like));
         }
         if (s.category() != null && !s.category().isBlank())
             spec = spec.and((root, query, cb) -> cb.equal(root.get("category"), s.category()));

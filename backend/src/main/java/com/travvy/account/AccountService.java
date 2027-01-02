@@ -84,6 +84,11 @@ public class AccountService {
         out.put("messages", jdbc.queryForList("""
                 SELECT channel, recipient, subject, status, created_at, sent_at FROM notifications
                 WHERE lower(recipient) = lower(?) OR recipient = ? ORDER BY id""", u.getEmail(), String.valueOf(Notifier.phone(u.getPhone()))));
+        out.put("agencyPage", jdbc.queryForList("SELECT * FROM agencies WHERE user_id = ?", userId));
+        out.put("chats", jdbc.queryForList("""
+                SELECT c.id AS chat, COALESCE(o.company_name, o.full_name) AS with, m.sender_id = ? AS mine, m.body, m.created_at
+                FROM chats c JOIN chat_messages m ON m.chat_id = c.id JOIN users o ON o.id = CASE WHEN c.user_id = ? THEN c.agency_id ELSE c.user_id END
+                WHERE ? IN (c.user_id, c.agency_id) ORDER BY m.id""", userId, userId, userId));
         out.put("contactMessages", jdbc.queryForList(
                 "SELECT full_name, email, message, created_at FROM inquiries WHERE lower(email) = lower(?) ORDER BY id", u.getEmail()));
         return out;
@@ -114,6 +119,7 @@ public class AccountService {
         // messages and contact-form notes about this person
         jdbc.update("DELETE FROM notifications WHERE lower(recipient) = lower(?) OR recipient = ?", email, String.valueOf(phone));
         jdbc.update("DELETE FROM inquiries WHERE lower(email) = lower(?)", email);
+        jdbc.update("DELETE FROM chats WHERE user_id = ?", userId);
         // booking records stay (accounts and tax), without contact details or free text
         jdbc.update("UPDATE bookings SET contact_phone = '-', special_requests = NULL WHERE user_id = ?", userId);
         jdbc.update("UPDATE stay_bookings SET contact_phone = '-', notes = NULL WHERE user_id = ?", userId);

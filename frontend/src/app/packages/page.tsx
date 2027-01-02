@@ -10,7 +10,7 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Explore tour packages" };
 
-type SP = { q?: string; category?: string; maxPrice?: string; maxDays?: string; date?: string; people?: string; sort?: string };
+type SP = { q?: string; from?: string; category?: string; maxPrice?: string; maxDays?: string; date?: string; people?: string; sort?: string };
 
 export default async function PackagesPage({ searchParams }: { searchParams: SP }) {
   const params = new URLSearchParams();
@@ -33,7 +33,8 @@ export default async function PackagesPage({ searchParams }: { searchParams: SP 
         text="Every price is per person and all-in for what's listed. Filter by what matters to you." />
       <section className="container relative mt-8 md:-mt-12">
         <form method="get" role="search" className="card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-          <label className="field">Search<input className="input" type="search" name="q" defaultValue={searchParams.q} placeholder="Destination or keyword" /></label>
+          <label className="field">From<input className="input" name="from" defaultValue={searchParams.from} placeholder="Any city or country" maxLength={80} /></label>
+          <label className="field">To<input className="input" type="search" name="q" defaultValue={searchParams.q} placeholder="Destination or keyword" /></label>
           <label className="field">Style
             <select className="input" name="category" defaultValue={searchParams.category ?? ""}>
               <option value="">Any style</option>
@@ -53,15 +54,15 @@ export default async function PackagesPage({ searchParams }: { searchParams: SP 
               <option value="duration">Shortest first</option>
             </select>
           </label>
-          <div className="flex gap-2"><button className="btn-primary flex-1">Apply</button><Link href="/packages" className="btn-ghost">Reset</Link></div>
+          <div className="flex gap-2 sm:col-span-2 lg:col-span-4 lg:justify-self-end"><button className="btn-primary flex-1 lg:px-10">Apply</button><Link href="/packages" className="btn-ghost">Reset</Link></div>
         </form>
 
         <p className="mt-8 text-sm text-ink-muted">{list.length} trip{list.length === 1 ? "" : "s"} found</p>
         {list.length === 0 ? (
           <div className="card mt-4 p-12 text-center">
             <h2 className="text-xl font-semibold">No trips match those filters</h2>
-            <p className="mt-2 text-ink-muted">Try a higher budget or a different style, or tell us what you want and we&rsquo;ll plan it.</p>
-            <Link href="/#contact" className="btn-primary mt-6">Ask a travel expert</Link>
+            <p className="mt-2 text-ink-muted">Try a higher budget or a different style, or ask an agency to plan it.</p>
+            <Link href="/agencies" className="btn-primary mt-6">Find an agency</Link>
           </div>
         ) : (
           <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BedDouble, Bike, CalendarDays, Compass, MapPinned, Navigation, ShieldPlus, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { ArrowRight, BedDouble, Bike, Building2, CalendarDays, Compass, MapPinned, Navigation, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { exploreUrl } from "@/lib/explore";
 import { img } from "@/lib/format";
 import { countdown, fromPackage, fromRental, fromStay, tabOf } from "@/lib/my-trips";
@@ -20,7 +20,7 @@ const DO: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/stays", label: "Stays", icon: BedDouble },
   { href: "/rentals", label: "Rent a ride", icon: Bike },
   { href: "/packages", label: "Trips to book", icon: Compass },
-  { href: "/guide", label: "Travel help", icon: ShieldPlus },
+  { href: "/agencies", label: "Agencies", icon: Building2 },
 ];
 
 /** First screen of the phone app: what's next, and the shortest way to everything else. */

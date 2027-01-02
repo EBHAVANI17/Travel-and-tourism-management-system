@@ -4,7 +4,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import { BadgeCheck, CreditCard, MailWarning, Plus, Save, ShieldCheck, Wallet } from "lucide-react";
 import { api } from "@/lib/api";
-import type { AdminPayouts, AdminHotel, AdminPlace, AdminShop, FareRule, OpsOverview } from "@/lib/types";
+import type { AdminAgency, AdminPayouts, AdminHotel, AdminPlace, AdminShop, FareRule, OpsOverview } from "@/lib/types";
 import { PayoutsPanel } from "@/components/admin/PayoutsPanel";
 import { OpsPanel } from "@/components/admin/OpsPanel";
 import { paise } from "@/lib/format";
@@ -18,8 +18,9 @@ import { Kpis } from "@/components/console/Panels";
 import { useApiData } from "@/components/useApiData";
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<"places" | "fares" | "shops" | "hotels" | "payouts" | "ops">("places");
+  const [tab, setTab] = useState<"places" | "fares" | "shops" | "hotels" | "agencies" | "payouts" | "ops">("places");
   const places = useApiData<AdminPlace[]>("/admin/places");
+  const agencies = useApiData<AdminAgency[]>("/admin/agencies");
   const fares = useApiData<FareRule[]>("/admin/fares");
   const shops = useApiData<AdminShop[]>("/admin/rentals/shops");
   const hotels = useApiData<AdminHotel[]>("/admin/stays/hotels");
@@ -51,6 +52,13 @@ export default function AdminPage() {
     } catch (e) { setMsg({ err: (e as Error).message }); }
   }
 
+  async function verifyAgency(a: AdminAgency) {
+    try {
+      const r = await api<{ verified: boolean }>(`/admin/agencies/${a.id}/verify`, { method: "POST" });
+      setMsg({ ok: r.verified ? `${a.name} is now verified.` : `${a.name} is no longer marked verified.` }); agencies.reload();
+    } catch (e) { setMsg({ err: (e as Error).message }); }
+  }
+  const agenciesToVerify = (agencies.data ?? []).filter((a) => !a.verified).length;
   const hotelsToVerify = (hotels.data ?? []).filter((h) => !h.verified).length;
   const payoutsDue = payouts.data ? payouts.data.due.filter((d) => d.netPaise > 0).length + payouts.data.toSend.length : 0;
   const opsIssues = ops.data ? ops.data.counts.messagesFailed + ops.data.counts.refundsPending : 0;
@@ -63,14 +71,14 @@ export default function AdminPage() {
         <Link href="/admin/places/new" className="btn-primary"><Plus size={16} /> Add place</Link>
       </PageHeader>
       <section className="container mt-6 grid gap-5">
-        {ops.data && shops.data && hotels.data && payouts.data && <Kpis items={[
+        {ops.data && shops.data && hotels.data && agencies.data && payouts.data && <Kpis items={[
           { icon: CreditCard, label: "Paid online, last 24 h", value: paise(ops.data.counts.paidPaise24h) },
-          { icon: ShieldCheck, label: "Partners to verify", value: unverified + hotelsToVerify, alert: unverified + hotelsToVerify > 0 },
+          { icon: ShieldCheck, label: "Partners to verify", value: unverified + hotelsToVerify + agenciesToVerify, alert: unverified + hotelsToVerify + agenciesToVerify > 0 },
           { icon: Wallet, label: "Payouts to handle", value: payoutsDue, alert: payoutsDue > 0 },
           { icon: MailWarning, label: "Failed messages and refunds", value: opsIssues, alert: opsIssues > 0 },
         ]} />}
         <div className="flex gap-1 overflow-x-auto rounded-full bg-paper p-1 shadow-soft sm:w-fit" role="tablist">
-          {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"], ["shops", `Rental shops${unverified ? ` (${unverified} to verify)` : ""}`], ["hotels", `Hotels${hotelsToVerify ? ` (${hotelsToVerify} to verify)` : ""}`], ["payouts", `Payouts${payoutsDue ? ` (${payoutsDue} due)` : ""}`], ["ops", `Operations${opsIssues ? ` (${opsIssues})` : ""}`]] as const).map(([k, l]) => (
+          {([["places", `Places${places.data ? ` (${places.data.length})` : ""}`], ["fares", "Fare rules"], ["shops", `Rental shops${unverified ? ` (${unverified} to verify)` : ""}`], ["hotels", `Hotels${hotelsToVerify ? ` (${hotelsToVerify} to verify)` : ""}`], ["agencies", `Agencies${agenciesToVerify ? ` (${agenciesToVerify} to verify)` : ""}`], ["payouts", `Payouts${payoutsDue ? ` (${payoutsDue} due)` : ""}`], ["ops", `Operations${opsIssues ? ` (${opsIssues})` : ""}`]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={clsx("flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition", tab === k ? "bg-ink text-paper" : "text-ink-muted hover:text-ink")}>{l}</button>
           ))}
@@ -145,6 +153,28 @@ export default function AdminPage() {
                     <td className="px-4 py-3">{h.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-navy"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}
                       {!h.active && <> <StatusBadge status="HIDDEN" /></>}</td>
                     <td className="px-4 py-3"><button onClick={() => verifyHotel(h)} aria-label={`${h.verified ? "Remove badge from" : "Verify"} ${h.name}`} className={h.verified ? "btn-ghost px-3 py-1.5" : "btn-primary px-3 py-1.5"}>{h.verified ? "Remove badge" : "Mark verified"}</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+
+        {tab === "agencies" && (!agencies.data ? <Loading /> : (
+          <div className="card overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-mist text-xs uppercase tracking-wider text-ink-muted">
+                <tr>{["Agency", "Owner", "Phone", "Trips", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {agencies.data.map((a) => (
+                  <tr key={a.id} className="border-t border-line hover:bg-mist/50">
+                    <td className="px-4 py-3"><Link href={`/agencies/${a.id}`} className="font-semibold hover:text-navy">{a.name}</Link><br /><span className="text-xs text-ink-muted">{a.address}, {a.city}, {a.country}</span></td>
+                    <td className="px-4 py-3">{a.ownerName}<br /><span className="text-xs text-ink-muted">{a.ownerEmail}</span></td>
+                    <td className="px-4 py-3">{a.phone}</td>
+                    <td className="px-4 py-3">{a.trips}</td>
+                    <td className="px-4 py-3">{a.verified ? <span className="inline-flex items-center gap-1 text-xs font-bold text-navy"><BadgeCheck size={14} /> Verified</span> : <span className="text-xs font-bold text-[#9A6A12]">To verify</span>}</td>
+                    <td className="px-4 py-3"><button onClick={() => verifyAgency(a)} aria-label={`${a.verified ? "Remove badge from" : "Verify"} ${a.name}`} className={a.verified ? "btn-ghost px-3 py-1.5" : "btn-primary px-3 py-1.5"}>{a.verified ? "Remove badge" : "Mark verified"}</button></td>
                   </tr>
                 ))}
               </tbody>

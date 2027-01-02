@@ -9,6 +9,7 @@ import { date, img, nights, rating } from "@/lib/format";
 import { Reveal } from "@/components/Motion";
 import { BookingCard } from "@/components/package/BookingCard";
 import { GettingThere } from "@/components/travel/GettingThere";
+import { AskAgency } from "@/components/agency/AskAgency";
 import { Reviews } from "@/components/package/Reviews";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function PackagePage({ params, searchParams }: { params: { 
   const p = await getPkg(params.id);
   if (!p) notFound();
   const facts = [
-    { icon: MapPin, label: p.location },
+    { icon: MapPin, label: p.startFrom ? `${p.startFrom} to ${p.location}` : p.location },
     { icon: Clock, label: `${p.durationDays} days / ${nights(p.durationDays)} nights` },
     { icon: Star, label: `${rating(p.ratingAvg, p.ratingCount)} (${p.ratingCount} review${p.ratingCount === 1 ? "" : "s"})` },
     { icon: Users, label: `Up to ${p.maxGroup} people` },
@@ -61,7 +62,7 @@ export default async function PackagePage({ params, searchParams }: { params: { 
           <Reveal><article id="overview" className="py-6">
             <h2 className="text-2xl font-semibold">Overview</h2>
             <p className="mt-3 leading-relaxed text-ink-soft">{p.description}</p>
-            <p className="mt-4 text-sm text-ink-muted">Operated by <strong className="text-ink">{p.agencyName}</strong> · Verified Travvy partner · Runs {date(p.availableFrom)} to {date(p.availableTo)}</p>
+            <p className="mt-4 text-sm text-ink-muted">Operated by {p.agencyId ? <Link href={`/agencies/${p.agencyId}`} className="font-semibold text-ink underline underline-offset-4">{p.agencyName}</Link> : <strong className="text-ink">{p.agencyName}</strong>} · Runs {date(p.availableFrom)} to {date(p.availableTo)}</p>
           </article></Reveal>
 
           {p.itinerary.length > 0 && <Reveal><article id="itinerary" className="border-t border-line py-8">
@@ -101,7 +102,8 @@ export default async function PackagePage({ params, searchParams }: { params: { 
           <Reviews packageId={p.id} initial={p.reviews} count={p.ratingCount} />
         </div>
 
-        <aside><div className="sticky top-24"><BookingCard p={p} date={String(searchParams.date ?? "")} people={Number(searchParams.people)} /></div></aside>
+        <aside><div className="sticky top-24"><BookingCard p={p} date={String(searchParams.date ?? "")} people={Number(searchParams.people)} />
+          {p.agencyId && <details className="card mt-4 p-5"><summary className="cursor-pointer font-semibold">Ask {p.agencyName}</summary><div className="mt-4"><AskAgency agencyId={p.agencyId} name={p.agencyName} tripId={p.id} /></div></details>}</div></aside>
       </section>
     </>
   );

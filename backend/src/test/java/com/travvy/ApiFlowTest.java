@@ -77,17 +77,17 @@ class ApiFlowTest {
     void publicCatalogue() throws Exception {
         mvc.perform(get("/api/meta/home")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.featured", hasSize(6)))
-                .andExpect(jsonPath("$.stats.packages").value(12))
+                .andExpect(jsonPath("$.stats.packages").value(16))
                 .andExpect(jsonPath("$.testimonials[0].authorName").value("Asha Traveller"));
 
         // search by travel date and group size: every demo trip runs next week, none in 2001, none takes 500 people
         String nextWeek = java.time.LocalDate.now().plusDays(7).toString();
-        mvc.perform(get("/api/packages").param("date", nextWeek).param("people", "2")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(12));
+        mvc.perform(get("/api/packages").param("date", nextWeek).param("people", "2")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(16));
         mvc.perform(get("/api/packages").param("date", "2001-01-01")).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/packages").param("people", "500")).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/packages").param("date", "not-a-date")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/packages").param("category", "Heritage"))
-                .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].name").value("Royal Rajasthan Circuit"));
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("Royal Rajasthan Circuit", "Kyoto Two-Day Temple Walk")));
         mvc.perform(get("/api/packages").param("maxPrice", "10000"))
                 .andExpect(jsonPath("$[*].name", contains("Gokarna Coastal Trek")));
         mvc.perform(get("/api/packages").param("q", "kerala").param("sort", "price_asc"))
@@ -289,7 +289,7 @@ class ApiFlowTest {
         mvc.perform(get("/api/explore/directions?fromLat=NaN&fromLng=77.59&toLat=12.98&toLng=77.60")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/explore/search?q=orion mall")).andExpect(jsonPath("$[0].area").value("Bengaluru"));
         mvc.perform(get("/api/explore/search?q=nairobi")).andExpect(jsonPath("$[0].area").value("Kenya"));
-        mvc.perform(get("/api/packages?q=kyoto")).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(get("/api/packages?q=kyoto")).andExpect(jsonPath("$", hasSize(2)));
         mvc.perform(get("/api/stays/featured")).andExpect(jsonPath("$", hasSize(6))).andExpect(jsonPath("$[0].city").value("New York City"));
 
         mvc.perform(get("/api/explore/nearby?lat=28.61&lng=77.21")).andExpect(jsonPath("$.results", hasSize(0)));
@@ -961,5 +961,49 @@ class ApiFlowTest {
         mvc.perform(jsonPut("/api/account/profile", asha, "{\"fullName\":\"Asha Rao\",\"phone\":\"\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.fullName").value("Asha Rao"));
         mvc.perform(get("/api/auth/me").cookie(asha)).andExpect(jsonPath("$.fullName").value("Asha Rao")).andExpect(jsonPath("$.email").value("asha@travvy.example"));
         mvc.perform(put("/api/account/profile").contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"X Y\"}")).andExpect(status().isUnauthorized());
+    }
+
+    @Test @Order(90)
+    void agenciesAndMessages() throws Exception {
+        // found by where a trip starts and where it goes
+        mvc.perform(get("/api/agencies")).andExpect(status().isOk()).andExpect(jsonPath("$[*].name", hasItems("Coastal Trails Co", "Albion Rail Journeys")));
+        mvc.perform(get("/api/agencies").param("from", "london").param("to", "paris"))
+                .andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].name").value("Albion Rail Journeys")).andExpect(jsonPath("$[0].startsFrom[0]").value("London, United Kingdom"));
+        mvc.perform(get("/api/agencies").param("from", "london").param("to", "kenya")).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/agencies").param("from", "nairobi")).andExpect(jsonPath("$[*].name", contains("Savanna Roads Safaris")));
+        mvc.perform(get("/api/packages").param("from", "nairobi")).andExpect(jsonPath("$[*].name", contains("Mara Weekend from Nairobi")));
+        mvc.perform(get("/api/agencies/2")).andExpect(status().isOk()).andExpect(jsonPath("$.contact.city").value("Panaji")).andExpect(jsonPath("$.trips", not(empty())));
+        mvc.perform(get("/api/agencies/3")).andExpect(status().isNotFound()); // a traveller
+        mvc.perform(get("/api/packages/2")).andExpect(jsonPath("$.agencyId").value(2));
+
+        // its own page: only the agency edits it, and a move takes the badge away
+        Cookie asha = login("asha"), coastal = login("coastal"), admin = login("admin");
+        String page = "{\"address\":\"%s\",\"city\":\"Panaji\",\"country\":\"India\",\"phone\":\"9000000002\",\"website\":\"%s\"}";
+        mvc.perform(put("/api/partner/agency").cookie(asha).contentType(MediaType.APPLICATION_JSON).content(page.formatted("1 New Road", ""))).andExpect(status().isForbidden());
+        mvc.perform(put("/api/partner/agency").cookie(admin).contentType(MediaType.APPLICATION_JSON).content(page.formatted("1 New Road", ""))).andExpect(status().isNotFound());
+        mvc.perform(put("/api/partner/agency").cookie(coastal).contentType(MediaType.APPLICATION_JSON).content(page.formatted("1 New Road", "javascript:alert(1)"))).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/partner/agency").cookie(coastal).contentType(MediaType.APPLICATION_JSON).content(page.formatted("1 New Road", "https://example.com"))).andExpect(status().isOk());
+        mvc.perform(get("/api/agencies/2")).andExpect(jsonPath("$.verified").value(false)).andExpect(jsonPath("$.contact.address").value("1 New Road"));
+        mvc.perform(get("/api/admin/agencies").cookie(coastal)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/agencies/2/verify").cookie(admin).contentType(MediaType.APPLICATION_JSON)).andExpect(jsonPath("$.verified").value(true));
+
+        // a conversation: sign-in needed, both sides see it, nobody else does
+        mvc.perform(jsonPost("/api/agencies/2/messages", null, "{\"message\":\"Hi\"}")).andExpect(status().isUnauthorized());
+        mvc.perform(jsonPost("/api/agencies/2/messages", coastal, "{\"message\":\"Hi\"}")).andExpect(status().isBadRequest());
+        mvc.perform(jsonPost("/api/agencies/2/messages", asha, "{\"message\":\" \"}")).andExpect(status().isBadRequest());
+        long before = outbox.count();
+        long chat = json.readTree(mvc.perform(jsonPost("/api/agencies/2/messages", asha, "{\"message\":\"Is March good?\",\"packageId\":2}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("chatId").asLong();
+        mvc.perform(jsonPost("/api/agencies/2/messages", asha, "{\"message\":\"For four people.\"}")).andExpect(jsonPath("$.chatId").value(chat));
+        org.junit.jupiter.api.Assertions.assertEquals(before + 1, outbox.count(), "one email for a batch of unread messages");
+        mvc.perform(get("/api/chats/unread").cookie(coastal)).andExpect(jsonPath("$.unread").value(2));
+        mvc.perform(get("/api/chats").cookie(coastal)).andExpect(jsonPath("$[0].with").value("Asha Traveller")).andExpect(jsonPath("$[0].last").value("For four people."));
+        mvc.perform(get("/api/chats/" + chat).cookie(admin)).andExpect(status().isNotFound());
+        mvc.perform(jsonPost("/api/chats/" + chat, admin, "{\"message\":\"Hi\"}")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/chats/" + chat).cookie(coastal)).andExpect(jsonPath("$.lines", hasSize(2))).andExpect(jsonPath("$.lines[0].packageName").value("Kerala Backwaters & Hills")).andExpect(jsonPath("$.lines[0].mine").value(false));
+        mvc.perform(get("/api/chats/unread").cookie(coastal)).andExpect(jsonPath("$.unread").value(0));
+        mvc.perform(jsonPost("/api/chats/" + chat, coastal, "{\"message\":\"Yes, warm and dry.\"}")).andExpect(jsonPath("$.lines", hasSize(3)));
+        mvc.perform(get("/api/chats/unread").cookie(asha)).andExpect(jsonPath("$.unread").value(1));
+        mvc.perform(get("/api/account/export").cookie(asha)).andExpect(status().isOk()).andExpect(content().string(containsString("Yes, warm and dry.")));
     }
 }

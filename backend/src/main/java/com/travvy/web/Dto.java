@@ -39,10 +39,10 @@ public final class Dto {
 
     // ---------- packages ----------
     public record PackageCard(long id, String name, String location, String category, String summary, BigDecimal price,
-                              int durationDays, String imageUrl, boolean featured, BigDecimal ratingAvg, int ratingCount) {
+                              int durationDays, String imageUrl, boolean featured, BigDecimal ratingAvg, int ratingCount, String startFrom) {
         public static PackageCard of(TourPackage p) {
             return new PackageCard(p.getId(), p.getName(), p.getLocation(), p.getCategory(), p.getSummary(), p.getPrice(),
-                    p.getDurationDays(), p.getImageUrl(), p.isFeatured(), p.getRatingAvg(), p.getRatingCount());
+                    p.getDurationDays(), p.getImageUrl(), p.isFeatured(), p.getRatingAvg(), p.getRatingCount(), p.getStartFrom());
         }
     }
 
@@ -50,13 +50,14 @@ public final class Dto {
                                 List<String> itinerary, List<String> inclusions, List<String> exclusions, List<String> travelTips,
                                 String bestSeason, BigDecimal price, int durationDays, int maxGroup,
                                 LocalDate availableFrom, LocalDate availableTo, String imageUrl, boolean active,
-                                Double lat, Double lng, BigDecimal ratingAvg, int ratingCount, String agencyName,
+                                Double lat, Double lng, BigDecimal ratingAvg, int ratingCount, String agencyName, Long agencyId, String startFrom,
                                 List<ReviewView> reviews, Boolean canReview) {
         public static PackageDetail of(TourPackage p, List<ReviewView> reviews, Boolean canReview) {
             return new PackageDetail(p.getId(), p.getName(), p.getLocation(), p.getCategory(), p.getSummary(), p.getDescription(),
                     lines(p.getItinerary()), lines(p.getInclusions()), lines(p.getExclusions()), lines(p.getTravelTips()),
                     p.getBestSeason(), p.getPrice(), p.getDurationDays(), p.getMaxGroup(), p.getAvailableFrom(), p.getAvailableTo(),
-                    p.getImageUrl(), p.isActive(), p.getLat(), p.getLng(), p.getRatingAvg(), p.getRatingCount(), p.getAgency().displayName(), reviews, canReview);
+                    p.getImageUrl(), p.isActive(), p.getLat(), p.getLng(), p.getRatingAvg(), p.getRatingCount(), p.getAgency().displayName(),
+                    p.getAgency().getRole() == Role.AGENCY ? p.getAgency().getId() : null, p.getStartFrom(), reviews, canReview);
         }
     }
 
@@ -64,6 +65,7 @@ public final class Dto {
     public record PackageForm(
             @NotBlank(message = "Package name is required.") @Size(min = 3, max = 120, message = "Package name needs 3-120 characters.") String name,
             @NotBlank(message = "Location is required.") @Size(max = 120) String location,
+            @Size(max = 120) String startFrom,
             @NotBlank(message = "Please choose a category.") String category,
             @NotBlank(message = "Write a one-line summary.") @Size(min = 10, max = 255, message = "Summary needs 10-255 characters.") String summary,
             @NotBlank(message = "Description is required.") @Size(min = 30, max = 5000, message = "Description needs 30-5000 characters.") String description,
@@ -80,7 +82,7 @@ public final class Dto {
             @NotBlank(message = "Image is required.") @Size(max = 500) String imageUrl,
             boolean featured) {
         public static PackageForm of(TourPackage p) {
-            return new PackageForm(p.getName(), p.getLocation(), p.getCategory(), p.getSummary(), p.getDescription(), p.getItinerary(),
+            return new PackageForm(p.getName(), p.getLocation(), p.getStartFrom(), p.getCategory(), p.getSummary(), p.getDescription(), p.getItinerary(),
                     p.getInclusions(), p.getExclusions(), p.getTravelTips(), p.getBestSeason(), p.getPrice(), p.getDurationDays(),
                     p.getMaxGroup(), p.getAvailableFrom(), p.getAvailableTo(), p.getImageUrl(), p.isFeatured());
         }

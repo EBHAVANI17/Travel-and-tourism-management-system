@@ -29,13 +29,14 @@ public class CatalogController {
 
     @GetMapping("/packages")
     public List<PackageCard> search(@RequestParam(required = false) String q,
+                                    @RequestParam(required = false) String from,
                                     @RequestParam(required = false) String category,
                                     @RequestParam(required = false) BigDecimal maxPrice,
                                     @RequestParam(required = false) Integer maxDays,
                                     @RequestParam(required = false) LocalDate date,
                                     @RequestParam(required = false) Integer people,
                                     @RequestParam(required = false) String sort) {
-        return catalog.search(new CatalogService.Search(q, category, maxPrice, maxDays, date, people, sort));
+        return catalog.search(new CatalogService.Search(q, from, category, maxPrice, maxDays, date, people, sort));
     }
 
     @GetMapping("/packages/{id}")

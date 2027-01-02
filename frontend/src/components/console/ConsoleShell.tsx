@@ -1,15 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, BedDouble, Bike, CircleUser, Compass, LayoutDashboard, LogOut, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, BedDouble, Bike, Building2, CircleUser, Compass, LayoutDashboard, LogOut, MessageCircle, Wallet, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
 import { useAuth } from "../AuthProvider";
+import { useUnread } from "../agency/useUnread";
 import { Logo } from "../Logo";
 
 type Item = [href: string, label: string, icon: LucideIcon];
 const PAYOUTS: Item = ["/payouts", "Payouts", Wallet];
 const NAV: Record<string, Item[]> = {
-  AGENCY: [["/partner", "Partner console", LayoutDashboard], PAYOUTS],
+  AGENCY: [["/partner", "Partner console", LayoutDashboard], ["/messages", "Messages", MessageCircle], ["/partner/agency", "Agency page", Building2], PAYOUTS],
   HOTEL: [["/hotel-partner", "Hotel console", LayoutDashboard], PAYOUTS],
   RENTAL: [["/rental-partner", "Rental console", LayoutDashboard], PAYOUTS],
   ADMIN: [["/admin", "Admin", LayoutDashboard], ["/partner", "Trips", Compass], ["/hotel-partner", "Stays", BedDouble], ["/rental-partner", "Rentals", Bike]],
@@ -19,6 +20,7 @@ const NAV: Record<string, Item[]> = {
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
   const path = usePathname();
+  const unread = useUnread();
   if (!loading && !(user && NAV[user.role])) return <>{children}</>;
   const link = "flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-medium transition";
   return (
@@ -29,9 +31,10 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           <nav aria-label="Console">
             <ul className="grid gap-1">
               {NAV[user.role].map(([href, label, Icon]) => {
-                const on = path === href || path.startsWith(`${href}/`);
+                const inside = (h: string) => path === h || path.startsWith(`${h}/`);
+                const on = inside(href) && !NAV[user.role].some(([h]) => h.length > href.length && inside(h));
                 return <li key={href}><Link prefetch={false} href={href} aria-current={on ? "page" : undefined} className={clsx(link, on ? "bg-paper/10 text-paper" : "text-paper/75 hover:bg-paper/5 hover:text-paper")}>
-                  <Icon size={18} strokeWidth={1.7} className={on ? "text-orange" : ""} aria-hidden /> {label}</Link></li>;
+                  <Icon size={18} strokeWidth={1.7} className={on ? "text-orange" : ""} aria-hidden /> {label}{href === "/messages" && unread > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1.5 text-xs font-bold text-ink"><span className="sr-only">Unread: </span>{unread}</span>}</Link></li>;
               })}
             </ul>
           </nav>

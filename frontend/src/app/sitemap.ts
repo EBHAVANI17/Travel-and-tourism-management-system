@@ -18,11 +18,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const page = (path: string, priority: number, changeFrequency: "daily" | "weekly" | "monthly" | "yearly" = "weekly") =>
     ({ url: `${SITE.url}${path}`, lastModified: now, changeFrequency, priority });
   const out: MetadataRoute.Sitemap = [
-    page("/", 1, "daily"), page("/packages", 0.9, "daily"), page("/explore", 0.8), page("/stays", 0.8), page("/rentals", 0.8),
+    page("/", 1, "daily"), page("/packages", 0.9, "daily"), page("/agencies", 0.9, "daily"), page("/explore", 0.8), page("/stays", 0.8), page("/rentals", 0.8),
     page("/guide", 0.6, "monthly"), page("/contact", 0.4, "yearly"), page("/refunds", 0.3, "yearly"), page("/privacy", 0.2, "yearly"), page("/terms", 0.2, "yearly"),
   ];
   const packages = await get<{ id: number }[]>("/packages");
   packages?.forEach((p) => out.push(page(`/packages/${p.id}`, 0.8)));
+  (await get<{ id: number }[]>("/agencies"))?.forEach((a) => out.push(page(`/agencies/${a.id}`, 0.7)));
   const [meta, stays, shops] = await Promise.all([
     get<{ startPoints: { id: number }[] }>("/explore/meta"),
     get<{ id: number }[]>("/stays/featured?limit=200"),

@@ -20,6 +20,7 @@ public class TourPackage {
 
     private String name;
     private String location;
+    private String startFrom;
     private String category;
     private String summary;
     private String description;
@@ -67,6 +68,9 @@ public class TourPackage {
     public void setName(String v) { name = v; }
     public String getLocation() { return location; }
     public void setLocation(String v) { location = v; }
+    /** Where the traveller joins; null when the trip starts where it goes. */
+    public String getStartFrom() { return startFrom; }
+    public void setStartFrom(String v) { startFrom = v; }
     public String getCategory() { return category; }
     public void setCategory(String v) { category = v; }
     public String getSummary() { return summary; }

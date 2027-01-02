@@ -2,14 +2,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Heart, Menu, X } from "lucide-react";
+import { Heart, Menu, MessageCircle, X } from "lucide-react";
 import clsx from "clsx";
 import { Logo } from "./Logo";
 import { CurrencyPicker } from "./Currency";
 import { useAuth } from "./AuthProvider";
+import { useUnread } from "./agency/useUnread";
 
 const links = [
   { href: "/packages", label: "Packages" },
+  { href: "/agencies", label: "Agencies" },
   { href: "/explore", label: "Nearby" },
   { href: "/stays", label: "Stays" },
   { href: "/rentals", label: "Rentals" },
@@ -20,6 +22,7 @@ const links = [
 
 export function Navbar() {
   const { user, signedOut, logout } = useAuth();
+  const unread = useUnread();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
@@ -66,6 +69,7 @@ export function Navbar() {
         <div className="hidden items-center gap-4 whitespace-nowrap lg:flex">
           <CurrencyPicker className="-mr-3" />
           <Link href="/saved" aria-label="Saved trips and stays" title="Saved" className="grid h-10 w-10 place-items-center rounded-full transition hover:bg-navy-wash"><Heart size={19} strokeWidth={1.7} /></Link>
+          {user && <MessagesLink unread={unread} />}
           {user ? <>
             {user.role === "ADMIN" && <Link prefetch={false} href="/admin" className="text-[15px] font-medium text-ink underline-offset-8 hover:underline">Admin</Link>}
             {user.role === "AGENCY" && <Link prefetch={false} href="/partner" className="text-[15px] font-medium text-ink underline-offset-8 hover:underline">Partner console</Link>}
@@ -82,10 +86,22 @@ export function Navbar() {
             <Link href="/packages" className="btn-primary">Plan a trip</Link>
           </>}
         </div>
+        <div className="flex items-center gap-2 lg:hidden">
+        {user && <MessagesLink unread={unread} />}
         <button className={clsx("grid h-11 w-11 place-items-center rounded-full border border-line bg-paper lg:hidden", signedOut && "app:hidden")} aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
+        </div>
       </div>
     </header>
+  );
+}
+
+function MessagesLink({ unread }: { unread: number }) {
+  return (
+    <Link prefetch={false} href="/messages" aria-label={unread ? `Messages, ${unread} unread` : "Messages"} title="Messages" className="relative grid h-11 w-11 place-items-center rounded-full transition hover:bg-navy-wash lg:h-10 lg:w-10">
+      <MessageCircle size={20} strokeWidth={1.7} aria-hidden />
+      {unread > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-orange px-1 text-[11px] font-bold text-ink">{unread > 9 ? "9+" : unread}</span>}
+    </Link>
   );
 }

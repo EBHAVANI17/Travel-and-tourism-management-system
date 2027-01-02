@@ -87,6 +87,7 @@ public class PartnerService {
             p.setPosition(found.isEmpty() ? null : found.get(0).lat(), found.isEmpty() ? null : found.get(0).lng());
         }
         p.setLocation(location);
+        p.setStartFrom(clean(f.startFrom()));
         p.setCategory(f.category());
         p.setSummary(f.summary().trim());
         p.setDescription(f.description().trim());

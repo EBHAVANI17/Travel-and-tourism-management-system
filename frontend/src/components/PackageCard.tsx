@@ -22,7 +22,7 @@ export function PackageCard({ p, priority = false, query = "" }: { p: P; priorit
           <h3 className="text-xl font-semibold leading-snug"><Link href={href}>{p.name}</Link></h3>
           <span className="mt-1 inline-flex shrink-0 items-center gap-1 text-sm font-semibold"><Star size={14} className="text-sun" fill="currentColor" />{rating(p.ratingAvg, p.ratingCount)}{p.ratingCount > 0 && <span className="font-normal text-ink-muted">({p.ratingCount})</span>}</span>
         </div>
-        <p className="mt-1.5 text-sm font-medium text-ink-soft">{p.durationDays} days, {nights(p.durationDays)} nights · {p.location}</p>
+        <p className="mt-1.5 text-sm font-medium text-ink-soft">{p.durationDays} days, {nights(p.durationDays)} nights · {p.startFrom && <>{p.startFrom.split(",")[0]} to </>}{p.location}</p>
         <p className="mt-2 text-sm text-ink-muted">{p.summary}</p>
         <div className="mt-auto flex items-center justify-between pt-6">
           <p className="text-sm text-ink-muted"><span className="text-xl font-semibold text-ink"><Price amount={p.price} /></span> per person</p>

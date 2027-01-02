@@ -4,7 +4,7 @@ Travvy helps **travellers** discover, compare and book verified trips, and get s
 
 ![Travvy home page](docs/screenshots/hero.jpg)
 
-> **Status: all 9 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls), any city in the world, prices in the traveller's currency with bookings on each place's local time, and partner payouts. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+> **Status: all 10 phases are complete**: foundation and redesign, Explore nearby, vehicle rentals, hotels and homestays, online payments with email and SMS updates, and launch hardening (HTTPS deploy, backups, monitoring, load tests, legal pages, privacy controls), any city in the world, prices in the traveller's currency with bookings on each place's local time, partner payouts, and a worldwide list of travel agencies that travellers can search by route and write to. See [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Features
 
@@ -95,6 +95,7 @@ backend/   Spring Boot API
     rental/    Vehicle rentals: shop search, pricing, availability-safe booking, partner console, verification
     stay/      Hotels and homestays: nearby search, nightly pricing, per-night availability, booking, partner console, verification
     payment/   Online payments: Razorpay and demo gateways, signature checks, webhook, automatic refunds
+    agency/    Travel agencies: search by route, public page, messages with travellers
     payout/    Partner payouts: what each partner is owed, encrypted bank details, payouts and statements
     notify/    Email and SMS: outbox, background sender with retries, SMTP and Twilio
     repo/      Spring Data repositories
@@ -103,7 +104,7 @@ backend/   Spring Boot API
     web/       REST controllers, DTOs, error handling
   src/test/    end-to-end API test against PostgreSQL
 frontend/  Next.js app
-  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /rentals, /rentals/shops/[id], /stays, /stays/hotels/[id], /trips, /partner, /rental-partner, /hotel-partner, /payouts, /admin, /guide, /login, /register)
+  src/app/          pages (/, /packages, /packages/[id], /explore, /explore/[id], /rentals, /rentals/shops/[id], /stays, /stays/hotels/[id], /agencies, /agencies/[id], /messages, /trips, /partner, /partner/agency, /rental-partner, /hotel-partner, /payouts, /admin, /guide, /login, /register)
   src/components/   design-system components and landing sections
 docs/      SYSTEM_DESIGN.md (goal, roadmap, geolocation design), DESIGN.md (design system), PLANNING.md
 ```
@@ -263,6 +264,7 @@ Home page: [docs/screenshots/landing.jpg](docs/screenshots/landing.jpg) · Mobil
 7. ✅ Worldwide: any city as a starting point, live OpenStreetMap places, local fares, trips and stays on five continents
 8. ✅ Local money and local time: prices shown in the traveller's currency, rentals and stays on the clock of the place, rental shops abroad
 9. ✅ Partner payouts: your fee, what each partner is owed, encrypted bank details, payouts with statements; redesigned traveller pages
+10. ✅ Agencies: search by where a trip starts and goes, address and contact details, messages inside Travvy, a badge only after an admin check
 10. ✅ Directions: street routes on a 3D map, turn by turn, with live guidance; real hotels and restaurants worldwide
 11. ✅ Phone app for Android and iPhone, on the free map: see [mobile/README.md](mobile/README.md)
 

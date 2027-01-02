@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { IndianRupee, Package, Plus, Star, Timer, Users } from "lucide-react";
+import { Building2, IndianRupee, Package, Plus, Star, Timer, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { date, inr, rating } from "@/lib/format";
-import type { Booking, BookingStatus, Dashboard } from "@/lib/types";
+import type { AgencyForm, Booking, BookingStatus, Dashboard } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -19,6 +19,7 @@ const STATUSES: BookingStatus[] = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELL
 export default function PartnerPage() {
   const { user } = useAuth();
   const { data, error, reload } = useApiData<Dashboard>("/partner/dashboard");
+  const profile = useApiData<AgencyForm | undefined>("/partner/agency");
   const [show, setShow] = useState<BookingStatus | null>(null);
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
 
@@ -41,13 +42,16 @@ export default function PartnerPage() {
     <>
       <PageHeader eyebrow={user?.role === "ADMIN" ? "Administrator" : user?.companyName ?? "Partner"} title={<>Partner <em>console</em></>}>
         <div className="flex flex-wrap gap-3">
-          {user?.role !== "ADMIN" && <Link href="/payouts" className="btn-ghost lg:hidden">Payouts</Link>}
+          {user?.role !== "ADMIN" && <><Link href="/payouts" className="btn-ghost lg:hidden">Payouts</Link><Link href="/partner/agency" className="btn-ghost lg:hidden">Agency page</Link></>}
           <Link href="/partner/packages/new" className="btn-primary"><Plus size={16} /> New package</Link>
         </div>
       </PageHeader>
       <section className="container mt-6 grid gap-6">
         <Alert kind="success">{msg.ok}</Alert>
         <Alert>{msg.err ?? (error && error.status !== 403 ? error.message : "")}</Alert>
+        {user?.role === "AGENCY" && profile.data === undefined && (
+          <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-peach p-5"><Building2 size={24} aria-hidden /><p className="min-w-0 flex-1 font-medium">Add your address and phone so travellers can find you.</p><Link href="/partner/agency" className="btn-primary">Set up your page</Link></div>
+        )}
         {!data ? <Loading /> : <>
           <Kpis items={[
             { icon: IndianRupee, label: "Confirmed revenue", value: inr(data.revenue) },

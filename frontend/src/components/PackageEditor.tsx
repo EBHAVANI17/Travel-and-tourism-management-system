@@ -9,7 +9,7 @@ import { Alert } from "./Alert";
 import { useApiData } from "./useApiData";
 
 const empty: PackageForm = {
-  name: "", location: "", category: "", summary: "", description: "", itinerary: "", inclusions: "", exclusions: "",
+  name: "", location: "", startFrom: "", category: "", summary: "", description: "", itinerary: "", inclusions: "", exclusions: "",
   travelTips: "", bestSeason: "", price: "", durationDays: 3, maxGroup: 15, availableFrom: "", availableTo: "",
   imageUrl: "https://images.unsplash.com/", featured: false,
 };
@@ -51,7 +51,8 @@ export function PackageEditor({ id }: { id?: string }) {
         <legend className="mb-2 text-lg font-semibold">Basics</legend>
         {text("name", "Package name", { required: true, maxLength: 120 })}
         <div className="grid gap-4 sm:grid-cols-2">
-          {text("location", "Location (state / region)", { required: true, maxLength: 120 })}
+          {text("startFrom", "Starts from (leave empty if travellers join at the destination)", { maxLength: 120, placeholder: "London, United Kingdom" })}
+          {text("location", "Goes to", { required: true, maxLength: 120, placeholder: "Paris, France" })}
           <label className="field">Category
             <select className="input" required value={form.category} onChange={set("category")}>
               <option value="">Choose...</option>

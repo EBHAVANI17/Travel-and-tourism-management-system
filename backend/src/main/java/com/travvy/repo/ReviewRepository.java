@@ -14,5 +14,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @EntityGraph(attributePaths = {"user", "tourPackage"})
     List<Review> findByRatingGreaterThanEqualOrderByCreatedAtDesc(int rating, Pageable page);
 
+    @EntityGraph(attributePaths = {"user", "tourPackage"})
+    List<Review> findByTourPackageAgencyIdAndTourPackageActiveTrueOrderByCreatedAtDesc(Long agencyId, Pageable page);
+
     boolean existsByUserIdAndTourPackageId(Long userId, Long packageId);
 }

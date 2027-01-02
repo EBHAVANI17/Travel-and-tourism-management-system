@@ -24,6 +24,7 @@ export function SearchPill() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("packages");
   const [q, setQ] = useState("");
+  const [start, setStartPlace] = useState("");
   const [place, setPlace] = useState<Origin | "me" | null>(null);
   const [missing, setMissing] = useState(false);
   const [from, setFrom] = useState("");
@@ -47,6 +48,7 @@ export function SearchPill() {
     e.preventDefault();
     if (tab === "packages") {
       const p = new URLSearchParams();
+      if (start.trim()) p.set("from", start.trim());
       if (q.trim()) p.set("q", q.trim());
       if (from) p.set("date", from);
       if (people !== 2 || from) p.set("people", String(people));
@@ -99,9 +101,14 @@ export function SearchPill() {
   const fields = (
     <>
       {tab === "packages" ? (
-        <Field icon={MapPin} label="Destination">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Paris, Bali, Kenya..." aria-label="Destination" className={CONTROL} />
-        </Field>
+        <>
+          <Field icon={Navigation} label="From">
+            <input value={start} onChange={(e) => setStartPlace(e.target.value)} placeholder="Anywhere" aria-label="Leaving from" maxLength={80} className={CONTROL} />
+          </Field>
+          <Field icon={MapPin} label="To">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Paris, Kenya..." aria-label="Destination" maxLength={80} className={CONTROL} />
+          </Field>
+        </>
       ) : (
         <Field icon={MapPin} label={tab === "nearby" ? "Starting from" : tab === "stays" ? "Stay near" : "Pick up near"}>
           <PlaceSearch label="Place" icon={false} value={place === "me" ? "My location" : place?.label ?? ""} placeholder="Any city or landmark" inputClassName={CONTROL}
