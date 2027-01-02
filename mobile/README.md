@@ -1,6 +1,6 @@
 # Travvy phone app
 
-One Android and iPhone app, built with [Capacitor](https://capacitorjs.com). It opens the Travvy site in the app's own layout: a home screen with the next trip, a tab bar, no website footer. Everything the site does works in it, including the free 3D map (OpenFreeMap) and live guidance, and new site features arrive without reinstalling. It needs a connection.
+One Android and iPhone app, built with [Capacitor](https://capacitorjs.com). It opens the Travvy site in the app's own layout: sign-in first, then a home screen with the next trip, a tab bar, no website footer. Everything the site does works in it, including the free 3D map (OpenFreeMap) and live guidance, and new site features arrive without reinstalling. It needs a connection.
 
 | Part | Where |
 |---|---|
@@ -14,8 +14,10 @@ One Android and iPhone app, built with [Capacitor](https://capacitorjs.com). It 
 
 ## Try it for free
 
-* **Android:** open the latest run of the *Phone app* workflow in GitHub Actions (signed in to GitHub), download `travvy-android`, unzip it and open the `.apk` on the phone. Android asks to allow installs from that app. Each test build has a new key, so remove the old Travvy before installing a newer one.
+* **Android:** open the newest [release](https://github.com/EBHAVANI17/Travel-and-tourism-management-system/releases) on the phone, download `travvy.apk` and open it. Android asks to allow installs from that app. Each test build has a new key, so remove the old Travvy before installing a newer one.
 * **iPhone:** open the site in Safari, tap Share, then *Add to Home Screen*. It opens full screen with the same layout. Apple allows no free way to hand out an iPhone app file.
+
+To publish a new one, push a tag such as `app-v1.0.1`. The *Phone app* workflow builds it, signs in on an emulator, and only then makes the release. Site changes need no new app.
 
 ## Build it yourself
 

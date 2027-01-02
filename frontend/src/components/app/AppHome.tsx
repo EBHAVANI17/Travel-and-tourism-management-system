@@ -32,9 +32,7 @@ export function AppHome() {
       <h1 className="text-4xl leading-tight">{user ? <>Hello, <em>{user.fullName.split(" ")[0]}</em></> : <>Welcome to <em>Travvy</em></>}</h1>
       <div className="mt-5 lg:hidden"><SearchPill /></div>
 
-      {user ? <NextTrip /> : (
-        <p className="mt-5 text-ink-soft"><Link href="/login?next=/app" className="font-semibold text-navy underline underline-offset-4">Sign in</Link> to see your next trip here.</p>
-      )}
+      {user && <NextTrip />}
 
       <ul className="mt-6 grid grid-cols-3 gap-3">
         {DO.map(({ href, label, icon: Icon }) => (

@@ -29,11 +29,27 @@ const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); ok = ok && !
   const tab = (name) => bar.getByRole('link', { name });
   const lit = () => bar.locator('[aria-current=page]').innerText();
 
-  // home screen, signed out
-  await page.goto(B + '/', { waitUntil: 'networkidle' }); await page.waitForURL(B + '/app');
-  check('app: / opens the app home', true);
+  // the app opens at sign-in, and nothing but the legal and help pages shows without it
+  await page.goto(B + '/', { waitUntil: 'networkidle' }); await page.waitForURL(B + '/login?next=%2Fapp');
+  check('app: opens at sign-in', await page.getByLabel('Username or email').isVisible());
+  check('app: no tabs or menu before signing in', !(await bar.isVisible()) && !(await page.getByRole('button', { name: 'Menu' }).isVisible()) && !(await page.locator('footer').isVisible()));
+  check('app: sign-in fits the screen', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.screenshot({ path: OUT + '/app-sign-in.png' });
+  let shut = true;
+  for (const p of ['/app', '/explore?show=food', '/packages', '/stays', '/rentals', '/guide', '/saved', '/directions', '/trips', '/account']) { await page.goto(B + p); if (page.url() !== `${B}/login?next=${encodeURIComponent(p)}`) { shut = false; console.log('  ' + p + ' -> ' + page.url()); } }
+  check('app: every other page asks to sign in', shut);
+  let open = true;
+  for (const p of ['/privacy', '/terms', '/contact', '/register']) { await page.goto(B + p, { waitUntil: 'networkidle' }); if (new URL(page.url()).pathname !== p) { open = false; console.log('  ' + p + ' -> ' + page.url()); } }
+  check('app: privacy, terms, help and sign-up are open', open);
+
+  // a new traveller signs up in the app
+  await page.goto(B + '/', { waitUntil: 'networkidle' });
+  await page.getByRole('link', { name: 'Create an account' }).click(); await page.waitForURL(/\/register\?next=%2Fapp/);
+  const u = 'app' + Date.now().toString(36);
+  for (const [k, v] of Object.entries({ fullName: 'Appu Tester', username: u, email: `${u}@example.com`, phone: '9811100022', password: 'Secret123', confirm: 'Secret123' })) await page.locator(`input[name=${k}]`).fill(v);
+  await page.getByRole('button', { name: 'Create account' }).click(); await page.waitForURL(B + '/app'); await bar.waitFor();
+  check('app: signing up opens the home', true);
   check('app: tab bar instead of the footer', await bar.isVisible() && await bar.getByRole('link').count() === 5 && !(await page.locator('footer').isVisible()) && (await lit()).trim() === 'Home');
-  check('app: invites to sign in', await page.getByRole('link', { name: 'Sign in' }).first().isVisible());
   check('app: nothing wider than the screen', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.screenshot({ path: OUT + '/app-home.png', fullPage: true });
   await page.getByRole('link', { name: 'Travvy home' }).first().click(); await page.waitForTimeout(1200); await page.waitForURL(B + '/app'); check('app: the logo leads to the app home', true);
@@ -46,11 +62,7 @@ const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); ok = ok && !
   await page.getByRole('option', { name: /Vienna/ }).first().click(); await page.waitForURL(/\/directions\?to=48\.2/);
   check('app: a place typed at home opens directions to it', (await lit()).trim() === 'Nearby');
 
-  // signed in: the next trip
-  await tab('Account').click(); await page.waitForURL(/\/login/);
-  const u = 'app' + Date.now().toString(36);
-  const reg = await page.request.post(B + '/api/auth/register', { data: { fullName: 'Appu Tester', username: u, email: `${u}@example.com`, phone: '9811100022', password: 'Secret123' } });
-  check('register test traveller', reg.ok());
+  // the next trip
   await page.goto(B + '/app', { waitUntil: 'networkidle' });
   check('app: greets by name, nothing booked yet', await page.getByRole('heading', { level: 1 }).innerText() === 'Hello, Appu' && await page.getByText('Nothing booked yet').isVisible());
   const pk = await (await page.request.get(A + '/packages')).json(); const id = (pk.content ?? pk.items ?? pk)[0].id;
@@ -72,6 +84,14 @@ const check = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); ok = ok && !
   // the last thing on a page can be scrolled clear of the tab bar
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })); await page.waitForTimeout(300);
   check('app: tab bar covers nothing at the end of a page', await page.evaluate(() => document.querySelector('main').getBoundingClientRect().bottom <= document.querySelector('nav[aria-label=App]').getBoundingClientRect().top + 1));
+
+  // signing out, and a session that has run out, lead back to sign-in
+  await page.getByRole('button', { name: 'Menu' }).click(); await page.locator('header').getByRole('button', { name: 'Sign out' }).click(); await page.waitForURL(/\/login/);
+  check('app: signing out returns to sign-in', !(await bar.isVisible()));
+  await page.getByLabel('Username or email').fill(u); await page.locator('input[name=password]').fill('Secret123'); await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await page.waitForURL(B + '/app');
+  await page.getByRole('heading', { name: 'Hello, Appu' }).waitFor(); await bar.waitFor(); check('app: signing in opens the home', true);
+  const session = (await ctx.cookies()).find((c) => c.name === 'travvy_session'); await ctx.addCookies([{ ...session, value: 'expired' }]);
+  await page.goto(B + '/stays'); await page.waitForURL(B + '/login?next=%2Fstays'); check('app: an expired session asks to sign in again', true);
 
   // the pages inside the app: they wait for the site, then open it
   execFileSync(process.execPath, [path.join(MOBILE, 'prepare.mjs')], { env: { ...process.env, TRAVVY_URL: 'https://travvy.test' } });

@@ -29,7 +29,7 @@ function RegisterForm() {
         accountType: type, companyName: type !== "TRAVELER" ? f.companyName : null,
       } });
       setUser(u);
-      window.location.assign(next ?? (type === "AGENCY" ? "/partner" : type === "RENTAL" ? "/rental-partner" : type === "HOTEL" ? "/hotel-partner" : "/packages"));
+      window.location.replace(next ?? (type === "AGENCY" ? "/partner" : type === "RENTAL" ? "/rental-partner" : type === "HOTEL" ? "/hotel-partner" : "/packages"));
     } catch (err) { setError((err as Error).message); setBusy(false); }
   }
 
@@ -56,7 +56,7 @@ function RegisterForm() {
       </div>
       <p className="-mt-2 text-xs text-ink-muted">At least 8 characters with a letter and a number.</p>
       <button disabled={busy} className="btn-primary py-3.5">{busy ? "Creating account..." : "Create account"}</button>
-      <p className="text-center text-sm text-ink-muted">Already have an account? <Link href="/login" className="font-semibold text-navy">Sign in</Link></p>
+      <p className="text-center text-sm text-ink-muted">Already have an account? <Link href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-navy">Sign in</Link></p>
     </form>
   );
 }

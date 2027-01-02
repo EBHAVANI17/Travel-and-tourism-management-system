@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs the APK on a fresh emulator and checks that the site's app home shows and Back behaves. Used by CI (needs KVM).
+# Installs the APK on a fresh emulator and signs in with the public demo traveller and checks the home, the tabs and Back. Used by CI (needs KVM).
 #   smoke-android.sh app.apk screenshot-folder
 set -uo pipefail
 apk=$1; shots=$2; mkdir -p "$shots"
@@ -18,8 +18,21 @@ timeout 300 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)
 
 "$adb" install -r "$apk" || fail "Install failed"
 "$adb" shell am start -W -n com.travvy.app/.MainActivity
-wait_for "Take me there" 60 || fail "The app home did not show"
-"$adb" exec-out screencap -p > "$shots/home.png"; echo "::notice::App home shows"
+wait_for "Username or email" 60 || fail "The app did not open at sign-in"
+"$adb" exec-out screencap -p > "$shots/sign-in.png"; echo "::notice::The app asks to sign in"
+screen > /tmp/w.xml
+read -r x y < <(python3 - <<'PY'
+import re
+m = [n for n in re.findall(r'<node [^>]*>', open('/tmp/w.xml').read()) if 'android.widget.EditText' in n]
+b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0]) if m else None
+print(*((int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2) if b else ('', ''))
+PY
+)
+[ -n "${x:-}" ] || fail "No sign-in field"
+"$adb" shell input tap "$x" "$y"; sleep 2
+"$adb" shell input text asha; "$adb" shell input keyevent TAB; "$adb" shell input text 'Demo@1234'; "$adb" shell input keyevent ENTER
+wait_for "Take me there" 20 || fail "Signing in did not open the app home"
+"$adb" exec-out screencap -p > "$shots/home.png"; echo "::notice::Signing in opens the app home"
 screen > /tmp/w.xml
 # taps the middle of the Trips tab
 read -r x y < <(python3 - <<'PY'
@@ -30,13 +43,10 @@ PY
 )
 [ -n "${x:-}" ] || fail "No Trips tab"
 "$adb" shell input tap "$x" "$y"
-wait_for "Username or email|Welcome back" 15 || fail "Trips did not ask to sign in"
-"$adb" exec-out screencap -p > "$shots/sign-in.png"
-# the sign-in field opens the keyboard, and the first Back only closes that
-keyboard=$("$adb" shell dumpsys input_method | grep -o "mInputShown=[a-z]*" | head -1)
-[ "$keyboard" = "mInputShown=true" ] && { "$adb" shell input keyevent BACK; sleep 2; }
+wait_for "Upcoming" 15 || fail "The Trips tab did not open"
+"$adb" exec-out screencap -p > "$shots/trips.png"
 "$adb" shell input keyevent BACK
-wait_for "Take me there" 10 || fail "Back did not return to the app home ($keyboard)"
+wait_for "Take me there" 10 || fail "Back did not return to the app home"
 "$adb" shell input keyevent BACK; sleep 3
 "$adb" shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q com.travvy.app && fail "Back did not leave the app"
 echo "::notice::Tabs and the back button work"

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { img } from "@/lib/format";
 
 export function AuthShell({ image, quote, by, children }: { image: string; quote: string; by: string; children: React.ReactNode }) {
@@ -13,7 +14,9 @@ export function AuthShell({ image, quote, by, children }: { image: string; quote
             <figcaption className="mt-2 text-sm text-paper/70">{by}</figcaption>
           </figure>
         </div>
-        <div className="grid place-items-center px-6 py-12">{children}</div>
+        <div className="grid place-items-center px-6 py-12 app:px-3 app:py-6">{children}
+          {/* the app has no footer */}
+          <p className="mt-8 hidden gap-6 text-sm text-ink-soft underline underline-offset-4 app:flex"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/contact">Help</Link></p></div>
       </div>
     </section>
   );

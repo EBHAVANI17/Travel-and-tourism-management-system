@@ -1,19 +1,21 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { User } from "@/lib/types";
 
-interface AuthState { user: User | null; loading: boolean; setUser: (u: User | null) => void; refresh: () => Promise<void>; logout: () => Promise<void>; }
+/** `signedOut` is true only when the server said so, not when it could not be reached. */
+interface AuthState { user: User | null; loading: boolean; signedOut: boolean; setUser: (u: User | null) => void; refresh: () => Promise<void>; logout: () => Promise<void>; }
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signedOut, setSignedOut] = useState(false);
 
   const refresh = useCallback(async () => {
-    try { setUser((await api<User | undefined>("/auth/me")) ?? null); }
-    catch { setUser(null); }
+    try { const me = (await api<User | undefined>("/auth/me")) ?? null; setUser(me); setSignedOut(!me); }
+    catch (e) { setUser(null); setSignedOut(e instanceof ApiError && e.status === 401); }
     finally { setLoading(false); }
   }, []);
 
@@ -24,7 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  return <AuthContext.Provider value={{ user, loading, setUser, refresh, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, signedOut, setUser, refresh, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

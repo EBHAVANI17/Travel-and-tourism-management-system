@@ -25,7 +25,7 @@ public class MainActivity extends BridgeActivity {
         if (bridge == null) return; // no WebView on this phone
         WebView web = bridge.getWebView();
 
-        // Back goes to the previous page, and leaves the app from the first one.
+        // Back goes to the previous page, and leaves the app from home, sign-in and the first page.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -33,7 +33,9 @@ public class MainActivity extends BridgeActivity {
                 WebHistoryItem previous = pages.getCurrentIndex() > 0 ? pages.getItemAtIndex(pages.getCurrentIndex() - 1) : null;
                 // the opening screen would only open the site again
                 boolean opening = previous == null || bridge.getHost().equals(Uri.parse(previous.getUrl()).getHost());
-                if (opening) moveTaskToBack(true);
+                String path = web.getUrl() == null ? null : Uri.parse(web.getUrl()).getPath();
+                boolean top = "/app".equals(path) || "/login".equals(path);
+                if (opening || top) moveTaskToBack(true);
                 else web.goBack();
             }
         });

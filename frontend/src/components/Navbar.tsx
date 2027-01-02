@@ -19,7 +19,7 @@ const links = [
 ];
 
 export function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, signedOut, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
@@ -82,7 +82,7 @@ export function Navbar() {
             <Link href="/packages" className="btn-primary">Plan a trip</Link>
           </>}
         </div>
-        <button className="grid h-11 w-11 place-items-center rounded-full border border-line bg-paper lg:hidden" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
+        <button className={clsx("grid h-11 w-11 place-items-center rounded-full border border-line bg-paper lg:hidden", signedOut && "app:hidden")} aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
